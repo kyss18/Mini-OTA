@@ -1,0 +1,39 @@
+package com.Mini_OTA.rebuild.error;
+
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.response.RestResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.List;
+
+@RestControllerAdvice
+public class Global_exception {
+    @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class})
+    public ResponseEntity<RestResponse<Object>> handleIDexception(Exception ExceptMessage) {
+        String messages = ExceptMessage.getMessage();
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError(messages);
+        res.setMessage("Call API success");
+        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
+
+        return ResponseEntity.badRequest().body(res);
+    }
+    @ExceptionHandler({MethodArgumentNotValidException.class})
+    public ResponseEntity<RestResponse<Object>> email_blank(MethodArgumentNotValidException ex){
+        BindingResult result =ex.getBindingResult();
+        final List<FieldError> fieldErrors=result.getFieldErrors();
+        List<String> errors=fieldErrors.stream().map(t -> t.getDefaultMessage()).toList();
+        RestResponse<Object> res= new RestResponse<Object>();
+        res.setError(errors.size() >1 ? errors:errors.get(0));
+        res.setMessage("Call API success");
+        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
+        return ResponseEntity.badRequest().body(res);
+    }
+}

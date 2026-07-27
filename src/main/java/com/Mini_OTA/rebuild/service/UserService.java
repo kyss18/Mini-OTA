@@ -1,0 +1,137 @@
+package com.Mini_OTA.rebuild.service;
+
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.Meta;
+import com.Mini_OTA.rebuild.domain.User;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.repository.UserRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class UserService {
+    private final UserRepository userRepository;
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+    @Transactional
+    public ResUser save(ReqCreateUserDTO req) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findByEmail(req.getEmail());
+        if (optionalUser.isPresent()){
+            throw new ExceptMessage("Email already exists");
+        }
+        User user=new User();
+        user.setEmail(req.getEmail());
+        user.setPassword(req.getPassword());
+        user.setRole(req.getRole());
+        user.setFullName(req.getFullName());
+        user.setPhone(req.getPhone());
+    user.setUserName(req.getUsername());
+        User save_user= this.userRepository.save(user);
+        ResUser resUserCreate=new ResUser();
+        resUserCreate.setEmail(save_user.getEmail());
+        resUserCreate.setFullName(save_user.getFullName());
+        resUserCreate.setPhone(save_user.getPhone());
+        resUserCreate.setUsername(save_user.getUserName());
+        resUserCreate.setRole(save_user.getRole());
+        resUserCreate.setCreatedAt(save_user.getCreatedAt());
+        resUserCreate.setUpdatedAt(save_user.getUpdatedAt());
+        resUserCreate.setCreatedBy(save_user.getCreatedBy());
+        resUserCreate.setUpdatedBy(save_user.getUpdatedBy());
+        return resUserCreate;
+    }
+    public ResUser fetch_id(Long id) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
+
+            ResUser resUserCreate=new ResUser();
+            resUserCreate.setId(optionalUser.get().getId());
+            resUserCreate.setEmail(optionalUser.get().getEmail());
+            resUserCreate.setFullName(optionalUser.get().getFullName());
+            resUserCreate.setPhone(optionalUser.get().getPhone());
+            resUserCreate.setUsername(optionalUser.get().getUserName());
+            resUserCreate.setRole(optionalUser.get().getRole());
+            resUserCreate.setCreatedAt(optionalUser.get().getCreatedAt());
+            resUserCreate.setUpdatedAt(optionalUser.get().getUpdatedAt());
+            resUserCreate.setCreatedBy(optionalUser.get().getCreatedBy());
+            resUserCreate.setUpdatedBy(optionalUser.get().getUpdatedBy());
+            return resUserCreate;
+        }
+        throw new ExceptMessage("Id isn't exist");
+    }
+    public void delete(Long id) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
+            this.userRepository.deleteById(id);
+        }
+        else {
+            throw new ExceptMessage("Id isn't exist");
+        }
+}
+    public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
+        Optional<User> optionalUser= this.userRepository.findById(req.getId());
+        if (optionalUser.isPresent()){
+            User user=optionalUser.get();
+            user.setEmail(req.getEmail());
+            user.setPassword(req.getPassword());
+            user.setRole(req.getRole());
+            user.setFullName(req.getFullName());
+            user.setPhone(req.getPhone());
+            user.setUserName(req.getUsername());
+            User save_user= this.userRepository.save(user);
+            ResUser resUserUpdate=new ResUser();
+            resUserUpdate.setRole(save_user.getRole());
+            resUserUpdate.setCreatedAt(save_user.getCreatedAt());
+            resUserUpdate.setUpdatedAt(save_user.getUpdatedAt());
+            resUserUpdate.setCreatedBy(save_user.getCreatedBy());
+            resUserUpdate.setUpdatedBy(save_user.getUpdatedBy());
+            resUserUpdate.setId(save_user.getId());
+            resUserUpdate.setEmail(save_user.getEmail());
+            resUserUpdate.setFullName(save_user.getFullName());
+            resUserUpdate.setPhone(save_user.getPhone());
+            resUserUpdate.setUsername(save_user.getUserName());
+            return resUserUpdate;
+        }
+        throw new ExceptMessage("Id isn't exist");
+    }
+    public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable){
+        int current = (pageable.getPageNumber()) + 1;
+        int pageSize = pageable.getPageSize();
+        Page<User> page = this.userRepository.findAll(specification, pageable);
+        ResUserPagniate resUserPagniate=new ResUserPagniate();
+        Meta metaGet=new Meta();
+        metaGet.setCurrent(current);
+        metaGet.setPageSize(pageSize);
+        metaGet.setTotal(page.getTotalElements());
+        metaGet.setTotalPages(page.getTotalPages());
+        List<ResUser> resUserList= new ArrayList<>();
+        page.getContent().stream().forEach(t -> {
+            ResUser resUser=new ResUser();
+            resUser.setEmail(t.getEmail());
+            resUser.setFullName(t.getFullName());
+            resUser.setPhone(t.getPhone());
+            resUser.setUsername(t.getUserName());
+            resUser.setRole(t.getRole());
+            resUser.setCreatedAt(t.getCreatedAt());
+            resUser.setUpdatedAt(t.getUpdatedAt());
+            resUser.setCreatedBy(t.getCreatedBy());
+            resUser.setUpdatedBy(t.getUpdatedBy());
+            resUserList.add(resUser);
+        });
+        resUserPagniate.setMeta(metaGet);
+        resUserPagniate.setResult(resUserList);
+
+        return resUserPagniate;
+    }
+    }
+
