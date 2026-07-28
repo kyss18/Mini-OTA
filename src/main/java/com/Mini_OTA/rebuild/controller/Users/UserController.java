@@ -26,7 +26,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("Create user")
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.save(reqCreateUserDTO));
+        return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
     @GetMapping("/users/{id}")
     @ResponseBody

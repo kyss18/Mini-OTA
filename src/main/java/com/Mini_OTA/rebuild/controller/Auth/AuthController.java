@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,7 +32,7 @@ public class AuthController {
         this.jwtUtils = jwtUtils;
         this.authenticationManager = authenticationManager;
     }
-    @RequestMapping("/login")
+    @PostMapping("/login")
     @ResponseBody
     public ResponseEntity<RestLoginDTO> login(@Valid @RequestBody LoginDTO loginDTO){
         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
@@ -85,5 +86,26 @@ public class AuthController {
                 .ok()
                 .header(HttpHeaders.SET_COOKIE, springCookie.toString())
                 .body(restLoginDTO);
+    }
+    @PostMapping("/logout")
+    @ApiMessage("Logout User")
+    public ResponseEntity<Void> logoutAccount() throws ExceptMessage{
+        Authentication authentication= SecurityContextHolder.getContext().getAuthentication();
+        Jwt jwt =(Jwt)authentication.getPrincipal();
+        User user=this.userservice.getUser_by_email(jwt.getSubject());
+         if (user.getRefreshToken()==null){
+             throw new ExceptMessage("You are already logout");
+         }
+        user.setRefreshToken(null);
+        this.userservice.save_user(user);
+        ResponseCookie deleteSpringCookie = ResponseCookie
+                .from("refresh-token-Mini", null)
+                .maxAge(0)
+                .path("/")
+                .build();
+        return ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, deleteSpringCookie.toString())
+                .build();
     }
 }

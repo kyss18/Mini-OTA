@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.response.RestResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -18,7 +19,7 @@ import java.util.List;
 @RestControllerAdvice
 public class Global_exception {
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
-            NoResourceFoundException.class, MissingRequestCookieException.class})
+            NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class})
     public ResponseEntity<RestResponse<Object>> handleIDexception(Exception ExceptMessage) {
         String messages = ExceptMessage.getMessage();
         RestResponse<Object> res = new RestResponse<Object>();

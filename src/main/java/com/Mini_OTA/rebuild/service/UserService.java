@@ -30,7 +30,7 @@ public class UserService {
         this.userRepository = userRepository;
     }
     @Transactional
-    public ResUser save(ReqCreateUserDTO req) throws ExceptMessage{
+    public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findByEmail(req.getEmail());
         if (optionalUser.isPresent()){
             throw new ExceptMessage("Email already exists");
@@ -61,7 +61,9 @@ public class UserService {
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }
     // Get user by email
-
+    public void save_user(User user) {
+        this.userRepository.save(user);
+    }
     public User getUser_by_email(String name) {
         Optional<User> user = this.userRepository.findByEmail(name);
         if (user.isPresent()) {
