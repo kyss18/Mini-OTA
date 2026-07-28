@@ -5,17 +5,17 @@ import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
 import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.security.Key;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -34,11 +34,33 @@ public class JwtUtils {
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;
     @Value("${project.jwt.access-token-validity-in-seconds}")
-    private long exp;
+    private long accessTokenValidityInSeconds;
+    @Value("${project.jwt.refresh-token-validity-in-seconds}")
+    private long refreshTokenValidityInSeconds;
 
     public String createAccessToken(Authentication authentication) {
         Instant now = Instant.now();
-        Instant validity = now.plus(this.exp, ChronoUnit.SECONDS);
+        Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
+        // getName
+        CustomUserDetailloading userDetailloading = (CustomUserDetailloading) authentication.getPrincipal();
+        // @formatter:off
+        //create payload
+        RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(userDetailloading.getId(),userDetailloading.getEmail(),userDetailloading.getName());
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuedAt(now)
+                .expiresAt(validity)
+                .subject(userDetailloading.getEmail())
+                .claim("role", userDetailloading.getRole()) //extra content
+                .claim("user", restLoginDTO)
+                .build();
+
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
+    }
+
+    public String createRefToken(Authentication authentication) {
+        Instant now = Instant.now();
+        Instant validity = now.plus(this.refreshTokenValidityInSeconds, ChronoUnit.SECONDS);
         // getName
         CustomUserDetailloading userDetailloading = (CustomUserDetailloading) authentication.getPrincipal();
         // @formatter:off
@@ -61,4 +83,54 @@ public class JwtUtils {
                 (CustomUserDetailloading) authentication.getPrincipal();
         return new ResPrincipal(principal.getId(),principal.getEmail(),principal.getName());
     }
+    public String createAccessToken(User user) {
+        Instant now = Instant.now();
+        Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
+        // getName
+        //create payload
+        RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuedAt(now)
+                .expiresAt(validity)
+                .subject(user.getEmail())
+                .claim("role", "Role-user") //extra content
+                .claim("user", restLoginDTO)
+                .build();
+
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
+    }
+    public String createRefToken(User user) {
+        Instant now = Instant.now();
+        Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
+        // getName
+        //create payload
+        RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuedAt(now)
+                .expiresAt(validity)
+                .subject(user.getEmail())
+                .claim("role", "Role-user") //extra content
+                .claim("user", restLoginDTO)
+                .build();
+
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
+    }
+    private SecretKey getSecretKey() {
+        byte[] keyBytes = Base64.from(jwtKey).decode();
+        return new SecretKeySpec(keyBytes, 0, keyBytes.length,
+                JWT_ALGORITHM.getName());
+    }
+    public Jwt checkRefValid (String refToken){
+        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withSecretKey(
+                getSecretKey()).macAlgorithm(JWT_ALGORITHM).build();
+
+        try {
+            return  jwtDecoder.decode(refToken);
+        } catch (Exception e) {
+            System.out.println(">>> JWT error: " + e.getMessage());
+            throw e;
+        }
+    };
 }

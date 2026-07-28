@@ -55,7 +55,13 @@ public class UserService {
         resUserCreate.setUpdatedBy(save_user.getUpdatedBy());
         return resUserCreate;
     }
+    public User findByRefreshTokenAndEmail(String ref, String email) {
+        Optional<User> user_Optional = this.userRepository.findByRefreshTokenAndEmail(ref, email);
+
+        return (user_Optional.isPresent()) ? user_Optional.get() : null;
+    }
     // Get user by email
+
     public User getUser_by_email(String name) {
         Optional<User> user = this.userRepository.findByEmail(name);
         if (user.isPresent()) {

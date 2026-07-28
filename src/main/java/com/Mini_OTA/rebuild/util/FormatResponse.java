@@ -35,7 +35,7 @@ public class FormatResponse implements ResponseBodyAdvice {
         //get annotation method
         ApiMessage apiMessage=returnType.getMethodAnnotation(ApiMessage.class);
 
-        if (body instanceof String||body instanceof Resource){
+        if (body instanceof String || body instanceof Resource) {
             return body;
         }
 

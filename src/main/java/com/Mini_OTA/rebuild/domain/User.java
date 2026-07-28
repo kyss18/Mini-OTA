@@ -29,6 +29,9 @@ public class User {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "UTC")
     private Instant updatedAt;
 
+    @Column(columnDefinition = "MEDIUMTEXT")
+    private String refreshToken;
+
     private String createdBy;
 
     private String updatedBy;

@@ -1,28 +1,33 @@
 package com.Mini_OTA.rebuild.controller.Auth;
 
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
-import com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
 import com.Mini_OTA.rebuild.service.AuthService;
+import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final AuthService authService;
+    private final UserService userservice;
     private final JwtUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
-    public AuthController(AuthService authService, JwtUtils jwtUtils, AuthenticationManager authenticationManager) {
+    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager) {
         this.authService = authService;
+        this.userservice = userservice;
         this.jwtUtils = jwtUtils;
         this.authenticationManager = authenticationManager;
     }
@@ -39,6 +44,46 @@ public class AuthController {
         String access_token=this.jwtUtils.createAccessToken(authentication);
         restLoginDTO.setUser(userLogin);
         restLoginDTO.setAccess_token(access_token);
-        return ResponseEntity.ok(restLoginDTO);
+        String ref_token=this.jwtUtils.createRefToken(authentication);
+        this.authService.save_ref(ref_token,resPrincipal.getEmail());
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", ref_token)
+                .maxAge(8640000)
+                .path("/api/v1")
+                .build();
+        return  ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                .body(restLoginDTO);
+    }
+
+    @GetMapping("/refresh")
+    @ResponseBody
+    @ApiMessage("Renew Reftoken")
+    public ResponseEntity<RestLoginDTO> ref_Token(@CookieValue(name = "refresh-token-Mini") String
+                                                        refreshToken) throws Exception{
+        Jwt jwt=this.jwtUtils.checkRefValid(refreshToken);
+        String email=jwt.getSubject();
+        User user =this.userservice.findByRefreshTokenAndEmail(refreshToken,email);
+        if (user == null ){
+            throw new ExceptMessage("User and token incorrect");
+        }
+        RestLoginDTO restLoginDTO=new RestLoginDTO();
+        RestLoginDTO.UserLogin user_rest=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
+        String access_token=this.jwtUtils.createAccessToken(user);
+        restLoginDTO.setAccess_token(access_token);
+        restLoginDTO.setUser(user_rest);
+
+        String ref_Token=this.jwtUtils.createRefToken(user);
+        this.authService.save_ref(ref_Token, email);
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", ref_Token)
+                .maxAge(8640000)
+                .path("/api/v1")
+                .build();
+        return  ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                .body(restLoginDTO);
     }
 }
