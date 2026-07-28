@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Meta;
 import com.Mini_OTA.rebuild.domain.User;
@@ -9,9 +10,11 @@ import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -20,6 +23,8 @@ import java.util.Optional;
 
 @Service
 public class UserService {
+    @Autowired
+    private PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
@@ -32,7 +37,7 @@ public class UserService {
         }
         User user=new User();
         user.setEmail(req.getEmail());
-        user.setPassword(req.getPassword());
+        user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setRole(req.getRole());
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
@@ -49,6 +54,9 @@ public class UserService {
         resUserCreate.setCreatedBy(save_user.getCreatedBy());
         resUserCreate.setUpdatedBy(save_user.getUpdatedBy());
         return resUserCreate;
+    }
+    public Optional<User> findByEmail(String email){
+        return this.userRepository.findByEmail(email);
     }
     public ResUser fetch_id(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);

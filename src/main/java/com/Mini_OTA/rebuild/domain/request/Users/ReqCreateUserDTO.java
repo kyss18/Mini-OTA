@@ -17,7 +17,6 @@ public class ReqCreateUserDTO {
     private String username;
     @NotBlank(message = "Email is required")
     @Email(regexp = "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,3}",message = "Email incorrect")
-    @Column(unique=true)
     private String email;
     @NotBlank(message = "Password is required")
     private String password;
