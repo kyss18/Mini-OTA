@@ -24,7 +24,7 @@ public class Global_exception {
         String messages = ExceptMessage.getMessage();
         RestResponse<Object> res = new RestResponse<Object>();
         res.setError(messages);
-        res.setMessage("Call API success");
+        res.setMessage("Call API failed");
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
 
         return ResponseEntity.badRequest().body(res);
@@ -36,7 +36,7 @@ public class Global_exception {
         List<String> errors=fieldErrors.stream().map(t -> t.getDefaultMessage()).toList();
         RestResponse<Object> res= new RestResponse<Object>();
         res.setError(errors.size() >1 ? errors:errors.get(0));
-        res.setMessage("Call API success");
+        res.setMessage("Call API failed");
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }

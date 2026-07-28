@@ -1,14 +1,18 @@
 package com.Mini_OTA.rebuild.controller.Auth;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginSession;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
+import com.Mini_OTA.rebuild.provider.GoogleLoginProvider;
 import com.Mini_OTA.rebuild.service.AuthService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -26,11 +30,14 @@ public class AuthController {
     private final UserService userservice;
     private final JwtUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
-    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager) {
+    private final RedisTemplate<String, Object> redisTemplate;
+
+    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager, RedisTemplate<String, Object> redisTemplate) {
         this.authService = authService;
         this.userservice = userservice;
         this.jwtUtils = jwtUtils;
         this.authenticationManager = authenticationManager;
+        this.redisTemplate = redisTemplate;
     }
     @PostMapping("/login")
     @ResponseBody
@@ -107,5 +114,23 @@ public class AuthController {
                 .ok()
                 .header(HttpHeaders.SET_COOKIE, deleteSpringCookie.toString())
                 .build();
+    }
+    @PostMapping("/login-google")
+    @ResponseBody
+    @ApiMessage("Login google")
+    public ResponseEntity<ResLoginAuth> loginGoogle(@RequestParam("id_token") String id_token) throws Exception{
+        GoogleLoginProvider authProvider=new GoogleLoginProvider(id_token);
+        return ResponseEntity.ok(this.authService.loginByGoogle(authProvider));
+
+    }
+    @PostMapping("/session/{session_id}")
+    @ResponseBody
+    @ApiMessage("Create a user")
+    public Boolean session(@PathVariable String session_id) throws ExceptMessage{
+        Boolean exists = redisTemplate.hasKey("social:" + session_id);
+        if (!exists){
+            throw new ExceptMessage("Session not found");
+        }
+        return true;
     }
 }
