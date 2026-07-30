@@ -118,19 +118,20 @@ public class AuthController {
     @PostMapping("/login-google")
     @ResponseBody
     @ApiMessage("Login google")
-    public ResponseEntity<ResLoginAuth> loginGoogle(@RequestParam("id_token") String id_token) throws Exception{
+    public ResponseEntity<ResLoginAuth> loginGoogle(@RequestBody String id_token) throws Exception{
         GoogleLoginProvider authProvider=new GoogleLoginProvider(id_token);
         return ResponseEntity.ok(this.authService.loginByGoogle(authProvider));
 
     }
-    @PostMapping("/session/{session_id}")
+    @PostMapping("/session")
     @ResponseBody
     @ApiMessage("Create a user")
-    public Boolean session(@PathVariable String session_id) throws ExceptMessage{
-        Boolean exists = redisTemplate.hasKey("social:" + session_id);
+    public ResLoginAuth session(@RequestBody ResLoginAuth resLoginAuth) throws ExceptMessage{
+        Boolean exists = redisTemplate.hasKey("social:" + resLoginAuth.getSessionId());
         if (!exists){
             throw new ExceptMessage("Session not found");
         }
-        return true;
+        ResLoginAuth dto=(ResLoginAuth)redisTemplate.opsForValue().get("social:" + resLoginAuth.getSessionId());
+        return dto;
     }
 }

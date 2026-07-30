@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.io.Serializable;
 import java.time.Instant;
 
 @Getter

@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -19,7 +20,8 @@ import java.util.List;
 @RestControllerAdvice
 public class Global_exception {
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
-            NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class})
+            NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class,
+            HttpClientErrorException.BadRequest.class})
     public ResponseEntity<RestResponse<Object>> handleIDexception(Exception ExceptMessage) {
         String messages = ExceptMessage.getMessage();
         RestResponse<Object> res = new RestResponse<Object>();

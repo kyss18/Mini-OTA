@@ -11,6 +11,7 @@ import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -71,9 +72,12 @@ public class UserService {
         }
         return null;
     }
+
+
     public Optional<User> findByEmail(String email){
         return this.userRepository.findByEmail(email);
     }
+    @Cacheable(value = "users", key = "#id")
     public ResUser fetch_id(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
@@ -128,6 +132,7 @@ public class UserService {
         }
         throw new ExceptMessage("Id isn't exist");
     }
+    @Cacheable(value = "users_paginate", key = "#id")
     public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();

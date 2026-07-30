@@ -74,9 +74,9 @@ public class AuthService {
 
                     "social:" + sessionId,
 
-                    stringObjectMap.get("email").toString(),
+                    googleDTO,
 
-                    Duration.ofMinutes(10)
+                    Duration.ofMinutes(3)
 
             );
             return googleDTO;
