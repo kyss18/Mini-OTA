@@ -42,7 +42,9 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/users",
             "/api/v1/users/**",
-            "/api/v1/auth/**",
+            "/api/v1/auth/login-google",
+            "/api/v1/auth/login",
+            "/api/v1/auth/login-google2",
             "/api/v1/auth/session/**"
     };
     @Value("${project.jwt.base64-secret}")

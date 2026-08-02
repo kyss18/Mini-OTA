@@ -62,8 +62,11 @@ public class UserService {
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }
     // Get user by email
-    public void save_user(User user) {
-        this.userRepository.save(user);
+    public User save_user(User user) {
+        return this.userRepository.save(user);
+    }
+    public User save_user_Provider(User user) {
+        return this.userRepository.save(user);
     }
     public User getUser_by_email(String name) {
         Optional<User> user = this.userRepository.findByEmail(name);
@@ -75,6 +78,7 @@ public class UserService {
 
 
     public Optional<User> findByEmail(String email){
+        
         return this.userRepository.findByEmail(email);
     }
     @Cacheable(value = "users", key = "#id")
@@ -132,7 +136,7 @@ public class UserService {
         }
         throw new ExceptMessage("Id isn't exist");
     }
-    @Cacheable(value = "users_paginate", key = "#id")
+    //@Cacheable(value = "users_paginate", key = "#id")
     public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();

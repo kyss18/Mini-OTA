@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.config.CustomUserDetailloading;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
+import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
@@ -93,7 +94,7 @@ public class JwtUtils {
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(user.getEmail())
-                .claim("role", "Role-user") //extra content
+                .claim("role", RoleEnum.CUSTOMER) //extra content
                 .claim("user", restLoginDTO)
                 .build();
 

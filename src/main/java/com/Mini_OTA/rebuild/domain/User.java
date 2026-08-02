@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
@@ -37,7 +38,7 @@ public class User {
     private String updatedBy;
     @PrePersist
     public void prePersist(){
-       // this.createdBy = SecurityUtil.getCurrentUserLogin().orElse("");
+       //this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
 
         this.createdAt = Instant.now();
     }

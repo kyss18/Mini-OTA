@@ -1,12 +1,14 @@
 package com.Mini_OTA.rebuild.controller.Auth;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
-import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginSession;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
-import com.Mini_OTA.rebuild.provider.GoogleLoginProvider;
+import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
+import com.Mini_OTA.rebuild.interFace.implement.GoogleLoginProvider;
 import com.Mini_OTA.rebuild.service.AuthService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -118,20 +120,26 @@ public class AuthController {
     @PostMapping("/login-google")
     @ResponseBody
     @ApiMessage("Login google")
-    public ResponseEntity<ResLoginAuth> loginGoogle(@RequestBody String id_token) throws Exception{
-        GoogleLoginProvider authProvider=new GoogleLoginProvider(id_token);
-        return ResponseEntity.ok(this.authService.loginByGoogle(authProvider));
+    public ResponseEntity<ResLoginAuth> loginGoogle(@Valid @RequestBody GoogleToken id_token) throws Exception{
+        AuthenticationProvider authenticationProvider =new GoogleLoginProvider(id_token.getCredential());
+        return  this.authService.loginByGoogle(authenticationProvider);
+
 
     }
     @PostMapping("/session")
     @ResponseBody
     @ApiMessage("Create a user")
-    public ResLoginAuth session(@RequestBody ResLoginAuth resLoginAuth) throws ExceptMessage{
-        Boolean exists = redisTemplate.hasKey("social:" + resLoginAuth.getSessionId());
+    public ResponseEntity<RestLoginDTO> session(
+            @RequestBody ReqCreateAccountFromProviderDTO reqCreateAccountFromProviderDTO) throws ExceptMessage{
+        Boolean exists = redisTemplate.hasKey("social:" + reqCreateAccountFromProviderDTO.getSessionId());
         if (!exists){
             throw new ExceptMessage("Session not found");
         }
-        ResLoginAuth dto=(ResLoginAuth)redisTemplate.opsForValue().get("social:" + resLoginAuth.getSessionId());
-        return dto;
+
+        ResLoginAuth.ResSession dto=(ResLoginAuth.ResSession)redisTemplate.opsForValue().get("social:" +
+                reqCreateAccountFromProviderDTO.getSessionId());
+
+        redisTemplate.delete("social:" + reqCreateAccountFromProviderDTO.getSessionId());
+        return this.authService.createAccountFromProvider(reqCreateAccountFromProviderDTO,dto);
     }
 }

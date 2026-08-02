@@ -1,15 +1,10 @@
-package com.Mini_OTA.rebuild.provider;
+package com.Mini_OTA.rebuild.interFace.implement;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.util.constant.AuthProvider;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.gson.GsonFactory;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.Map;
@@ -35,12 +30,9 @@ public class GoogleLoginProvider implements AuthenticationProvider {
             return payload;
             // Token hợp lệ
 
-        } catch (HttpServerErrorException.InternalServerError e) {
-
-            throw new ExceptMessage("Invalid Google ID Token");
-
+        } catch (Exception e) {
+            throw new ExceptMessage("Invalid token");
         }
-
     }
 
     @Override
