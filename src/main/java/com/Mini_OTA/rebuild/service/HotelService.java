@@ -1,0 +1,73 @@
+package com.Mini_OTA.rebuild.service;
+
+import com.Mini_OTA.rebuild.domain.*;
+import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
+import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
+import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
+import com.Mini_OTA.rebuild.domain.response.Province.ProvinceResponseDto;
+import com.Mini_OTA.rebuild.domain.response.Region.RegionResponseDto;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.repository.HotelRepository;
+import com.Mini_OTA.rebuild.repository.ProvinceRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class HotelService {
+    private final HotelRepository hotelRepository;
+    private final ProvinceRepository provinceRepository;
+    public HotelService(HotelRepository hotelRepository, ProvinceRepository provinceRepository) {
+        this.hotelRepository = hotelRepository;
+        this.provinceRepository = provinceRepository;
+    }
+
+    public Hotel create(ReqCreateHotelDTO hotelDto)throws ExceptMessage {
+        Optional<Province> province=this.provinceRepository.findById(hotelDto.getProvinceId());
+        if (province.isEmpty()){
+            throw new ExceptMessage("Province not found");
+        }
+        Hotel hotel=new Hotel();
+        hotel.setName(hotelDto.getName());
+        hotel.setAddress(hotelDto.getAddress());
+        hotel.setProvince(province.get());
+        return hotelRepository.save(hotel);
+    }
+    public ResHotelDTo getById(Long id) throws ExceptMessage{
+        Optional<ResHotelDTo> resHotelDTo= this.hotelRepository.findProjectedById(id);
+        return resHotelDTo.isPresent()? resHotelDTo.get():null;
+    }
+    public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
+        int current = (pageable.getPageNumber()) + 1;
+        int pageSize = pageable.getPageSize();
+        Page<Hotel> page = this.hotelRepository.findByMe(pageable);
+        ResHotelPaginate resUserPagniate=new ResHotelPaginate();
+        Meta metaGet=new Meta();
+        metaGet.setCurrent(current);
+        metaGet.setPageSize(pageSize);
+        metaGet.setTotal(page.getTotalElements());
+        metaGet.setTotalPages(page.getTotalPages());
+        List<ResHotelDTo> resUserList = new ArrayList<>();
+        page.getContent().stream().forEach(t -> {
+            RegionResponseDto regionResponseDto=new RegionResponseDto(t.getProvince().getRegion().getId(),t.getProvince().getRegion().getName());
+            ProvinceResponseDto provinceResponseDto=new ProvinceResponseDto(t.getProvince().getId(),t.getProvince().getName(),regionResponseDto);
+            ResHotelDTo resUser=new ResHotelDTo(
+                    t.getId(),t.getName(),t.getAddress(),t.getImage(),t.getLatitude(),
+                    t.getLongitude(),provinceResponseDto
+            );
+
+            resUserList.add(resUser);
+        });
+        resUserPagniate.setMeta(metaGet);
+        resUserPagniate.setResult(resUserList);
+
+        return resUserPagniate;
+
+    }
+}
