@@ -45,7 +45,8 @@ public class SecurityConfig {
             "/api/v1/auth/login-google",
             "/api/v1/auth/login",
             "/api/v1/auth/login-google2",
-            "/api/v1/auth/session/**"
+            "/api/v1/auth/session/**",
+            "/api/v1/hotels/*/thumbnail"
     };
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;

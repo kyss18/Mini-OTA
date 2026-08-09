@@ -14,7 +14,6 @@ public class ReqCreateHotelDTO {
     //@NotBlank(message = "Hotel description is required")
     private String description;
     //@NotBlank(message = "Hotel image is required")
-    private String image;
     //@NotBlank(message = "Hotel latitude is required")
     private String latitude;
     //@NotBlank(message = "Hotel longitude is required")

@@ -10,12 +10,16 @@ import com.Mini_OTA.rebuild.repository.ProvinceRepository;
 import com.Mini_OTA.rebuild.service.HotelService;
 import com.turkraft.springfilter.boot.Filter;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/v1/hotel")
+@RequestMapping("/api/v1/")
 public class HotelController {
     private final HotelService hotelService;
     private final ProvinceRepository provinceRepository;
@@ -23,17 +27,31 @@ public class HotelController {
         this.hotelService = hotelService;
         this.provinceRepository = provinceRepository;
     }
-    @PostMapping("/create")
+    @PostMapping("/hotels")
     @ResponseBody
-    public Hotel create(@Valid  @RequestBody ReqCreateHotelDTO reqCreateHotelDTO) throws ExceptMessage {
-        return this.hotelService.create(reqCreateHotelDTO);
+    public ResponseEntity <Hotel> create(@Valid  @ModelAttribute ReqCreateHotelDTO reqCreateHotelDTO,
+                                       @RequestPart("thumbnail") MultipartFile multipartFile) throws ExceptMessage,Exception {
+        return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelService.create(reqCreateHotelDTO,multipartFile));
     }
-    @GetMapping("/{id}")
+    @PutMapping("/hotels/{id}/thumbnail")
+    @ResponseBody
+    public ResponseEntity<Void> uploadHotelImg(@PathVariable("id") Long id,
+                                               @RequestPart("thumbnail") MultipartFile multipartFile) throws Exception{
+        this.hotelService.update(id, multipartFile);
+        return ResponseEntity.ok().build();
+    }
+    @GetMapping("/hotels/{id}/thumbnail")
+    @ResponseBody
+    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
+        return this.hotelService.getImg(id);
+    }
+    @GetMapping("/hotels/{id}")
     @ResponseBody
     public ResHotelDTo getById(@PathVariable Long id) throws ExceptMessage {
         return this.hotelService.getById(id);
     }
-    @GetMapping("/")
+
+    @GetMapping("/hotels")
     @ResponseBody
     public ResHotelPaginate hotelPaginate(@Filter Specification<Hotel> specification, Pageable pageable) throws ExceptMessage {
         return this.hotelService.getAll(specification,pageable);
