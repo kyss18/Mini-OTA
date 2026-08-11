@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.controller.Rooms;
 
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.service.RoomService;
@@ -44,5 +45,12 @@ public class RoomController {
     @ApiMessage("Fetch id Room")
     public ResponseEntity<Room> fetch_room(@PathVariable("id") Long id) throws Exception {
         return ResponseEntity.ok(this.roomService.fetch_id(id));
+    }
+    @DeleteMapping("/rooms/{id}")
+    @ResponseBody
+    @ApiMessage("Delete a room")
+    public ResponseEntity<Void> delete_room(@PathVariable("id") Long id) throws Exception {
+        this.roomService.delete_room(id);
+        return ResponseEntity.ok().build();
     }
 }

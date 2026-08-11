@@ -22,7 +22,7 @@ public class Hotel {
     @JoinColumn(name = "province_id")
     private Province province;
 
-    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;
     
 }

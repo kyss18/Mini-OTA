@@ -3,21 +3,26 @@ package com.Mini_OTA.rebuild.service;
 import com.Mini_OTA.rebuild.component.HotelStorage;
 import com.Mini_OTA.rebuild.component.RoomStorage;
 import com.Mini_OTA.rebuild.domain.Room;
+import jakarta.transaction.Transactional;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.FileSystemUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 public class FileService {
@@ -52,7 +57,52 @@ public class FileService {
 
         }
     }
+    @Transactional
+    public void delete_room(Long hotelId,Long roomid) throws Exception{
+        Path path=this.roomStorage.room(hotelId,roomid);
+        if (!Files.exists(path)) {
 
+            return;
+
+        }
+//printf path
+        try (Stream<Path> paths = Files.walk(path)) {
+
+            paths
+//sort file trees
+                    .sorted(Comparator.reverseOrder())
+
+                    .forEach(file -> {
+
+                        try {
+
+                            Files.delete(file);
+
+                        } catch (IOException e) {
+
+                            throw new RuntimeException(e);
+
+                        }
+
+                    });
+
+        }
+    }
+    public void delete_hotel(Long hotelId) throws IOException{
+        Path path=hotelStorage.hotel(hotelId);
+        if (!Files.exists(path)) {
+            return;
+        }
+        try (Stream<Path> paths = Files.walk(path)) {
+            paths.sorted(Comparator.reverseOrder()).forEach(file -> {
+                try {
+                    Files.delete(file);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+    }
     public ResponseEntity<Resource> get_HotelImg(Long hotelId) {
         Path path=hotelStorage.hotel(hotelId);
         Path thumbnail = null;
@@ -152,6 +202,24 @@ public class FileService {
             throw new RuntimeException(e);
         }
 
+
+    }
+    public void delete_room_image(Long hotelId,Long roomId,Long imageId) throws IOException{
+        Path root=this.roomStorage.room(hotelId,roomId).resolve("images");
+        try (DirectoryStream<Path> stream =
+
+                     Files.newDirectoryStream(root, imageId + ".*")) {
+
+            Iterator<Path> iterator = stream.iterator();
+
+            if (iterator.hasNext()) {
+
+                Path image = iterator.next();
+                Files.delete(image);
+            }
+
+        }
+        //Path thumbnail = root.resolve(imageId.toString()+".*");
 
     }
 }

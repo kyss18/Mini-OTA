@@ -35,4 +35,11 @@ public class RoomImageController {
     public ResponseEntity<Resource> fetchRoomImg(@PathVariable("id") Long id) throws Exception {
         return this.roomImageService.get_RoomImg_id(id);
     }
+    @DeleteMapping("/rooms/{room_id}/image/{image_id}")
+    @ResponseBody
+    @ApiMessage("Get Room_IMG ")
+    public ResponseEntity<Void> deleteRoomImg(@PathVariable("room_id") Long room_id, @PathVariable("image_id") Long image_id) throws Exception {
+        this.roomImageService.delete_room_image(room_id,image_id);
+        return ResponseEntity.ok().build();
+    }
 }

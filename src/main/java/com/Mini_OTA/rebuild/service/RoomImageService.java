@@ -4,6 +4,8 @@ import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.RoomImage;
 import com.Mini_OTA.rebuild.repository.RoomImagesRepository;
+import com.Mini_OTA.rebuild.repository.RoomRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -17,17 +19,18 @@ import java.util.Optional;
 public class RoomImageService {
     private final FileService fileService;
     private final RoomImagesRepository roomImagesRepository;
-    private final RoomService roomService ;
-    public RoomImageService(FileService fileService, RoomImagesRepository roomImagesRepository, RoomService roomService) {
+    private final RoomRepository roomRepository;
+    public RoomImageService(FileService fileService, RoomImagesRepository roomImagesRepository, RoomRepository roomRepository) {
         this.fileService = fileService;
         this.roomImagesRepository = roomImagesRepository;
-        this.roomService = roomService;
+        this.roomRepository = roomRepository;
     }
     public Room upload_room_image( List<MultipartFile> files,Long roomId)throws Exception{
         if(files== null){
             throw new IllegalArgumentException("files must not be null");
         }
-        Room room=this.roomService.fetch_id(roomId);
+        Optional <Room> optionalRoom=this.roomRepository.findById(roomId);
+        Room room=optionalRoom.orElse(null);
         if (room==null){
             throw new IllegalArgumentException("Room not found");
         }
@@ -46,11 +49,26 @@ public class RoomImageService {
         });
 
 
-            return this.roomService.fetch_id(roomId);
+            return (this.roomRepository.findById(roomId).isPresent()?this.roomRepository.findById(roomId).get():null);
 
     }
+    @Transactional
+    public void delete_room_image(Long roomId,Long imageId) throws Exception{
+        Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
+        Room room=optionalRoom.orElse(null);
+        if (room==null){
+            throw new ExceptMessage("Room not found");
+        }
+        RoomImage roomImage =this.roomImagesRepository.findById(imageId).orElseThrow(
+                ()->new ExceptMessage("Room Image not exist"));
+        this.roomImagesRepository.delete(roomImage);
+        this.fileService.delete_room_image(room.getHotel().getId(),roomId,imageId);
+
+    }
+
     public ResponseEntity<Resource> get_RoomImg(Long roomId,Long imageId) throws ExceptMessage{
-        Room room=this.roomService.fetch_id(roomId);
+        Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
+        Room room=optionalRoom.orElse(null);
         if (room==null){
             throw new ExceptMessage("Room not found");
         }

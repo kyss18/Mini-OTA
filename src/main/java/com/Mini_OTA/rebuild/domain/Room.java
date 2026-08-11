@@ -37,7 +37,7 @@ public class Room {
     @JsonIgnore
     private Hotel hotel;
 
-    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<RoomImage> images;
 
     @PrePersist
