@@ -28,6 +28,7 @@ JOIN FETCH h.province p
 
 JOIN FETCH p.region r
 
+
 """)
     Page<Hotel> findByMe(Pageable pageable);
 }

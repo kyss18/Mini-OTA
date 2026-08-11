@@ -11,6 +11,6 @@ import java.nio.file.Paths;
 public class StartupRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        Files.createDirectories(Paths.get("upload","hotels"));
+        Files.createDirectories(Paths.get("uploads","hotels"));
     }
 }

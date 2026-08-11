@@ -1,0 +1,38 @@
+package com.Mini_OTA.rebuild.controller.Rooms;
+
+import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomImage;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateImageDTO;
+import com.Mini_OTA.rebuild.service.RoomImageService;
+import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1")
+public class RoomImageController {
+    private final RoomImageService roomImageService;
+    public RoomImageController(RoomImageService roomImageService) {
+        this.roomImageService = roomImageService;
+    }
+    @PostMapping("/room_img")
+    @ResponseBody
+    @ApiMessage("Create a img")
+    public Room room_img(@Valid @ModelAttribute ReqCreateImageDTO reqCreateImageDTO) throws Exception {
+        return this.roomImageService.upload_room_image(reqCreateImageDTO.getImages(),reqCreateImageDTO.getRoomId());
+    }
+    @GetMapping("/rooms/{room_id}/image/{image_id}")
+    @ResponseBody
+    @ApiMessage("Get Room_IMG ")
+    public ResponseEntity<Resource> getRoomImg(@PathVariable("room_id") Long room_id, @PathVariable("image_id") Long image_id) throws Exception {
+    return this.roomImageService.get_RoomImg(room_id,image_id);
+    }
+    @GetMapping("/room_img/{id}")
+    @ResponseBody
+    @ApiMessage("Get Img")
+    public ResponseEntity<Resource> fetchRoomImg(@PathVariable("id") Long id) throws Exception {
+        return this.roomImageService.get_RoomImg_id(id);
+    }
+}

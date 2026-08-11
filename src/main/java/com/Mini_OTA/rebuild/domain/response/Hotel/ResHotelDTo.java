@@ -1,20 +1,31 @@
 package com.Mini_OTA.rebuild.domain.response.Hotel;
 
+import com.Mini_OTA.rebuild.domain.Province;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.response.Province.ProvinceResponseDto;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
-public record ResHotelDTo(
-        Long id,
+import java.util.List;
 
-        String name,
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class ResHotelDTo{
+    private Long id;
 
-        String address,
+    private String name;
 
-        String image,
+    private String address;
 
-        String latitude,
+    private String image;
 
-        String longitude,
+    private String latitude;
 
-        ProvinceResponseDto province
-) {
+    private String longitude;
+
+    private Province province;
+
+    private List<Room> rooms;
 }

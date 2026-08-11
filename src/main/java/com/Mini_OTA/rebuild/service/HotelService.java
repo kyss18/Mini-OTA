@@ -69,13 +69,25 @@ public class HotelService {
         return this.fileService.get_HotelImg(id);
     }
     public ResHotelDTo getById(Long id) throws ExceptMessage{
-        Optional<ResHotelDTo> resHotelDTo= this.hotelRepository.findProjectedById(id);
-        return resHotelDTo.isPresent()? resHotelDTo.get():null;
+        Optional<Hotel> hotel=this.hotelRepository.findById(id);
+        if (hotel.isEmpty()){
+            throw new ExceptMessage("Hotel not found");
+        }
+        ResHotelDTo resHotelDTo=new ResHotelDTo();
+        resHotelDTo.setId(hotel.get().getId());
+        resHotelDTo.setName(hotel.get().getName());
+        resHotelDTo.setAddress(hotel.get().getAddress());
+        resHotelDTo.setImage(hotel.get().getImage());
+        resHotelDTo.setLatitude(hotel.get().getLatitude());
+        resHotelDTo.setLongitude(hotel.get().getLongitude());
+        resHotelDTo.setProvince(hotel.get().getProvince());
+        resHotelDTo.setRooms(hotel.get().getRooms());
+        return resHotelDTo;
     }
     public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
-        Page<Hotel> page = this.hotelRepository.findByMe(pageable);
+        Page<Hotel> page = this.hotelRepository.findAll(spec, pageable);
         ResHotelPaginate resUserPagniate=new ResHotelPaginate();
         Meta metaGet=new Meta();
         metaGet.setCurrent(current);
@@ -84,11 +96,9 @@ public class HotelService {
         metaGet.setTotalPages(page.getTotalPages());
         List<ResHotelDTo> resUserList = new ArrayList<>();
         page.getContent().stream().forEach(t -> {
-            RegionResponseDto regionResponseDto=new RegionResponseDto(t.getProvince().getRegion().getId(),t.getProvince().getRegion().getName());
-            ProvinceResponseDto provinceResponseDto=new ProvinceResponseDto(t.getProvince().getId(),t.getProvince().getName(),regionResponseDto);
             ResHotelDTo resUser=new ResHotelDTo(
                     t.getId(),t.getName(),t.getAddress(),t.getImage(),t.getLatitude(),
-                    t.getLongitude(),provinceResponseDto
+                    t.getLongitude(),t.getProvince(),t.getRooms()
             );
 
             resUserList.add(resUser);

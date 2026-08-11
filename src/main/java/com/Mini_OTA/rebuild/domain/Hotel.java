@@ -3,6 +3,8 @@ package com.Mini_OTA.rebuild.domain;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 @Entity
 @Table(name="hotels")
@@ -19,5 +21,8 @@ public class Hotel {
     @ManyToOne
     @JoinColumn(name = "province_id")
     private Province province;
+
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY)
+    private List<Room> rooms;
     
 }

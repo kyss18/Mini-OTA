@@ -1,0 +1,54 @@
+package com.Mini_OTA.rebuild.domain;
+
+import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.time.Instant;
+import java.util.List;
+
+@Entity
+@Table(name="rooms")
+@Data
+public class Room {
+    @Id
+    @jakarta.persistence.GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
+    private Long id;
+
+    private String name;
+    private Double price;
+    private String thumbnail;
+    private Integer capacity;
+    private Boolean allowSmoking;
+    private Boolean allowPets;
+    private Boolean cancellationPolicy;
+    private String description;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "America/Los_Angeles")
+    private Instant createdAt;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "UTC")
+    private Instant updatedAt;
+    private String createdBy;
+
+    private String updatedBy;
+    @ManyToOne
+    @JoinColumn(name = "hotel_id")
+    @JsonIgnore
+    private Hotel hotel;
+
+    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY)
+    private List<RoomImage> images;
+
+    @PrePersist
+    public void prePersist(){
+        //this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
+
+        this.createdAt = Instant.now();
+    }
+    @PreUpdate
+    public void updateDate(){
+
+        this.updatedAt=Instant.now();
+    }
+}
