@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.service;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.RoomImage;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateImageDTO;
 import com.Mini_OTA.rebuild.repository.RoomImagesRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import jakarta.transaction.Transactional;
@@ -25,31 +26,19 @@ public class RoomImageService {
         this.roomImagesRepository = roomImagesRepository;
         this.roomRepository = roomRepository;
     }
-    public Room upload_room_image( List<MultipartFile> files,Long roomId)throws Exception{
-        if(files== null){
-            throw new IllegalArgumentException("files must not be null");
+    public RoomImage upload_room_image(ReqCreateImageDTO reqCreateImageDTO)throws Exception{
+        Optional<Room> optionalRoom=this.roomRepository.findById(reqCreateImageDTO.getRoomId());
+        if (optionalRoom.isEmpty()){
+            throw new ExceptMessage("Room not found");
         }
-        Optional <Room> optionalRoom=this.roomRepository.findById(roomId);
-        Room room=optionalRoom.orElse(null);
-        if (room==null){
-            throw new IllegalArgumentException("Room not found");
-        }
-
-        files.stream().forEach(file1 ->{
-            try {
-                RoomImage roomImage=new RoomImage();
-                roomImage.setRoom(room);
-                RoomImage created=this.roomImagesRepository.save(roomImage);
-                String url =this.fileService.upload_room_Img(created.getId(),file1,room);
-                created.setImage(url);
-                this.roomImagesRepository.save(created);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        });
+        RoomImage roomImage=new RoomImage();
+        roomImage.setRoom(optionalRoom.get());
+        roomImage.setImage(reqCreateImageDTO.getImage());
 
 
-            return (this.roomRepository.findById(roomId).isPresent()?this.roomRepository.findById(roomId).get():null);
+
+
+            return this.roomImagesRepository.save(roomImage);
 
     }
     @Transactional
@@ -62,7 +51,15 @@ public class RoomImageService {
         RoomImage roomImage =this.roomImagesRepository.findById(imageId).orElseThrow(
                 ()->new ExceptMessage("Room Image not exist"));
         this.roomImagesRepository.delete(roomImage);
-        this.fileService.delete_room_image(room.getHotel().getId(),roomId,imageId);
+        //this.fileService.delete_room_image(room.getHotel().getId(),roomId,imageId);
+
+    }
+    @Transactional
+    public void delete_room_image(Long imageId) throws Exception{
+        RoomImage roomImage =this.roomImagesRepository.findById(imageId).orElseThrow(
+                ()->new ExceptMessage("Room Image not exist"));
+        this.roomImagesRepository.delete(roomImage);
+        //this.fileService.delete_room_image(room.getHotel().getId(),roomId,imageId);
 
     }
 

@@ -57,6 +57,20 @@ public class FileService {
 
         }
     }
+    public void delete_roomThumbnail(Long hotelId,Long roomId) throws IOException {
+        Path path=roomStorage.room(hotelId,roomId);
+        try (DirectoryStream<Path> stream =
+
+                     Files.newDirectoryStream(path, "thumbnail.*")) {
+
+            for (Path file : stream) {
+
+                Files.deleteIfExists(file);
+
+            }
+
+        }
+    }
     @Transactional
     public void delete_room(Long hotelId,Long roomid) throws Exception{
         Path path=this.roomStorage.room(hotelId,roomid);

@@ -40,15 +40,18 @@ public class Room {
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<RoomImage> images;
 
+    @ManyToOne
+    @JoinColumn(name = "room_type_id")
+    private RoomType roomType;
     @PrePersist
     public void prePersist(){
-        //this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
+        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
 
         this.createdAt = Instant.now();
     }
     @PreUpdate
     public void updateDate(){
-
+        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
         this.updatedAt=Instant.now();
     }
 }

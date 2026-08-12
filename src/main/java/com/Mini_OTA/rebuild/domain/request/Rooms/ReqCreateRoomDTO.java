@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain.request.Rooms;
 
+import com.Mini_OTA.rebuild.util.constant.RoomType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -19,9 +20,16 @@ public class ReqCreateRoomDTO {
     @NotNull(message = "Room capacity is required")
     @PositiveOrZero
     private Integer capacity;
-    private MultipartFile thumbnail;
+    @NotNull(message = "Policy is required")
     private Boolean allowSmoking;
+    @NotNull(message = "Policy is required")
     private Boolean allowPets;
+    @NotNull(message = "Thumbnail is required")
+    private String thumbnail;
+    @NotNull(message = "Policy is required")
     private Boolean cancellationPolicy;
+    @NotNull(message = "Description is required")
     private String description;
+    @NotNull(message = "Room type is required")
+    private Long roomTypeId;
 }

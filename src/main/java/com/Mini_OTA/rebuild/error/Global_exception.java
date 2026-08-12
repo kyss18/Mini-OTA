@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.error;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,14 @@ import java.util.List;
 
 @RestControllerAdvice
 public class Global_exception {
+    @ExceptionHandler(value = {ExceptionMessageArrayList.class})
+    public ResponseEntity<RestResponse<Object>> handleIDexception(ExceptionMessageArrayList ExceptMessage){
+        RestResponse<Object> res=new RestResponse<>();
+        res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
+        res.setMessage("Call API success");
+        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
+        return ResponseEntity.badRequest().body(res);
+    }
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
             NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class,
             HttpClientErrorException.BadRequest.class, RestClientResponseException.class})

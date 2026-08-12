@@ -33,25 +33,24 @@ public class HotelController {
     }
     @PostMapping("/hotels")
     @ResponseBody
-    public ResponseEntity <Hotel> create(@Valid  @ModelAttribute ReqCreateHotelDTO reqCreateHotelDTO,
-                                       @RequestPart("thumbnail") MultipartFile multipartFile) throws ExceptMessage,Exception {
-        return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelService.create(reqCreateHotelDTO,multipartFile));
+    public ResponseEntity <Hotel> create(@Valid  @RequestBody ReqCreateHotelDTO reqCreateHotelDTO) throws ExceptMessage,Exception {
+        return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelService.create(reqCreateHotelDTO));
     }
     @PutMapping("/hotels")
     @ResponseBody
-    public ResponseEntity<Void> uploadHotelImg(@Valid @ModelAttribute ReqUpdateHotelDTO reqUpdateHotelDTO) throws Exception{
-        this.hotelService.update_hotel(reqUpdateHotelDTO);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<Hotel> uploadHotelImg(@Valid @RequestBody ReqUpdateHotelDTO reqUpdateHotelDTO) throws Exception{
+
+        return ResponseEntity.ok(this.hotelService.update_hotel(reqUpdateHotelDTO));
     }
-    @GetMapping("/hotels/{id}/thumbnail")
-    @ResponseBody
-    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
-        return this.hotelService.getImg(id);
-    }
+//    @GetMapping("/hotels/{id}/thumbnail")
+//    @ResponseBody
+//    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
+//        return this.hotelService.getImg(id);
+//    }
     @GetMapping("/hotels/{id}")
     @ResponseBody
-    public ResHotelDTo getById(@PathVariable Long id) throws ExceptMessage {
-        return this.hotelService.getById(id);
+    public ResponseEntity< ResHotelDTo> getById(@PathVariable Long id) throws ExceptMessage {
+        return ResponseEntity.ok(this.hotelService.getById(id));
     }
 
     @GetMapping("/hotels")

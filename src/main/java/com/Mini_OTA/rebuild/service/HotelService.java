@@ -6,10 +6,6 @@ import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
-import com.Mini_OTA.rebuild.domain.response.Province.ProvinceResponseDto;
-import com.Mini_OTA.rebuild.domain.response.Region.RegionResponseDto;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.ProvinceRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
@@ -45,7 +41,7 @@ public class HotelService {
 
     }
 
-    public Hotel create(ReqCreateHotelDTO hotelDto, MultipartFile multipartFile) throws ExceptMessage, IOException {
+    public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage, IOException {
         Optional<Province> province=this.provinceRepository.findById(hotelDto.getProvinceId());
         if (province.isEmpty()){
             throw new ExceptMessage("Province not found");
@@ -54,14 +50,15 @@ public class HotelService {
         Hotel hotel=new Hotel();
         hotel.setName(hotelDto.getName());
         hotel.setAddress(hotelDto.getAddress());
-
+    hotel.setLatitude(hotelDto.getLatitude());
+    hotel.setLongitude(hotelDto.getLongitude());
+    hotel.setImage(hotelDto.getImage());
         hotel.setProvince(province.get());
         Hotel created= hotelRepository.save(hotel);
-        Long hotel_id=created.getId();
-        String path_api_hotel="/api/v1/hotels/"+hotel_id.toString()+"/thumbnail";
-        created.setImage(path_api_hotel);
-        this.fileService.upload_HotelImg(multipartFile,hotel_id);
-        return hotelRepository.save(created);
+
+        //this.fileService.upload_HotelImg(multipartFile,created.getId());
+
+        return created;
     }
     public void update(Long id,MultipartFile multipartFile) throws ExceptMessage, IOException {
         Optional<Hotel> hotel=this.hotelRepository.findById(id);
@@ -87,10 +84,10 @@ public class HotelService {
         resHotelDTo.setId(hotel.get().getId());
         resHotelDTo.setName(hotel.get().getName());
         resHotelDTo.setAddress(hotel.get().getAddress());
-        resHotelDTo.setImage(hotel.get().getImage());
         resHotelDTo.setLatitude(hotel.get().getLatitude());
         resHotelDTo.setLongitude(hotel.get().getLongitude());
         resHotelDTo.setProvince(hotel.get().getProvince());
+        resHotelDTo.setImage(hotel.get().getImage());
         resHotelDTo.setRooms(hotel.get().getRooms());
         return resHotelDTo;
     }
@@ -126,7 +123,7 @@ public class HotelService {
             throw new ExceptMessage("Hotel not exist");
         }
         this.hotelRepository.deleteById(id);
-        this.fileService.delete_hotel(id);
+        //this.fileService.delete_hotel(id);
     }
     public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws ExceptMessage, IOException {
         Optional<Hotel> hotel=this.hotelRepository.findById(hotelDto.getId());
@@ -138,23 +135,16 @@ public class HotelService {
             throw new ExceptMessage("Province isn't exist");
         }
         Hotel updated=hotel.get();
-        if (hotelDto.getThumbnail()==null|| hotelDto.getThumbnail().isEmpty()){
-            updated.setName(hotelDto.getName());
-            updated.setAddress(hotelDto.getAddress());
-            updated.setLatitude(hotelDto.getLatitude());
-            updated.setLongitude(hotelDto.getLongitude());
-            updated.setAddress(hotelDto.getAddress());
-            updated.setProvince(province.get());
-            return this.hotelRepository.save(updated);
+        if (hotelDto.getImage()!=null){
+            updated.setImage(hotelDto.getImage());
         }
         updated.setName(hotelDto.getName());
         updated.setAddress(hotelDto.getAddress());
         updated.setLatitude(hotelDto.getLatitude());
         updated.setLongitude(hotelDto.getLongitude());
-        updated.setAddress(hotelDto.getAddress());
         updated.setProvince(province.get());
-        this.fileService.delete_HotelImg(hotel.get().getId());
-        this.fileService.upload_HotelImg(hotelDto.getThumbnail(),hotel.get().getId());
+//        this.fileService.delete_HotelImg(hotel.get().getId());
+//        this.fileService.upload_HotelImg(hotelDto.getThumbnail(),hotel.get().getId());
         return this.hotelRepository.save(updated);
     }
 }

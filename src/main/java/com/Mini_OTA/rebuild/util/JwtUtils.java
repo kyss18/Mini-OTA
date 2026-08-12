@@ -21,6 +21,7 @@ import java.security.Key;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.Optional;
 
 
 @Component
@@ -39,6 +40,16 @@ public class JwtUtils {
     @Value("${project.jwt.refresh-token-validity-in-seconds}")
     private long refreshTokenValidityInSeconds;
 
+    public static Optional<String> getCurrentUserLogin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return Optional.empty();
+        }
+        if (authentication.getPrincipal() instanceof Jwt jwt) {
+            return Optional.ofNullable(jwt.getSubject());
+        }
+        return Optional.empty();
+    }
     public String createAccessToken(Authentication authentication) {
         Instant now = Instant.now();
         Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);

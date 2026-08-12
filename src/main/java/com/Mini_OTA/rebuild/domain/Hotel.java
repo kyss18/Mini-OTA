@@ -1,8 +1,10 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -17,12 +19,27 @@ public class Hotel {
     private String image;
     private String latitude;
     private String longitude;
-
+    private String createdBy;
+    private Instant createdAt;
+    private String updatedBy;
+    private Instant updatedAt;
     @ManyToOne
     @JoinColumn(name = "province_id")
     private Province province;
 
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;
-    
+
+
+    @PrePersist
+    public void prePersist(){
+        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
+
+        this.createdAt = Instant.now();
+    }
+    @PreUpdate
+    public void updateDate(){
+        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
+        this.updatedAt=Instant.now();
+    }
 }

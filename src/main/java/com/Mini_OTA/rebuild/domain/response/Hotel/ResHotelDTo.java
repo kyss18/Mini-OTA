@@ -20,7 +20,6 @@ public class ResHotelDTo{
     private String address;
 
     private String image;
-
     private String latitude;
 
     private String longitude;
