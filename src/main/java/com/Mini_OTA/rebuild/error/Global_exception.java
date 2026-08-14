@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.error;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -31,7 +32,7 @@ public class Global_exception {
     }
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
             NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class,
-            HttpClientErrorException.BadRequest.class, RestClientResponseException.class})
+            HttpClientErrorException.BadRequest.class, RestClientResponseException.class, InvalidDataAccessApiUsageException.class})
     public ResponseEntity<RestResponse<Object>> handleIDexception(Exception ExceptMessage) {
         String messages = ExceptMessage.getMessage();
         RestResponse<Object> res = new RestResponse<Object>();

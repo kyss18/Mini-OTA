@@ -1,7 +1,10 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
+
+import java.util.List;
 
 @Entity
 @Table(name="room_types")
@@ -10,6 +13,8 @@ public class RoomType {
     @Id
     @GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
     private Long id;
-    @Enumerated(EnumType.STRING)
-    private com.Mini_OTA.rebuild.util.constant.RoomType roomTypeName;
+    private String roomTypeName;
+
+    @OneToMany(mappedBy = "roomType",cascade = CascadeType.REMOVE)
+    private List<Room> rooms;
 }

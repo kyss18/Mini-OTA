@@ -42,7 +42,7 @@ public class HotelService {
     }
 
     public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage, IOException {
-        Optional<Province> province=this.provinceRepository.findById(hotelDto.getProvinceId());
+        Optional<Province> province=this.provinceRepository.findById(hotelDto.getProvince().getId());
         if (province.isEmpty()){
             throw new ExceptMessage("Province not found");
         }

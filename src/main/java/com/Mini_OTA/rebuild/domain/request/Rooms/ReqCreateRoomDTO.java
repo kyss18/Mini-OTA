@@ -1,12 +1,16 @@
 package com.Mini_OTA.rebuild.domain.request.Rooms;
 
-import com.Mini_OTA.rebuild.util.constant.RoomType;
+import com.Mini_OTA.rebuild.domain.Amenities;
+import com.Mini_OTA.rebuild.domain.RoomType;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @Data
 public class ReqCreateRoomDTO {
@@ -30,6 +34,8 @@ public class ReqCreateRoomDTO {
     private Boolean cancellationPolicy;
     @NotNull(message = "Description is required")
     private String description;
-    @NotNull(message = "Room type is required")
-    private Long roomTypeId;
+    @NotNull (message = "Room type is required")
+    private RoomType roomType;
+    @NotNull (message = "Amenities is required")
+    private List<Long> amenities_id;
 }

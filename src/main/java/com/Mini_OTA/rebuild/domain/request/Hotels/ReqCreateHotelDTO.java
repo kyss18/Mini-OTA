@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain.request.Hotels;
 
+import com.Mini_OTA.rebuild.domain.Province;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -18,5 +19,5 @@ public class ReqCreateHotelDTO {
     @NotBlank(message = "Hotel longitude is required")
     private String longitude;
     @NotNull(message = "Hotel province_id is required")
-    private Long provinceId;
+    private Province province;
 }

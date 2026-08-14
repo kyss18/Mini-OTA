@@ -40,8 +40,12 @@ public class Room {
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<RoomImage> images;
 
+    @ManyToMany
+    @JoinTable(name = "amenities_rooms",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "amenities_id"))
+    private List<Amenities> amenities;
     @ManyToOne
     @JoinColumn(name = "room_type_id")
+    @JsonIgnore
     private RoomType roomType;
     @PrePersist
     public void prePersist(){

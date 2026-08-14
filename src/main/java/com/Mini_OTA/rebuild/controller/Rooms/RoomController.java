@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.controller.Rooms;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.service.RoomService;
@@ -51,7 +52,13 @@ public class RoomController {
     @PutMapping("/rooms")
     @ResponseBody
     @ApiMessage("Update a room")
-    public Room update_room(@Valid @RequestBody ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
+    public Room  update_room(@Valid @RequestBody ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
         return  this.roomService.update_room(reqUpdateRoomDTO);
+    }
+    @DeleteMapping("/rooms_amenities")
+    @ResponseBody
+    @ApiMessage("Delete room_amenities")
+    public ResponseEntity<Room> delete_amenity_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
+        return ResponseEntity.ok(this.roomService.delete_amenity_room((reqDelRoomAmenityDTO)));
     }
 }

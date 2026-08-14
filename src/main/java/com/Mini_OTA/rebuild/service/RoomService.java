@@ -1,9 +1,11 @@
 package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.*;
+import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
+import com.Mini_OTA.rebuild.repository.AmenityRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
@@ -22,19 +24,22 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final HotelRepository hotelRepository;
     private final FileService fileService;
-    private final RoomImageService roomImageService;
+    private final AmenityRepository amenityRepository;
     private final RoomTypeRepository roomTypeRepository;
-    public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, RoomImageService roomImageService, RoomTypeRepository roomTypeRepository) {
+    public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
+                       RoomTypeRepository roomTypeRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
-        this.roomImageService = roomImageService;
+        this.amenityRepository = amenityRepository;
         this.roomTypeRepository = roomTypeRepository;
     }
 
     public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList {
+        Long roomTypeId=reqCreateRoomDTO.getRoomType().getId();
+        List<Amenities> amenities_id=this.amenityRepository.findAllById(reqCreateRoomDTO.getAmenities_id());
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
-        Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(reqCreateRoomDTO.getRoomTypeId());
+        Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
         List<String> error= new ArrayList<>();
         if (optionalHotel.isEmpty()) {
             error.add("Hotel not found");
@@ -57,6 +62,7 @@ public class RoomService {
         room.setAllowPets(reqCreateRoomDTO.getAllowPets());
         room.setCancellationPolicy(reqCreateRoomDTO.getCancellationPolicy());
         room.setDescription(reqCreateRoomDTO.getDescription());
+        room.setAmenities(amenities_id);
         Room created= this.roomRepository.save(room);
         //this.fileService.upload_room_ThumbImg(file,
                // optionalHotel.get().getId(), created.getId());
@@ -95,11 +101,23 @@ public class RoomService {
         Optional<Room> optionalRoom=this.roomRepository.findById(reqUpdateRoomDTO.getRoomId());
         if (optionalRoom.isPresent()){
             Room room=optionalRoom.get();
+            List<Amenities> amenities_get=room.getAmenities();
+            List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
+        amenities_id.forEach(amenities -> {
+            boolean check_exist=room
+                    .getAmenities()
+                    .contains(amenities);
+            if (!check_exist){
+                amenities_get.add(amenities);
+            }
+        });
+
             Long roomId=reqUpdateRoomDTO.getRoomId();
             Long hotelId=room.getHotel().getId();
             if (reqUpdateRoomDTO.getThumbnail()!=null){
                 room.setThumbnail(reqUpdateRoomDTO.getThumbnail());
             }
+            room.setAmenities(amenities_get);
             room.setName(reqUpdateRoomDTO.getName());
             room.setPrice(reqUpdateRoomDTO.getPrice());
             room.setCapacity(reqUpdateRoomDTO.getCapacity());
@@ -114,6 +132,18 @@ public class RoomService {
             throw new ExceptMessage("This room is not exist");
         }
 
+    }
+    public  Room delete_amenity_room(ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
+        Optional<Room> optionalRoom=this.roomRepository.findById(reqDelRoomAmenityDTO.getRoom_id());
+        if (optionalRoom.isEmpty()){
+            throw new ExceptMessage("This room isn't exits");
+        }
+        Room room=optionalRoom.get();
+        List<Amenities> amenities=this.amenityRepository.findAllById(reqDelRoomAmenityDTO.getAmenities_id());
+        List<Amenities> amenities_get=room.getAmenities();
+        amenities_get.removeAll(amenities);
+        room.setAmenities(amenities_get);
+        return this.roomRepository.save(room);
     }
 
 }
