@@ -40,13 +40,21 @@ public class Room {
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<RoomImage> images;
 
-    @ManyToMany
-    @JoinTable(name = "amenities_rooms",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "amenities_id"))
-    private List<Amenities> amenities;
     @ManyToOne
     @JoinColumn(name = "room_type_id")
     @JsonIgnore
     private RoomType roomType;
+
+    @ManyToMany
+    @JoinTable(name = "amenities_rooms",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "amenities_id"))
+    private List<Amenities> amenities;
+
+    @ManyToMany
+    @JoinTable(name = "room_views",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "view_id"))
+    private List<View> views;
+
+    @OneToOne(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private DiscountDetail discountDetail;
     @PrePersist
     public void prePersist(){
         this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

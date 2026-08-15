@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.controller.Amenity;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqCreateAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqUpdateAmenityDTO;
 import com.Mini_OTA.rebuild.service.AmenityService;
@@ -43,9 +44,9 @@ public class AmenityController {
     @DeleteMapping("/amenity/{id}")
     @ResponseBody
     @ApiMessage("Delete a amenity")
-    public ResponseEntity<Void> create(@PathVariable("id") Long id) throws ExceptMessage{
-        this.amenityService.delete(id);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<List<Room>> create(@PathVariable("id") Long id) throws ExceptMessage{
+
+        return ResponseEntity.ok(this.amenityService.delete(id));
     }
     @PostMapping("/amenity_list")
     @ResponseBody

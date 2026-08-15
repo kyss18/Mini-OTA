@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqCreateAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqUpdateAmenityDTO;
 import com.Mini_OTA.rebuild.repository.AmenityRepository;
@@ -51,11 +52,20 @@ public class AmenityService {
         });
         return listAmenities;
     }
-    public void delete(Long id) throws ExceptMessage{
-        Amenities amenities=this.amenityRepository
-                .findById(id)
-                .orElseThrow(()->new ExceptMessage("Amenity not exist"));
-        this.amenityRepository.deleteById(id);
+    public List<Room> delete(Long id) throws ExceptMessage {
+        Amenities amenities = this.amenityRepository
+                .findDetail(id)
+                .orElseThrow(() -> new ExceptMessage("Amenity not exist"));
+        List<Room> isDeleteded=new ArrayList<>();
+        List<Room> listRoom=amenities.getRooms();
+        listRoom.forEach(room -> {
+            room.getAmenities().remove(amenities);
+            isDeleteded.add(room);
+        });
+        this.amenityRepository.delete(amenities);
+            return isDeleteded;
+
+        //this.amenityRepository.deleteById(id);
     }
     public Amenities update(ReqUpdateAmenityDTO reqUpdateAmenityDTO) throws ExceptMessage{
         Optional<Amenities> optionalAmenities=this.amenityRepository.findById(reqUpdateAmenityDTO.getId());

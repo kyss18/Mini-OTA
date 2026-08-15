@@ -30,4 +30,5 @@ public class ReqUpdateRoomDTO {
     private Boolean cancellationPolicy;
     private String description;
     private List<Long> amenities_id;
+    private List<Long> viewIds;
 }

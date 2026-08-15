@@ -55,10 +55,10 @@ public class RoomController {
     public Room  update_room(@Valid @RequestBody ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
         return  this.roomService.update_room(reqUpdateRoomDTO);
     }
-    @DeleteMapping("/rooms_amenities")
+    @DeleteMapping("/relationships")
     @ResponseBody
     @ApiMessage("Delete room_amenities")
-    public ResponseEntity<Room> delete_amenity_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
-        return ResponseEntity.ok(this.roomService.delete_amenity_room((reqDelRoomAmenityDTO)));
+    public ResponseEntity<Room> delete_relationship_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
+        return ResponseEntity.ok(this.roomService.delete_relationship_room((reqDelRoomAmenityDTO)));
     }
 }

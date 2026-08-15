@@ -11,4 +11,6 @@ public class ReqDelRoomAmenityDTO {
     private Long room_id;
     @NotNull(message = "Amenity id is required")
     private List<Long> amenities_id;
+    @NotNull(message = "Views id is required")
+    private List<Long> viewIds;
 }

@@ -5,10 +5,7 @@ import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
-import com.Mini_OTA.rebuild.repository.AmenityRepository;
-import com.Mini_OTA.rebuild.repository.HotelRepository;
-import com.Mini_OTA.rebuild.repository.RoomRepository;
-import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
+import com.Mini_OTA.rebuild.repository.*;
 import jakarta.transaction.Transactional;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -26,18 +23,21 @@ public class RoomService {
     private final FileService fileService;
     private final AmenityRepository amenityRepository;
     private final RoomTypeRepository roomTypeRepository;
+    private final ViewRepository viewRepository;
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
-                       RoomTypeRepository roomTypeRepository) {
+                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
         this.amenityRepository = amenityRepository;
         this.roomTypeRepository = roomTypeRepository;
+        this.viewRepository = viewRepository;
     }
 
     public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList {
         Long roomTypeId=reqCreateRoomDTO.getRoomType().getId();
         List<Amenities> amenities_id=this.amenityRepository.findAllById(reqCreateRoomDTO.getAmenities_id());
+        List<View> viewList=this.viewRepository.findAllById(reqCreateRoomDTO.getViewIds());
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
         Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
         List<String> error= new ArrayList<>();
@@ -63,6 +63,7 @@ public class RoomService {
         room.setCancellationPolicy(reqCreateRoomDTO.getCancellationPolicy());
         room.setDescription(reqCreateRoomDTO.getDescription());
         room.setAmenities(amenities_id);
+        room.setViews(viewList);
         Room created= this.roomRepository.save(room);
         //this.fileService.upload_room_ThumbImg(file,
                // optionalHotel.get().getId(), created.getId());
@@ -98,10 +99,20 @@ public class RoomService {
 
     }
     public Room update_room(ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
-        Optional<Room> optionalRoom=this.roomRepository.findById(reqUpdateRoomDTO.getRoomId());
+        Optional<Room> optionalRoom=this.roomRepository.findAmenities(reqUpdateRoomDTO.getRoomId());
         if (optionalRoom.isPresent()){
             Room room=optionalRoom.get();
-            List<Amenities> amenities_get=room.getAmenities();
+            List<View> viewList_get=room.getViews();
+            List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
+            viewList_id.forEach(view -> {
+                boolean check_exist=room
+                        .getViews()
+                        .contains(view);
+                if (!check_exist){
+                    viewList_get.add(view);
+                }
+            });
+            List<Amenities> amenities_get=room.getAmenities(); //querryx
             List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
         amenities_id.forEach(amenities -> {
             boolean check_exist=room
@@ -117,6 +128,7 @@ public class RoomService {
             if (reqUpdateRoomDTO.getThumbnail()!=null){
                 room.setThumbnail(reqUpdateRoomDTO.getThumbnail());
             }
+            room.setViews(viewList_get);
             room.setAmenities(amenities_get);
             room.setName(reqUpdateRoomDTO.getName());
             room.setPrice(reqUpdateRoomDTO.getPrice());
@@ -133,7 +145,7 @@ public class RoomService {
         }
 
     }
-    public  Room delete_amenity_room(ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
+    public  Room delete_relationship_room(ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
         Optional<Room> optionalRoom=this.roomRepository.findById(reqDelRoomAmenityDTO.getRoom_id());
         if (optionalRoom.isEmpty()){
             throw new ExceptMessage("This room isn't exits");
@@ -141,8 +153,12 @@ public class RoomService {
         Room room=optionalRoom.get();
         List<Amenities> amenities=this.amenityRepository.findAllById(reqDelRoomAmenityDTO.getAmenities_id());
         List<Amenities> amenities_get=room.getAmenities();
+        List<View> views=this.viewRepository.findAllById(reqDelRoomAmenityDTO.getViewIds());
+        List<View> views_get=room.getViews();
+        views_get.removeAll(views);
         amenities_get.removeAll(amenities);
         room.setAmenities(amenities_get);
+        room.setViews(views_get);
         return this.roomRepository.save(room);
     }
 

@@ -38,4 +38,6 @@ public class ReqCreateRoomDTO {
     private RoomType roomType;
     @NotNull (message = "Amenities is required")
     private List<Long> amenities_id;
+    @NotNull (message = "Views is required")
+    private List<Long> viewIds;
 }
