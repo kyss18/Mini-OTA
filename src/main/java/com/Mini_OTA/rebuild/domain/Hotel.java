@@ -29,8 +29,8 @@ public class Hotel {
 
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;
-
-
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    List<Review> reviews;
     @PrePersist
     public void prePersist(){
         this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -13,10 +14,12 @@ public class DiscountDetail {
     private Long id;
     @ManyToOne
     @JoinColumn(name = "DiscountID")
+
     private Discounts discounts;
 
     @OneToOne
     @JoinColumn(name = "RoomID")
+    @JsonIgnore
     private Room room;
 
 }

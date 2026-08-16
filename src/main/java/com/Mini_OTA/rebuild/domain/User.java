@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.List;
 
 
 @Entity
@@ -36,6 +37,15 @@ public class User {
     private String createdBy;
 
     private String updatedBy;
+
+    @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private List<Wishlist> wishlist;
+
+    @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private List<Booking> bookings;
+
+    @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private List<Review> reviews;
     @PrePersist
     public void prePersist(){
        //this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

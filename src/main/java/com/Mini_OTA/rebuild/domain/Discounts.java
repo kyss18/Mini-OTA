@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -31,5 +32,6 @@ public class Discounts {
     private LocalDate endDate;
 
     @OneToMany(mappedBy = "discounts",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<DiscountDetail> details;
 }

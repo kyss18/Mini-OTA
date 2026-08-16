@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.error;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +50,14 @@ public class Global_exception {
         List<String> errors=fieldErrors.stream().map(t -> t.getDefaultMessage()).toList();
         RestResponse<Object> res= new RestResponse<Object>();
         res.setError(errors.size() >1 ? errors:errors.get(0));
+        res.setMessage("Call API failed");
+        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
+        return ResponseEntity.badRequest().body(res);
+    }
+    @ExceptionHandler({DataIntegrityViolationException.class})
+    public ResponseEntity<RestResponse<Object>> onetoone(){
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError("This room is only has a discount");
         res.setMessage("Call API failed");
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);

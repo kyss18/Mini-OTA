@@ -55,6 +55,15 @@ public class Room {
 
     @OneToOne(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private DiscountDetail discountDetail;
+
+    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private List<Wishlist> wishlist;
+
+    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private List<Booking> bookings;
+
+    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    private List<Review> reviews;
     @PrePersist
     public void prePersist(){
         this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

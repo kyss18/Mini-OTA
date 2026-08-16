@@ -1,0 +1,49 @@
+package com.Mini_OTA.rebuild.domain;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+
+@Entity
+@Table(name = "bookings")
+@Data
+public class Booking {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "BookingID")
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "UserID")
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "RoomID", nullable = false)
+    private Room room;
+
+    @Column(name = "Discount", nullable = false)
+    private Integer discount;
+
+    @Column(name = "CheckIn", nullable = false)
+    private LocalDate checkIn;
+
+    @Column(name = "CheckOut", nullable = false)
+    private LocalDate checkOut;
+
+    @Column(name = "Amount", nullable = false)
+    private BigDecimal amount;
+
+    @Column(name = "PaymentStatus")
+    private String paymentStatus;
+
+    @Column(name = "BookingDate", nullable = false)
+    private LocalDateTime bookingDate;
+
+    @Column(name = "ExpirationTime", nullable = false)
+    private LocalDateTime expirationTime;
+}
