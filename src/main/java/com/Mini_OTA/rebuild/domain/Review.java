@@ -18,7 +18,7 @@ public class Review {
     private Instant createdAt;
 
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id",nullable = false)
     private User user;
     @ManyToOne
     @JoinColumn(name = "room_id")

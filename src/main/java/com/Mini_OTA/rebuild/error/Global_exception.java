@@ -54,12 +54,12 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    @ExceptionHandler({DataIntegrityViolationException.class})
-    public ResponseEntity<RestResponse<Object>> onetoone(){
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError("This room is only has a discount");
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
-        return ResponseEntity.badRequest().body(res);
-    }
+//    @ExceptionHandler({DataIntegrityViolationException.class})
+//    public ResponseEntity<RestResponse<Object>> onetoone(){
+//        RestResponse<Object> res = new RestResponse<Object>();
+//        res.setError("This room is only has a discount");
+//        res.setMessage("Call API failed");
+//        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
+//        return ResponseEntity.badRequest().body(res);
+//    }
 }

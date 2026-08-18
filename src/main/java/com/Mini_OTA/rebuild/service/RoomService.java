@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class RoomService {
@@ -24,14 +25,18 @@ public class RoomService {
     private final AmenityRepository amenityRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final ViewRepository viewRepository;
+    private final DiscountRepository discountRepository;
+
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
-                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository) {
+                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
         this.amenityRepository = amenityRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.viewRepository = viewRepository;
+        this.discountRepository = discountRepository;
+
     }
 
     public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList {
@@ -40,6 +45,8 @@ public class RoomService {
         List<View> viewList=this.viewRepository.findAllById(reqCreateRoomDTO.getViewIds());
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
         Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
+        List<Discounts> discounts=this.discountRepository.findAllById(reqCreateRoomDTO.getDiscount_id());
+
         List<String> error= new ArrayList<>();
         if (optionalHotel.isEmpty()) {
             error.add("Hotel not found");
@@ -65,9 +72,10 @@ public class RoomService {
         room.setAmenities(amenities_id);
         room.setViews(viewList);
         Room created= this.roomRepository.save(room);
+
         //this.fileService.upload_room_ThumbImg(file,
                // optionalHotel.get().getId(), created.getId());
-        return created;
+        return this.roomRepository.save(created);
     }
     public ResponseEntity<Resource> get_thumbnail(Long id) throws ExceptMessage {
         Optional<Room> optionalRoom = this.roomRepository.findById(id);
@@ -99,7 +107,7 @@ public class RoomService {
 
     }
     public Room update_room(ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
-        Optional<Room> optionalRoom=this.roomRepository.findAmenities(reqUpdateRoomDTO.getRoomId());
+        Optional<Room> optionalRoom=this.roomRepository.findDetail(reqUpdateRoomDTO.getRoomId());
         if (optionalRoom.isPresent()){
             Room room=optionalRoom.get();
             List<View> viewList_get=room.getViews();
@@ -112,7 +120,7 @@ public class RoomService {
                     viewList_get.add(view);
                 }
             });
-            List<Amenities> amenities_get=room.getAmenities(); //querryx
+            List<Amenities> amenities_get=room.getAmenities(); //querry
             List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
         amenities_id.forEach(amenities -> {
             boolean check_exist=room
@@ -122,7 +130,12 @@ public class RoomService {
                 amenities_get.add(amenities);
             }
         });
-
+        List<Discounts> discounts=this.discountRepository.findAllById(reqUpdateRoomDTO.getDiscount_id());
+        discounts.forEach(discount -> {
+            if (!room.getDiscounts().contains(discount)) {
+                room.getDiscounts().add(discount);
+            }
+        });
             Long roomId=reqUpdateRoomDTO.getRoomId();
             Long hotelId=room.getHotel().getId();
             if (reqUpdateRoomDTO.getThumbnail()!=null){
@@ -161,5 +174,22 @@ public class RoomService {
         room.setViews(views_get);
         return this.roomRepository.save(room);
     }
+    public List<Discounts> show_available_discount(Long roomId) throws ExceptMessage{
+        Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
+        if (optionalRoom.isEmpty()){
+            throw new ExceptMessage("This room is not exist");
+        }
+        //filter room price- discount>0
+        //discount.startDate >current date
+        //discount.endDate > start date
+        //not same discount id
+        //discounts are available in room list cannot be used
+        //new discount is not available in room list
+        //new discount start date > end date in the discount room list
+        //overlap discount
 
+        Room room=optionalRoom.get();
+        List<Discounts> discounts=room.getDiscounts();
+        return discounts;
+    }
 }

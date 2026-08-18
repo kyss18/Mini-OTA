@@ -1,11 +1,15 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.ToString;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name="discounts")
@@ -18,10 +22,12 @@ public class Discounts {
     @Column(name = "DiscountID")
 
     private Long id;
+    @Column(name = "DiscountValue", nullable = false)
+    private BigDecimal discountValue;
 
-    @Column(name = "DiscountPercent", nullable = false)
-
-    private Integer discountPercent;
+    @Column(name = "DiscountUnit", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private DiscountUnit unit;
 
     @Column(name = "StartDate", nullable = false)
 
@@ -31,7 +37,7 @@ public class Discounts {
 
     private LocalDate endDate;
 
-    @OneToMany(mappedBy = "discounts",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @ManyToMany(mappedBy = "discounts")
     @JsonIgnore
-    private List<DiscountDetail> details;
+    private List<Room> rooms;
 }

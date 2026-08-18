@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.domain;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -42,13 +43,14 @@ public class User {
     private List<Wishlist> wishlist;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<Booking> bookings;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Review> reviews;
     @PrePersist
     public void prePersist(){
-       //this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
+       this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
 
         this.createdAt = Instant.now();
     }

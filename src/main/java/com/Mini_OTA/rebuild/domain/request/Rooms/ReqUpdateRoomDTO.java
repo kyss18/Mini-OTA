@@ -7,6 +7,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -17,7 +18,7 @@ public class ReqUpdateRoomDTO {
     private String name;
     @NotNull(message = "Room price is required")
     @Positive
-    private Double price;
+    private BigDecimal price;
     @PositiveOrZero
     @NotNull(message = "Room capacity is required")
     private Integer capacity;
@@ -31,4 +32,5 @@ public class ReqUpdateRoomDTO {
     private String description;
     private List<Long> amenities_id;
     private List<Long> viewIds;
+    private List<Long> discount_id;
 }

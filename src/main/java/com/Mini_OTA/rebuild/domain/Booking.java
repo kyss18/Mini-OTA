@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -15,19 +16,20 @@ public class Booking {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "BookingID")
+    @Column(name = "id")
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UserID")
+    @JoinColumn(name = "UserID", nullable = false)
+    //user authenticated
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "RoomID", nullable = false)
     private Room room;
 
-    @Column(name = "Discount", nullable = false)
-    private Integer discount;
+    @Column(name = "Discount")
+    private BigDecimal discount;
 
     @Column(name = "CheckIn", nullable = false)
     private LocalDate checkIn;
@@ -39,7 +41,8 @@ public class Booking {
     private BigDecimal amount;
 
     @Column(name = "PaymentStatus")
-    private String paymentStatus;
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus;
 
     @Column(name = "BookingDate", nullable = false)
     private LocalDateTime bookingDate;

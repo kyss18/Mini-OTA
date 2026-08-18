@@ -5,9 +5,12 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.ToString;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name="rooms")
@@ -18,7 +21,7 @@ public class Room {
     private Long id;
 
     private String name;
-    private Double price;
+    private BigDecimal price;
     private String thumbnail;
     private Integer capacity;
     private Boolean allowSmoking;
@@ -53,13 +56,16 @@ public class Room {
     @JoinTable(name = "room_views",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "view_id"))
     private List<View> views;
 
-    @OneToOne(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-    private DiscountDetail discountDetail;
+    @ManyToMany
+    @JoinTable(name = "discount_rooms",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "discount_id"))
+
+    private List<Discounts> discounts;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Wishlist> wishlist;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<Booking> bookings;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)

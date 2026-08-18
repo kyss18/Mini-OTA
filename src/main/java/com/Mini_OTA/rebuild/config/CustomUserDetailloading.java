@@ -26,6 +26,9 @@ public class CustomUserDetailloading implements UserDetails {
                 new SimpleGrantedAuthority("ROLE_USER")
         );
     }
+    public User getUser() {
+        return user;
+    }
     public RoleEnum getRole() {
         return user.getRole();
     }

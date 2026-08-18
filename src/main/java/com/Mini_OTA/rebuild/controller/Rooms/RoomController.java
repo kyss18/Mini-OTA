@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.controller.Rooms;
 
+import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.Room;
@@ -14,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -60,5 +63,11 @@ public class RoomController {
     @ApiMessage("Delete room_amenities")
     public ResponseEntity<Room> delete_relationship_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
         return ResponseEntity.ok(this.roomService.delete_relationship_room((reqDelRoomAmenityDTO)));
+    }
+    @GetMapping("/rooms/{roomId}/available-discounts")
+    @ResponseBody
+    @ApiMessage("Show available-discounts for Rooms")
+    public ResponseEntity<List<Discounts>> getAvailableDiscounts(@PathVariable("roomId") Long roomId) throws Exception {
+        return ResponseEntity.ok(null);
     }
 }

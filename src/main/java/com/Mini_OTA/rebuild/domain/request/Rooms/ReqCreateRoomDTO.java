@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.domain.request.Rooms;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
+import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.RoomType;
 
 import jakarta.validation.constraints.NotBlank;
@@ -10,6 +11,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -20,7 +22,7 @@ public class ReqCreateRoomDTO {
     private String name;
     @NotNull(message = "Room price is required")
     @Positive
-    private Double price;
+    private BigDecimal price;
     @NotNull(message = "Room capacity is required")
     @PositiveOrZero
     private Integer capacity;
@@ -40,4 +42,5 @@ public class ReqCreateRoomDTO {
     private List<Long> amenities_id;
     @NotNull (message = "Views is required")
     private List<Long> viewIds;
+    private List<Long> discount_id;
 }

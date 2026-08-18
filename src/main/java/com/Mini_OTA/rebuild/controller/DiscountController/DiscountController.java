@@ -2,6 +2,8 @@ package com.Mini_OTA.rebuild.controller.DiscountController;
 
 import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
+import com.Mini_OTA.rebuild.domain.request.Discount.Detail.ReqDisCountRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqCreateDiscountDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqUpdateDiscountDTO;
 import com.Mini_OTA.rebuild.service.DiscountService;
@@ -24,7 +26,7 @@ public class DiscountController {
     @PostMapping("/discounts")
     @ResponseBody
     @ApiMessage("Create a discount")
-    public ResponseEntity<Discounts> creaete(@Valid @RequestBody ReqCreateDiscountDTO reqdiscount){
+    public ResponseEntity<Discounts> create(@Valid @RequestBody ReqCreateDiscountDTO reqdiscount) throws ExceptMessage{
         return ResponseEntity.status(HttpStatus.CREATED).body(this.discountService.create(reqdiscount));
     }
     @DeleteMapping("/discounts/{id}")
@@ -52,5 +54,13 @@ public class DiscountController {
     public ResponseEntity<Discounts> getid(@PathVariable("id") Long id) throws ExceptMessage{
         return ResponseEntity.ok(this.discountService.fetch_id(id));
     }
+    @DeleteMapping("/discounts")
+    @ResponseBody
+    @ApiMessage("Remove discounts")
+    public ResponseEntity<Void> delete_Discounts_room(@Valid @RequestBody ReqDisCountRoomDTO reqDisCountRoomDTO) throws ExceptionMessageArrayList {
+        this.discountService.delete_arr_room(reqDisCountRoomDTO);
+        return ResponseEntity.ok().build();
+    }
+
 
 }
