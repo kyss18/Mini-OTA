@@ -1,12 +1,12 @@
 package com.Mini_OTA.rebuild.service;
 
-import com.Mini_OTA.rebuild.domain.Discounts;
-import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
-import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.domain.request.Discount.Detail.ReqDisCountRoomDTO;
+import com.Mini_OTA.rebuild.domain.*;
+
+import com.Mini_OTA.rebuild.domain.request.Discount.Detail.ReqDiscountDetailDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqCreateDiscountDTO;
+import com.Mini_OTA.rebuild.domain.request.Discount.ReqDeleteDiscountRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqUpdateDiscountDTO;
+import com.Mini_OTA.rebuild.repository.DisCountDetailRepository;
 import com.Mini_OTA.rebuild.repository.DiscountRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
@@ -23,9 +23,13 @@ public class DiscountService {
     private final DiscountRepository discountRepository;
     private final RoomRepository roomRepository;
 
-    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository) {
+    private final DisCountDetailRepository disCountDetailRepository;
+
+    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository, DisCountDetailRepository disCountDetailRepository) {
         this.discountRepository = discountRepository;
         this.roomRepository = roomRepository;
+
+        this.disCountDetailRepository = disCountDetailRepository;
     }
 
     public Discounts create(ReqCreateDiscountDTO reqdiscount) throws ExceptMessage {
@@ -44,15 +48,6 @@ public class DiscountService {
         Discounts discount=new Discounts();
         discount.setDiscountValue(reqdiscount.getDiscountValue());
         discount.setUnit(reqdiscount.getDiscountUnit());
-        discount.setStartDate(reqdiscount.getStartDate());
-        discount.setEndDate(reqdiscount.getEndDate());
-        if (!reqdiscount.getRoomIds().isEmpty()){
-            List<Room> roomList=this.roomRepository.findAllById(reqdiscount.getRoomIds());
-            roomList.forEach(room -> {
-                room.getDiscounts().add(discount);
-            });
-
-        }
         return this.discountRepository.save(discount);
     }
 
@@ -60,9 +55,9 @@ public class DiscountService {
         Optional<Discounts> optionalDiscounts=this.discountRepository.findById(reqdiscount.getId());
         if (optionalDiscounts.isPresent()){
             Discounts discount=optionalDiscounts.get();
-            discount.setDiscountValue(null);
-            discount.setStartDate(reqdiscount.getStartDate());
-            discount.setEndDate(reqdiscount.getEndDate());
+            discount.setDiscountValue(reqdiscount.getDiscountValue());
+            discount.setUnit(reqdiscount.getDiscountUnit());
+
             return this.discountRepository.save(discount);
         }
         else {
@@ -70,13 +65,9 @@ public class DiscountService {
         }
     }
     public void delete(Long id) throws ExceptMessage{
-        Optional<Discounts> optionalDiscounts=this.discountRepository.findDetail(id);
+        Optional<Discounts> optionalDiscounts=this.discountRepository.findById(id);
         if (optionalDiscounts.isPresent()){
-            Discounts discount=optionalDiscounts.get();
-            List<Room> roomList=discount.getRooms();
-            roomList.forEach(room -> {
-                room.getDiscounts().remove(discount);
-            });
+
             this.discountRepository.deleteById(id);
         }
         else {
@@ -84,7 +75,7 @@ public class DiscountService {
         }
 
     }
-    public void delete_arr_room(ReqDisCountRoomDTO reqDisCountRoomDTO) throws ExceptionMessageArrayList {
+    public void delete_arr_room(ReqDeleteDiscountRoomDTO reqDisCountRoomDTO) throws ExceptionMessageArrayList {
         List<Discounts> discounts=this.discountRepository.findAllById(reqDisCountRoomDTO.getDiscountId());
         Optional<Room> optionalRoom=this.roomRepository.findById(reqDisCountRoomDTO.getRoomId());
         List<String> error=new ArrayList<>();
@@ -98,17 +89,127 @@ public class DiscountService {
             throw new ExceptionMessageArrayList(error);
         }
         Room room=optionalRoom.get();
-        discounts.forEach(discount -> {
-            room.getDiscounts().remove(discount);
-        });
+//        discounts.forEach(discount -> {
+//            room.getDiscounts().remove(discount);
+//        });
         this.roomRepository.save(room);
 
     }
     public Discounts fetch_id(Long id) throws ExceptMessage{
-       return null;
+       return this.discountRepository.findById(id).orElseThrow(()->new ExceptMessage("This discount is not exist"));
     }
     public List<Discounts> fetch_all(){
         return this.discountRepository.findAll();
     }
 
+    public Boolean overlap( DiscountDetail newDiscount,
+                            DiscountDetail oldDiscount) {
+
+        return !newDiscount.getStartDate().isAfter(oldDiscount.getEndDate())
+
+                    && !newDiscount.getEndDate().isBefore(oldDiscount.getStartDate());
+    }
+
+    public Room add_discount_in_room(List<ReqDiscountDetailDTO> listReqDiscountDetailDTO,Long roomId) throws Confict, NotFound, ExceptMessage {
+        List<String> error=new ArrayList<>();
+        Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
+        if (optionalRoom.isEmpty()){
+            error.add("This room is not exist");
+        }
+        if (error.size()>0){
+            throw new NotFound(error);
+        }
+        Room room=optionalRoom.get();
+
+        List<Long> discount_id_DTO=new ArrayList<>();
+        listReqDiscountDetailDTO.forEach(reqDiscountDetailDTO -> {
+            discount_id_DTO.add(reqDiscountDetailDTO.getDiscountId());
+        });
+        List<Discounts> discounts=this.discountRepository.findAllById(discount_id_DTO);
+        List<Long> discount_id= discounts.stream().map(Discounts::getId).toList();
+        if (!discount_id.containsAll(discount_id_DTO)&& listReqDiscountDetailDTO.size()==1){
+            error.add("This discount is not exist");
+        }
+        if(!discount_id.containsAll(discount_id_DTO)){
+            error.add("Some discounts are not found");
+        }
+        if (!error.isEmpty()){
+            throw new NotFound(error);
+        }
+        List <DiscountDetail> discountDetailslist=new ArrayList<>();
+        for (ReqDiscountDetailDTO reqDiscountDetailDTO:listReqDiscountDetailDTO){
+            Discounts discounts_filter=discounts.stream().filter(discount -> discount.getId()
+                    .equals(reqDiscountDetailDTO
+                            .getDiscountId())).findFirst()
+                    .orElseThrow(()->new ExceptMessage("This discount is not exist"));
+
+            DiscountDetail discountDetail=new DiscountDetail();
+            discountDetail.setRoom(room);
+            discountDetail.setStartDate(reqDiscountDetailDTO.getStartDate());
+            discountDetail.setEndDate(reqDiscountDetailDTO.getEndDate());
+            discountDetail.setDiscounts(discounts_filter);
+            discountDetailslist.add(discountDetail);
+        }
+
+        //need to convert n^2 to nlogn
+        for (int i=0;i<discountDetailslist.size()-1;i++){
+            DiscountDetail d1 = discountDetailslist.get(i);
+            BigDecimal discountValuei=discountDetailslist.get(i).getDiscounts().getDiscountValue();
+            DiscountUnit discountUniti=discountDetailslist.get(i).getDiscounts().getUnit();
+            for (int j=i+1;j<discountDetailslist.size();j++){
+                DiscountDetail d2 = discountDetailslist.get(j);
+                BigDecimal discountValuej=discountDetailslist.get(j).getDiscounts().getDiscountValue();
+                DiscountUnit discountUnitj=discountDetailslist.get(j).getDiscounts().getUnit();
+                if (discountValuei.equals(discountValuej)&&discountUniti.equals(discountUnitj)){
+                    if(overlap(discountDetailslist.get(i),discountDetailslist.get(j))){
+                        error.add(
+                                "Discount " + d2.getDiscounts().getId()
+                                        + " (" + d2.getStartDate() + " to " + d2.getEndDate() + ")"
+                                        + " overlaps with discount " + d1.getDiscounts().getId()
+                                        + " (" + d1.getStartDate() + " to " + d1.getEndDate() + ")"
+                        );                  }
+                }
+            }
+        }
+        if (!error.isEmpty()){
+            throw new Confict(error);
+        }
+
+
+
+        //Room,discount,discount_id_DTO
+        List<DiscountDetail> discountDetailList_room=room.getDiscountDetails();
+        for (int i=0;i<discountDetailslist.size();i++){
+            DiscountDetail d1 = discountDetailslist.get(i);
+            BigDecimal discountValuei=discountDetailslist.get(i).getDiscounts().getDiscountValue();
+            DiscountUnit discountUniti=discountDetailslist.get(i).getDiscounts().getUnit();
+            for (int j=0;j<discountDetailList_room.size();j++){
+                DiscountDetail d2 = discountDetailList_room.get(j);
+                BigDecimal discountValuej=d2.getDiscounts().getDiscountValue();
+                DiscountUnit discountUnitj=d2.getDiscounts().getUnit();
+                if (discountValuei.equals(discountValuej)&&discountUniti.equals(discountUnitj)){
+                    if(overlap(d1,d2)){
+                        error.add(
+                                "Discount " + d2.getDiscounts().getId()
+                                        + " (" + d2.getStartDate() + " to " + d2.getEndDate() + ")"
+                                        + " overlaps with discount " + d1.getDiscounts().getId()
+                                        + " (" + d1.getStartDate() + " to " + d1.getEndDate() + ")"
+                        );                  }
+
+                }
+            }
+        }
+        if (!error.isEmpty()){
+            throw new Confict(error);
+        }
+        discountDetailList_room.addAll(discountDetailslist);
+        this.disCountDetailRepository.saveAll(discountDetailslist);
+
+        room.setDiscountDetails(discountDetailList_room);
+
+
+
+    return this.roomRepository.save(room);
+
+    }
 }

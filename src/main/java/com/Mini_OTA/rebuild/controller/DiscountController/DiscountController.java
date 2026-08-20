@@ -1,10 +1,10 @@
 package com.Mini_OTA.rebuild.controller.DiscountController;
 
-import com.Mini_OTA.rebuild.domain.Discounts;
-import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
-import com.Mini_OTA.rebuild.domain.request.Discount.Detail.ReqDisCountRoomDTO;
+import com.Mini_OTA.rebuild.domain.*;
+
+import com.Mini_OTA.rebuild.domain.request.Discount.Detail.ReqDiscountDetailDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqCreateDiscountDTO;
+import com.Mini_OTA.rebuild.domain.request.Discount.ReqDeleteDiscountRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqUpdateDiscountDTO;
 import com.Mini_OTA.rebuild.service.DiscountService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
@@ -14,7 +14,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.awt.*;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -57,10 +61,17 @@ public class DiscountController {
     @DeleteMapping("/discounts")
     @ResponseBody
     @ApiMessage("Remove discounts")
-    public ResponseEntity<Void> delete_Discounts_room(@Valid @RequestBody ReqDisCountRoomDTO reqDisCountRoomDTO) throws ExceptionMessageArrayList {
-        this.discountService.delete_arr_room(reqDisCountRoomDTO);
+    public ResponseEntity<Void> delete_Discounts_room(@Valid @RequestBody ReqDeleteDiscountRoomDTO reqDeleteDiscountRoomDTO) throws ExceptionMessageArrayList {
+        this.discountService.delete_arr_room(reqDeleteDiscountRoomDTO);
         return ResponseEntity.ok().build();
     }
+    @PostMapping("/room/{id}/discounts")
+    @ResponseBody
+    @ApiMessage("Add discounts in a room")
+    public Room add_discount_in_room(@Valid @RequestBody List<ReqDiscountDetailDTO> listreqDiscountDetailDTO,
+            @PathVariable("id") Long roomId ) throws Confict, ExceptMessage {
 
+        return this.discountService.add_discount_in_room(listreqDiscountDetailDTO,roomId);
+    }
 
 }

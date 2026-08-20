@@ -1,8 +1,11 @@
 package com.Mini_OTA.rebuild.error;
 
+import com.Mini_OTA.rebuild.domain.Confict;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
+import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
+import org.aspectj.weaver.ast.Not;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
@@ -30,6 +33,22 @@ public class Global_exception {
         res.setMessage("Call API success");
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
+    }
+    @ExceptionHandler(value = {Confict.class})
+    public ResponseEntity<RestResponse<Object>> conflict(Confict ExceptMessage){
+        RestResponse<Object> res=new RestResponse<>();
+        res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
+        res.setMessage("Call API success");
+        res.setStatuscode(HttpStatus.CONFLICT.value());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(res);
+    }
+    @ExceptionHandler(value = {NotFound.class})
+    public ResponseEntity<RestResponse<Object>> conflict(NotFound ExceptMessage){
+        RestResponse<Object> res=new RestResponse<>();
+        res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
+        res.setMessage("Call API success");
+        res.setStatuscode(HttpStatus.NOT_FOUND.value());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(res);
     }
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
             NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class,

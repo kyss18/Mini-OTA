@@ -55,12 +55,12 @@ public class BookingService {
                     error.add("Discount not found");
                 } else {
                     Discounts discountDTO = optionalDiscounts.get();
-                    List<Discounts> discounts = optionalRoom.get().getDiscounts();
-                    if (!discounts.contains(discountDTO)) {
-                        error.add("Discount not found in this room");
-                    } else {
-                        discount = discountDTO;
-                    }
+//                    List<Discounts> discounts = optionalRoom.get().getDiscounts();
+//                    if (!discounts.contains(discountDTO)) {
+//                        error.add("Discount not found in this room");
+//                    } else {
+//                        discount = discountDTO;
+//                    }
                 }
             }
         }

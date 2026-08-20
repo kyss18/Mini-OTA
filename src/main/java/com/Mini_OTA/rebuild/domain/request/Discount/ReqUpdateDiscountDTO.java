@@ -17,6 +17,4 @@ public class ReqUpdateDiscountDTO {
     private Long id;
     private BigDecimal discountValue;
     private DiscountUnit discountUnit;
-    private LocalDate startDate;
-    private LocalDate endDate;
 }

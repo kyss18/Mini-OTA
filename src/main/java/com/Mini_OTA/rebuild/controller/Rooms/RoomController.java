@@ -64,10 +64,4 @@ public class RoomController {
     public ResponseEntity<Room> delete_relationship_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
         return ResponseEntity.ok(this.roomService.delete_relationship_room((reqDelRoomAmenityDTO)));
     }
-    @GetMapping("/rooms/{roomId}/available-discounts")
-    @ResponseBody
-    @ApiMessage("Show available-discounts for Rooms")
-    public ResponseEntity<List<Discounts>> getAvailableDiscounts(@PathVariable("roomId") Long roomId) throws Exception {
-        return ResponseEntity.ok(null);
-    }
 }

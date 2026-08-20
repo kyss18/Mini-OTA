@@ -29,15 +29,7 @@ public class Discounts {
     @Enumerated(EnumType.STRING)
     private DiscountUnit unit;
 
-    @Column(name = "StartDate", nullable = false)
-
-    private LocalDate startDate;
-
-    @Column(name = "EndDate", nullable = false)
-
-    private LocalDate endDate;
-
-    @ManyToMany(mappedBy = "discounts")
+    @OneToMany(mappedBy = "discounts",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
-    private List<Room> rooms;
+    private List<DiscountDetail> discountDetails;
 }

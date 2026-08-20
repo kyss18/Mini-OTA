@@ -11,6 +11,6 @@ import java.util.Optional;
 
 @Repository
 public interface DiscountRepository extends JpaRepository<Discounts, Long>, JpaSpecificationExecutor<Discounts> {
-    @Query("select d from Discounts d left join fetch d.rooms dr where d.id=:id")
-    Optional<Discounts> findDetail(Long id);
+//    @Query("select d from Discounts d left join fetch d.rooms dr where d.id=:id")
+//    Optional<Discounts> findDetail(Long id);
 }

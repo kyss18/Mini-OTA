@@ -106,12 +106,30 @@ public class RoomService {
         }
 
     }
-    public Room update_room(ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
+//    public Boolean overlap(Discounts discount,List<Discounts> discounts_room) {
+//        for (Discounts i:discounts_room){
+//            if (discount.getStartDate().isAfter(i.getStartDate())
+//                    && discount.getEndDate().isBefore(i.getEndDate())){
+//                return true;
+//            }
+//        }
+//            return false;
+//    }
+    public Room update_room(ReqUpdateRoomDTO reqUpdateRoomDTO) throws ExceptionMessageArrayList,ExceptMessage {
+        List<String> error=new ArrayList<>();
         Optional<Room> optionalRoom=this.roomRepository.findDetail(reqUpdateRoomDTO.getRoomId());
+//        List<Discounts> discounts=this.discountRepository.findAllById(reqUpdateRoomDTO.getDiscount_id());
+//        List<Long> discount_id_DTO=reqUpdateRoomDTO.getDiscount_id();
+//        List<Long> discount_id= discounts.stream().map(Discounts::getId).toList();
+//        if(!discount_id.containsAll(discount_id_DTO)){
+//            throw new ExceptMessage("Some discounts are not found");
+//        }
+        List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
+        List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
         if (optionalRoom.isPresent()){
             Room room=optionalRoom.get();
             List<View> viewList_get=room.getViews();
-            List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
+
             viewList_id.forEach(view -> {
                 boolean check_exist=room
                         .getViews()
@@ -121,7 +139,7 @@ public class RoomService {
                 }
             });
             List<Amenities> amenities_get=room.getAmenities(); //querry
-            List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
+
         amenities_id.forEach(amenities -> {
             boolean check_exist=room
                     .getAmenities()
@@ -130,12 +148,20 @@ public class RoomService {
                 amenities_get.add(amenities);
             }
         });
-        List<Discounts> discounts=this.discountRepository.findAllById(reqUpdateRoomDTO.getDiscount_id());
-        discounts.forEach(discount -> {
-            if (!room.getDiscounts().contains(discount)) {
-                room.getDiscounts().add(discount);
-            }
-        });
+
+
+//        List<Discounts> discounts_get=room.getDiscounts();
+//
+//        for (Discounts discount:discounts){
+//            if (overlap(discount,discounts_get)){
+//                error.add("This discount overlap with other discounts");
+//            }
+//            if (discounts_get.contains(discount) && !overlap(discount,discounts_get)) {
+//                error.add("This discount is already exist");
+//
+//                discounts_get.add(discount);
+//            }
+//        }
             Long roomId=reqUpdateRoomDTO.getRoomId();
             Long hotelId=room.getHotel().getId();
             if (reqUpdateRoomDTO.getThumbnail()!=null){
@@ -151,7 +177,6 @@ public class RoomService {
             room.setCancellationPolicy(reqUpdateRoomDTO.getCancellationPolicy());
             room.setDescription(reqUpdateRoomDTO.getDescription());
             return this.roomRepository.save(room);
-
         }
         else {
             throw new ExceptMessage("This room is not exist");
@@ -189,7 +214,7 @@ public class RoomService {
         //overlap discount
 
         Room room=optionalRoom.get();
-        List<Discounts> discounts=room.getDiscounts();
-        return discounts;
+        //List<Discounts> discounts=room.getDiscounts();
+        return null;
     }
 }
