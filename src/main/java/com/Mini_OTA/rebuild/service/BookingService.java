@@ -3,10 +3,7 @@ package com.Mini_OTA.rebuild.service;
 import com.Mini_OTA.rebuild.config.CustomUserDetailloading;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
-import com.Mini_OTA.rebuild.repository.BookingRepository;
-import com.Mini_OTA.rebuild.repository.DiscountRepository;
-import com.Mini_OTA.rebuild.repository.RoomRepository;
-import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
@@ -33,40 +30,44 @@ public class BookingService {
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final DiscountRepository discountRepository;
+    private final DisCountDetailRepository disCountDetailRepository;
 
     public BookingService(BookingRepository bookingRepository,
-                          RoomRepository roomRepository, UserRepository userRepository,DiscountRepository discountRepository) {
+                          RoomRepository roomRepository, UserRepository userRepository, DiscountRepository discountRepository, DisCountDetailRepository disCountDetailRepository) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.discountRepository = discountRepository;
+        this.disCountDetailRepository = disCountDetailRepository;
     }
-    public Booking create(ReqCreateBookingDTO reqCreateBookingDTO) throws ExceptionMessageArrayList,ExceptMessage{
-        Optional<Room> optionalRoom=this.roomRepository.findById(reqCreateBookingDTO.getRoomId());
+    public Booking create(ReqCreateBookingDTO reqCreateBookingDTO) throws NotFound,ExceptMessage{
+        Optional<Room> optionalRoom=this.roomRepository.findDetailWithDiscount(reqCreateBookingDTO.getRoomId());
         List<String> error=new ArrayList<>();
-        Discounts discount=null;
+        DiscountDetail booking_discount=null;
         if (optionalRoom.isEmpty()){
             error.add("Room not found");
         }
         else {
-            if (reqCreateBookingDTO.getDiscountId() != null) {
-                Optional<Discounts> optionalDiscounts = this.discountRepository.findById(reqCreateBookingDTO.getDiscountId());
-                if (optionalDiscounts.isEmpty()) {
+            if (reqCreateBookingDTO.getDiscountDetailId() != null) {
+                Optional<DiscountDetail> optionalDiscountDetail = disCountDetailRepository.findById(reqCreateBookingDTO.getDiscountDetailId());
+                if (optionalDiscountDetail.isEmpty()) {
                     error.add("Discount not found");
                 } else {
-                    Discounts discountDTO = optionalDiscounts.get();
-//                    List<Discounts> discounts = optionalRoom.get().getDiscounts();
-//                    if (!discounts.contains(discountDTO)) {
-//                        error.add("Discount not found in this room");
-//                    } else {
-//                        discount = discountDTO;
-//                    }
+                    Room room=optionalRoom.get();
+                    DiscountDetail discountDetailfromDTO=optionalDiscountDetail.get();
+                    List<DiscountDetail> room_discount_detail=room.getDiscountDetails();
+                    if (!room_discount_detail.contains(discountDetailfromDTO)){
+                        error.add("This discount is not valid for this room");
+                    }
+                    else {
+                        booking_discount=discountDetailfromDTO;
+                    }
                 }
             }
         }
 
         if (!error.isEmpty()){
-            throw new ExceptionMessageArrayList(error);
+            throw new NotFound(error);
         }
         Room room=optionalRoom.get();
         Booking booking=new Booking();
@@ -80,7 +81,8 @@ public class BookingService {
 
 
         booking.setBookingDate(LocalDateTime.now());
-        if (discount != null) {
+        if (booking_discount != null) {
+            Discounts discount = booking_discount.getDiscounts();
             BigDecimal amount = room.getPrice();
             BigDecimal discountValue = discount.getDiscountValue();
             BigDecimal discountAmount;

@@ -40,6 +40,7 @@ public class User {
     private String updatedBy;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+
     private List<Wishlist> wishlist;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)

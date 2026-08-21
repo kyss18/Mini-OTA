@@ -50,6 +50,15 @@ public class JwtUtils {
         }
         return Optional.empty();
     }
+    public static Long getIdUserLogin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Jwt principal = (Jwt) authentication.getPrincipal();
+        Object user = principal.getClaim("user");
+        Map<String, Object  > userMap = (Map<String, Object>) user;
+        Object id = userMap.get("id");
+        Long idUser = Long.valueOf(id.toString());
+        return idUser;
+    }
     public String createAccessToken(Authentication authentication) {
         Instant now = Instant.now();
         Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);

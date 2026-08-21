@@ -6,6 +6,7 @@ import org.springframework.cache.annotation.EnableCaching;
 
 @SpringBootApplication
 @EnableCaching
+
 public class RebuildApplication {
 
 	public static void main(String[] args) {

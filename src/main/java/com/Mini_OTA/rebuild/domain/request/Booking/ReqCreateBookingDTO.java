@@ -13,5 +13,5 @@ public class ReqCreateBookingDTO {
     private LocalDate checkIn;
 @NotNull(message = "Check out date is required")
     private LocalDate checkOut;
-    private Long discountId;
+    private Long discountDetailId;
 }

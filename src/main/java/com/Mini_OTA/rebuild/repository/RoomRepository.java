@@ -13,5 +13,6 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select distinct r from Room r left " +
             "join fetch r.amenities ra where r.id=:id")
     Optional<Room> findDetail(Long id);
-
+    @Query("select distinct r from Room r left join fetch r.discountDetails room_discount left join fetch room_discount.discounts where r.id=:id")
+    Optional<Room> findDetailWithDiscount(Long id);
 }

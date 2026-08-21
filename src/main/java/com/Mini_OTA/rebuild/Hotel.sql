@@ -177,3 +177,63 @@ CREATE TABLE Reviews (
     )
 );
 GO
+--Authorize
+-- ==========================================
+-- ROLES
+-- ==========================================
+CREATE TABLE Roles (
+    RoleID INT PRIMARY KEY IDENTITY(1,1),
+    RoleName NVARCHAR(100) NOT NULL UNIQUE,
+    Description NVARCHAR(255),
+    Active BIT NOT NULL DEFAULT 1
+);
+GO
+
+
+-- ==========================================
+-- PERMISSIONS
+-- ==========================================
+CREATE TABLE Permissions (
+   PermissionID INT PRIMARY KEY IDENTITY(1,1),
+   PermissionName NVARCHAR(100) NOT NULL UNIQUE,
+   ApiPath NVARCHAR(255) NOT NULL,
+   Method NVARCHAR(10) NOT NULL,
+   Module NVARCHAR(100) NOT NULL
+);
+GO
+
+
+-- ==========================================
+-- USER <-> ROLE
+-- Many-to-Many
+-- ==========================================
+CREATE TABLE UserRoles (
+    UserID INT NOT NULL,
+    RoleID INT NOT NULL,
+
+    PRIMARY KEY (UserID, RoleID),
+
+    FOREIGN KEY (UserID)
+    REFERENCES Users(UserID)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (RoleID) REFERENCES Roles(RoleID) ON DELETE CASCADE
+);
+GO
+
+
+-- ==========================================
+-- ROLE <-> PERMISSION
+-- Many-to-Many
+-- ==========================================
+CREATE TABLE RolePermissions (
+     RoleID INT NOT NULL,
+     PermissionID INT NOT NULL,
+
+     PRIMARY KEY (RoleID, PermissionID),
+
+      FOREIGN KEY (RoleID) REFERENCES Roles(RoleID) ON DELETE CASCADE,
+
+     FOREIGN KEY (PermissionID) REFERENCES Permissions(PermissionID) ON DELETE CASCADE
+);
+GO

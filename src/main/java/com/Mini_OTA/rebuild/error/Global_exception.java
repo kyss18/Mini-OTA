@@ -1,9 +1,6 @@
 package com.Mini_OTA.rebuild.error;
 
-import com.Mini_OTA.rebuild.domain.Confict;
-import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
-import com.Mini_OTA.rebuild.domain.NotFound;
+import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
 import org.aspectj.weaver.ast.Not;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,6 +47,7 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.NOT_FOUND.value());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(res);
     }
+
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
             NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class,
             HttpClientErrorException.BadRequest.class, RestClientResponseException.class, InvalidDataAccessApiUsageException.class})

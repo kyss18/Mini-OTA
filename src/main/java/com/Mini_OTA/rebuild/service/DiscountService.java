@@ -152,6 +152,7 @@ public class DiscountService {
         }
 
         //need to convert n^2 to nlogn
+        //check overlap with each other
         for (int i=0;i<discountDetailslist.size()-1;i++){
             DiscountDetail d1 = discountDetailslist.get(i);
             BigDecimal discountValuei=discountDetailslist.get(i).getDiscounts().getDiscountValue();
@@ -174,9 +175,12 @@ public class DiscountService {
         if (!error.isEmpty()){
             throw new Confict(error);
         }
+        //check price price_room-discount_price>0
 
 
 
+
+        //check overlap with room discount
         //Room,discount,discount_id_DTO
         List<DiscountDetail> discountDetailList_room=room.getDiscountDetails();
         for (int i=0;i<discountDetailslist.size();i++){
