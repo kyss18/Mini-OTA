@@ -186,6 +186,7 @@ CREATE TABLE Roles (
     RoleName NVARCHAR(100) NOT NULL UNIQUE,
     Description NVARCHAR(255),
     Active BIT NOT NULL DEFAULT 1
+    Level INT NOT NULL,
 );
 GO
 

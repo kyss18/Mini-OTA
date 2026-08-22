@@ -43,9 +43,18 @@ public class Global_exception {
     public ResponseEntity<RestResponse<Object>> conflict(NotFound ExceptMessage){
         RestResponse<Object> res=new RestResponse<>();
         res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
-        res.setMessage("Call API success");
+        res.setMessage("Call API failed");
         res.setStatuscode(HttpStatus.NOT_FOUND.value());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(res);
+    }
+    @ExceptionHandler(value = {Forbidden.class})
+    public ResponseEntity<RestResponse<Object>> forbidden(Forbidden ExceptMessage){
+        String messages = ExceptMessage.getMessage();
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError(messages);
+        res.setMessage("Call API failed");
+        res.setStatuscode(HttpStatus.FORBIDDEN.value());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(res);
     }
 
     @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,

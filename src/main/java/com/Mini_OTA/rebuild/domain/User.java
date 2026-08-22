@@ -48,6 +48,7 @@ public class User {
     private List<Booking> bookings;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<Review> reviews;
     @PrePersist
     public void prePersist(){

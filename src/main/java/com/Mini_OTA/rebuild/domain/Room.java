@@ -57,6 +57,7 @@ public class Room {
 
     @ManyToMany
     @JoinTable(name = "room_views",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "view_id"))
+    @JsonIgnore
     private List<View> views;
 
    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
@@ -71,6 +72,7 @@ public class Room {
     private List<Booking> bookings;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<Review> reviews;
     @PrePersist
     public void prePersist(){

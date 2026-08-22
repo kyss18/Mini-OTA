@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.domain;
 
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.Getter;
@@ -33,6 +34,7 @@ public class Hotel {
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     List<Review> reviews;
     @PrePersist
     public void prePersist(){

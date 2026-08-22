@@ -1,8 +1,15 @@
 package com.Mini_OTA.rebuild.controller.Review;
 
+import com.Mini_OTA.rebuild.domain.Hotel;
+import com.Mini_OTA.rebuild.domain.Review;
+import com.Mini_OTA.rebuild.domain.request.Review.CreateReviewRequest;
+import com.Mini_OTA.rebuild.domain.request.Review.UpdateReviewRequest;
 import com.Mini_OTA.rebuild.service.ReviewService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -11,28 +18,56 @@ public class ReviewController {
     public ReviewController(ReviewService reviewService) {
         this.reviewService = reviewService;
     }
-    @PostMapping("/hotels/{}/reviews")
+    @PostMapping("/hotels/{hotel_id}/reviews")
     @ResponseBody
     @ApiMessage("Create a review hotel")
-    public void create_view_hotel(){}
+    public Review create_review_hotel(@Valid @PathVariable("hotel_id") Long hotel_id,
+                                    @RequestBody CreateReviewRequest createReviewRequest){
+        return this.reviewService.create_hotel_review(createReviewRequest,hotel_id);
+    }
+
+    @PostMapping("/rooms/{room_id}/reviews")
+    @ResponseBody
+    @ApiMessage("Create a review hotel")
+    public Review create_review_room(@Valid @PathVariable("room_id") Long room_id,
+                                    @RequestBody CreateReviewRequest createReviewRequest){
+        return this.reviewService.create_room_review(createReviewRequest,room_id);
+    }
 
 
     @DeleteMapping("/reviews/{id}")
     @ResponseBody
     @ApiMessage("Delete a review")
-    public void delete(){}
+    public void delete(@PathVariable("id") Long id){
+        this.reviewService.delete_review(id);
+    }
 
-    @PutMapping("/reviews")
+    @PatchMapping("/reviews/{id}")
     @ResponseBody
     @ApiMessage("Update a review")
-    public void update(){}
-    @GetMapping("/reviews")
+    public Review update(@Valid @PathVariable("id") Long id,
+                       @RequestBody UpdateReviewRequest updateReviewRequest) throws Exception{
+        return this.reviewService.update(id,updateReviewRequest);
+    }
+
+    @GetMapping("/hotels/{hotelId}/reviews")
     @ResponseBody
-    @ApiMessage("Get all reviews")
-    public void get(){}
+    @ApiMessage("Get hotel reviews")
+    public List<Review> getHotelReviews(@PathVariable("hotelId") Long id) throws Exception{
+        return  this.reviewService.getHotelReview(id);
+    }
+
+    @GetMapping("/rooms/{roomId}/reviews")
+    @ResponseBody
+    @ApiMessage("Get room reviews")
+    public List<Review> getRoomReviews(@PathVariable("roomId") Long id) throws Exception{
+        return  this.reviewService.getRoomReview(id);
+    }
     @GetMapping("/reviews/{id}")
     @ResponseBody
     @ApiMessage("Get a review")
-    public void getid(){}
+    public Review getid(@PathVariable("id") Long id){
+        return this.reviewService.fetch_review(id);
+    }
 
 }

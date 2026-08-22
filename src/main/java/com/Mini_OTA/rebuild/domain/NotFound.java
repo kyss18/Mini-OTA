@@ -8,6 +8,13 @@ public class NotFound extends RuntimeException {
         super();
         this.errors = errors;
     }
+    public NotFound(String error) {
+
+        super(error);
+
+        this.errors = List.of(error);
+
+    }
     public List<String> getErrors() {
 
         return errors;
