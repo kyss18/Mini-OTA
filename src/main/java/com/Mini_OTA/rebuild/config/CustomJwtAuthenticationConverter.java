@@ -28,6 +28,7 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
         Map<String,Object> get_claim=(Map<String,Object>)claims.get("user");
         Object id_claim=get_claim.get("id");
         Long id=Long.valueOf(id_claim.toString());
+        //caching permission comming soom
         Set<Permission> permissionSet_user=this.permissionsRepository.findAllPermissionsByUser(id);
         Set<GrantedAuthority> permission_authorize=permissionSet_user.stream()
                 .map(Permission::getPermissionName)

@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.awt.*;
@@ -28,12 +29,14 @@ public class DiscountController {
         this.discountService = discountService;
     }
     @PostMapping("/discounts")
+    @PreAuthorize("hasAuthority('DISCOUNT_CREATE')")
     @ResponseBody
     @ApiMessage("Create a discount")
     public ResponseEntity<Discounts> create(@Valid @RequestBody ReqCreateDiscountDTO reqdiscount) throws ExceptMessage{
         return ResponseEntity.status(HttpStatus.CREATED).body(this.discountService.create(reqdiscount));
     }
     @DeleteMapping("/discounts/{id}")
+    @PreAuthorize("hasAuthority('DISCOUNT_DELETE')")
     @ResponseBody
     @ApiMessage("Delete a discount")
     public ResponseEntity<Void> delete(@PathVariable("id") Long id) throws ExceptMessage {
@@ -41,24 +44,28 @@ public class DiscountController {
         return ResponseEntity.ok().build();
     }
     @PutMapping("/discounts")
+    @PreAuthorize("hasAuthority('DISCOUNT_UPDATE')")
     @ResponseBody
     @ApiMessage("Update a discount")
     public ResponseEntity<Discounts> update(@Valid @RequestBody ReqUpdateDiscountDTO reqdiscount) throws ExceptMessage{
         return ResponseEntity.ok(this.discountService.update(reqdiscount));
     }
     @GetMapping("/discounts")
+    @PreAuthorize("hasAuthority('DISCOUNT_READ')")
     @ResponseBody
     @ApiMessage("Get all discounts")
     public ResponseEntity<List<Discounts>> getAll(){
         return ResponseEntity.ok(this.discountService.fetch_all());
     }
     @GetMapping("/discounts/{id}")
+    @PreAuthorize("hasAuthority('DISCOUNT_READ')")
     @ResponseBody
     @ApiMessage("Get a discounts")
     public ResponseEntity<Discounts> getid(@PathVariable("id") Long id) throws ExceptMessage{
         return ResponseEntity.ok(this.discountService.fetch_id(id));
     }
     @DeleteMapping("/discounts")
+    @PreAuthorize("hasAuthority('DISCOUNT_DELETE')")
     @ResponseBody
     @ApiMessage("Remove discounts")
     public ResponseEntity<Void> delete_Discounts_room(@Valid @RequestBody ReqDeleteDiscountRoomDTO reqDeleteDiscountRoomDTO) throws ExceptionMessageArrayList {
@@ -66,6 +73,7 @@ public class DiscountController {
         return ResponseEntity.ok().build();
     }
     @PostMapping("/room/{id}/discounts")
+    @PreAuthorize("hasAuthority('DISCOUNT_CREATE')")
     @ResponseBody
     @ApiMessage("Add discounts in a room")
     public Room add_discount_in_room(@Valid @RequestBody List<ReqDiscountDetailDTO> listreqDiscountDetailDTO,

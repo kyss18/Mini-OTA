@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import com.turkraft.springfilter.boot.Filter;
 
@@ -30,12 +31,14 @@ public class UserController {
         return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
     @GetMapping("/users/{id}")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @ResponseBody
     @ApiMessage("Get user by id")
     public ResponseEntity<ResUser> users(@PathVariable Long id) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.fetch_id(id));
     }
     @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasAuthority('USER_DELETE')")
     @ResponseBody
     @ApiMessage("Delete user by id")
     public ResponseEntity<Void> delete(@PathVariable Long id) throws ExceptMessage {
@@ -43,6 +46,7 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
     @GetMapping("/users")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @ResponseBody
     @ApiMessage("Users paginate")
     public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
@@ -50,12 +54,14 @@ public class UserController {
     }
 
     @PutMapping("/users")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @ResponseBody
     @ApiMessage("update a user")
     public ResponseEntity<ResUser> update(@RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
     }
     @PostMapping("/users/{userId}/roles")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @ResponseBody
     @ApiMessage("add role for user")
     public ResponseEntity<User> addRole(@Valid @PathVariable Long userId,

@@ -10,6 +10,7 @@ import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class AmenityController {
         this.amenityService = amenityService;
     }
     @PostMapping("/amenity")
+    @PreAuthorize("hasAuthority('AMENITY_CREATE')")
     @ResponseBody
     @ApiMessage("Create a amenity")
     public ResponseEntity<Amenities> create(@Valid @RequestBody ReqCreateAmenityDTO reqCreateAmenityDTO) throws ExceptMessage{
@@ -30,18 +32,21 @@ public class AmenityController {
                 .body(this.amenityService.create(reqCreateAmenityDTO));
     }
     @GetMapping("/amenity")
+    @PreAuthorize("hasAuthority('AMENITY_READ')")
     @ResponseBody
     @ApiMessage("Get amenities")
     public ResponseEntity<List<Amenities>> get() {
         return ResponseEntity.ok(this.amenityService.get_all());
     }
     @PutMapping("/amenity")
+    @PreAuthorize("hasAuthority('AMENITY_UPDATE')")
     @ResponseBody
     @ApiMessage("Update a amenity")
     public ResponseEntity<Amenities> update(@Valid @RequestBody ReqUpdateAmenityDTO reqUpdateAmenityDTO) throws ExceptMessage{
         return ResponseEntity.ok(this.amenityService.update(reqUpdateAmenityDTO));
     }
     @DeleteMapping("/amenity/{id}")
+    @PreAuthorize("hasAuthority('AMENITY_DELETE')")
     @ResponseBody
     @ApiMessage("Delete a amenity")
     public ResponseEntity<List<Room>> create(@PathVariable("id") Long id) throws ExceptMessage{
@@ -49,6 +54,7 @@ public class AmenityController {
         return ResponseEntity.ok(this.amenityService.delete(id));
     }
     @PostMapping("/amenity_list")
+    @PreAuthorize("hasAuthority('AMENITY_CREATE')")
     @ResponseBody
     @ApiMessage("Create a amenity")
     public ResponseEntity<List<Amenities>> create_list(@Valid @RequestBody List<ReqCreateAmenityDTO> reqCreateAmenityDTO) throws ExceptMessage{

@@ -7,6 +7,7 @@ import com.Mini_OTA.rebuild.service.WishlistService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -21,18 +22,21 @@ public class WishlistController {
         this.wishlistService = wishlistService;
     }
     @PostMapping("/wishlist/rooms/{roomId}")
+    @PreAuthorize("hasAuthority('WISHLIST_CREATE')")
     @ResponseBody
     @ApiMessage("Save rooms")
     public Wishlist save_room(@Valid @PathVariable("roomId") Long roomId) throws NotFound {
         return this.wishlistService.save_room(roomId);
     }
     @GetMapping("/wishlist")
+    @PreAuthorize("hasAuthority('WISHLIST_READ')")
     @ResponseBody
     @ApiMessage("View your wishlist")
     public List<Wishlist> view_wishlist() throws InternalError {
         return this.wishlistService.find_wishlist();
     }
     @DeleteMapping("/wishlist/rooms/{roomId}")
+    @PreAuthorize("hasAuthority('WISHLIST_DELETE')")
     @ResponseBody
     @ApiMessage("Remove a wishlist")
     public void delete_wishlist(@Valid @PathVariable("roomId") Long roomId){

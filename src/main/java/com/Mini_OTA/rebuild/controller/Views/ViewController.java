@@ -9,6 +9,7 @@ import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,12 +23,14 @@ public class ViewController {
         this.viewService = viewService;
     }
     @PostMapping("/view")
+    @PreAuthorize("hasAuthority('VIEW_CREATE')")
     @ResponseBody
     @ApiMessage("Create view")
     public ResponseEntity<View> create(@Valid @RequestBody ReqCreateViewDTO reqCreateViewDTO) throws Exception {
         return ResponseEntity.ok(this.viewService.create(reqCreateViewDTO));
     }
     @DeleteMapping("/view/{id}")
+    @PreAuthorize("hasAuthority('VIEW_DELETE')")
     @ResponseBody
     @ApiMessage("Delete view")
     public ResponseEntity<List<Room>> delete(@PathVariable("id") Long id) throws Exception {
@@ -35,6 +38,7 @@ public class ViewController {
         return ResponseEntity.ok(this.viewService.delete(id));
     }
     @PutMapping("/view")
+    @PreAuthorize("hasAuthority('VIEW_UPDATE')")
     @ResponseBody
     @ApiMessage("Update a view")
     public ResponseEntity<View> update(@Valid @RequestBody ReqUpdateViewDTO reqUpdateViewDTO) throws Exception {
@@ -42,6 +46,7 @@ public class ViewController {
         return ResponseEntity.ok(this.viewService.update(reqUpdateViewDTO));
     }
     @GetMapping("/view")
+    @PreAuthorize("hasAuthority('VIEW_READ')")
     @ResponseBody
     @ApiMessage("Get all views")
     public ResponseEntity<List<View>> getAll() throws Exception {
@@ -49,6 +54,7 @@ public class ViewController {
         return ResponseEntity.ok(this.viewService.getAll());
     }
     @PostMapping("/viewlist")
+    @PreAuthorize("hasAuthority('VIEW_CREATE')")
     @ResponseBody
     @ApiMessage("Create a list")
     public ResponseEntity<List<View>> create_a_list(@RequestBody List<ReqCreateViewDTO> listView) throws Exception {

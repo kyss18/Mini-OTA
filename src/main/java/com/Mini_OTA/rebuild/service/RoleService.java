@@ -1,14 +1,12 @@
 package com.Mini_OTA.rebuild.service;
 
-import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.NotFound;
-import com.Mini_OTA.rebuild.domain.Permission;
-import com.Mini_OTA.rebuild.domain.Role;
+import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
 import com.Mini_OTA.rebuild.repository.PermissionsRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +21,7 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionsRepository permissionsRepository;
 
+
     public RoleService(RoleRepository roleRepository, PermissionsRepository permissionsRepository) {
         this.roleRepository = roleRepository;
         this.permissionsRepository = permissionsRepository;
@@ -30,7 +29,17 @@ public class RoleService {
     //create role
     //assign permission to role
     @Transactional
-    public Role create(RoleCreateRequest roleCreateRequest) throws NotFound {
+    public Role create(RoleCreateRequest roleCreateRequest) throws NotFound,ExceptMessage,Forbidden {
+        boolean existName= this.roleRepository.existsByRoleName(roleCreateRequest.getRoleName());
+        if (existName){
+            throw new ExceptMessage("Role name already exists");
+        }
+        Long id = JwtUtils.getIdUserLogin();;
+        Integer level_user=this.roleRepository.findRoleLevel(id);
+        Integer level_req=roleCreateRequest.getLevel();
+        if (level_user>=level_req){
+            throw new Forbidden("You don't have permission to create role at this level");
+        }
         List<Permission> permissions=permissionsRepository.findAllById(roleCreateRequest.getPermissionIds());
         Set<Permission> permissionSet=Set.copyOf(permissions);
         Set<Long> permissionIdSet=permissionSet.stream().map(Permission::getId).collect(Collectors.toSet());

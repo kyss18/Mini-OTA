@@ -7,6 +7,7 @@ import com.Mini_OTA.rebuild.domain.request.Review.UpdateReviewRequest;
 import com.Mini_OTA.rebuild.service.ReviewService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class ReviewController {
         this.reviewService = reviewService;
     }
     @PostMapping("/hotels/{hotel_id}/reviews")
+    @PreAuthorize("hasAuthority('REVIEW_CREATE')")
     @ResponseBody
     @ApiMessage("Create a review hotel")
     public Review create_review_hotel(@Valid @PathVariable("hotel_id") Long hotel_id,
@@ -27,6 +29,7 @@ public class ReviewController {
     }
 
     @PostMapping("/rooms/{room_id}/reviews")
+    @PreAuthorize("hasAuthority('REVIEW_CREATE')")
     @ResponseBody
     @ApiMessage("Create a review hotel")
     public Review create_review_room(@Valid @PathVariable("room_id") Long room_id,
@@ -36,6 +39,7 @@ public class ReviewController {
 
 
     @DeleteMapping("/reviews/{id}")
+    @PreAuthorize("hasAuthority('REVIEW_DELETE')")
     @ResponseBody
     @ApiMessage("Delete a review")
     public void delete(@PathVariable("id") Long id){
@@ -43,6 +47,7 @@ public class ReviewController {
     }
 
     @PatchMapping("/reviews/{id}")
+    @PreAuthorize("hasAuthority('REVIEW_UPDATE')")
     @ResponseBody
     @ApiMessage("Update a review")
     public Review update(@Valid @PathVariable("id") Long id,
@@ -51,6 +56,7 @@ public class ReviewController {
     }
 
     @GetMapping("/hotels/{hotelId}/reviews")
+    @PreAuthorize("hasAuthority('REVIEW_READ')")
     @ResponseBody
     @ApiMessage("Get hotel reviews")
     public List<Review> getHotelReviews(@PathVariable("hotelId") Long id) throws Exception{
@@ -58,12 +64,14 @@ public class ReviewController {
     }
 
     @GetMapping("/rooms/{roomId}/reviews")
+    @PreAuthorize("hasAuthority('REVIEW_READ')")
     @ResponseBody
     @ApiMessage("Get room reviews")
     public List<Review> getRoomReviews(@PathVariable("roomId") Long id) throws Exception{
         return  this.reviewService.getRoomReview(id);
     }
     @GetMapping("/reviews/{id}")
+    @PreAuthorize("hasAuthority('REVIEW_READ')")
     @ResponseBody
     @ApiMessage("Get a review")
     public Review getid(@PathVariable("id") Long id){

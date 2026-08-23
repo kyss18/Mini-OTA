@@ -12,4 +12,5 @@ import java.util.Set;
 public interface PermissionsRepository extends JpaRepository<Permission, Long>, JpaSpecificationExecutor<Permission> {
     @Query("select distinct p from Permission p join p.roles pr join pr.users user where user.id=:id ")
     Set<Permission> findAllPermissionsByUser(Long id);
+
 }

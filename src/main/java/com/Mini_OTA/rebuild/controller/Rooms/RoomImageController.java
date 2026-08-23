@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,6 +20,7 @@ public class RoomImageController {
         this.roomImageService = roomImageService;
     }
     @PostMapping("/room_img")
+    @PreAuthorize("hasAuthority('ROOM_IMAGE_CREATE')")
     @ResponseBody
     @ApiMessage("Create a img")
     public ResponseEntity<RoomImage> room_img(@Valid @RequestBody ReqCreateImageDTO reqCreateImageDTO) throws Exception {
@@ -37,6 +39,7 @@ public class RoomImageController {
 //        return this.roomImageService.get_RoomImg_id(id);
 //    }
     @DeleteMapping("/room_img/{id}")
+    @PreAuthorize("hasAuthority('ROOM_IMAGE_DELETE')")
     @ResponseBody
     @ApiMessage("Get Room_IMG ")
     public ResponseEntity<Void> deleteRoomImg(@PathVariable("id") Long image_id) throws Exception {

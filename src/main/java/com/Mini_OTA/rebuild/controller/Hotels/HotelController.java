@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,11 +33,13 @@ public class HotelController {
         this.provinceRepository = provinceRepository;
     }
     @PostMapping("/hotels")
+    @PreAuthorize("hasAuthority('HOTEL_CREATE')")
     @ResponseBody
     public ResponseEntity <Hotel> create(@Valid  @RequestBody ReqCreateHotelDTO reqCreateHotelDTO) throws ExceptMessage,Exception {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelService.create(reqCreateHotelDTO));
     }
     @PutMapping("/hotels")
+    @PreAuthorize("hasAuthority('HOTEL_UPDATE')")
     @ResponseBody
     public ResponseEntity<Hotel> uploadHotelImg(@Valid @RequestBody ReqUpdateHotelDTO reqUpdateHotelDTO) throws Exception{
 
@@ -48,17 +51,20 @@ public class HotelController {
 //        return this.hotelService.getImg(id);
 //    }
     @GetMapping("/hotels/{id}")
+    @PreAuthorize("hasAuthority('HOTEL_READ')")
     @ResponseBody
     public ResponseEntity< ResHotelDTo> getById(@PathVariable Long id) throws ExceptMessage {
         return ResponseEntity.ok(this.hotelService.getById(id));
     }
 
     @GetMapping("/hotels")
+    @PreAuthorize("hasAuthority('HOTEL_READ')")
     @ResponseBody
     public ResHotelPaginate hotelPaginate(@Filter Specification<Hotel> specification, Pageable pageable) throws ExceptMessage {
         return this.hotelService.getAll(specification,pageable);
     }
     @DeleteMapping("/hotels/{id}")
+    @PreAuthorize("hasAuthority('HOTEL_DELETE')")
     @ResponseBody
     @ApiMessage("Delete a hotel")
     public ResponseEntity<Void> delete_hotel(@PathVariable("id") Long id) throws IOException,ExceptMessage {

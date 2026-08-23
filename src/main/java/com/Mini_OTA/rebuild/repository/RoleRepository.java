@@ -15,4 +15,7 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
     List<Role> findAllRoles();
     @Query("select r from Role r join fetch r.permissions left join fetch r.users where r.id=:id")
     Optional<Role> findRoleById(Long id);
+    boolean existsByRoleName(String roleName);
+    @Query("select min (r.level) from Role r join r.users user where user.id=:id")
+    Integer findRoleLevel(Long id);
 }

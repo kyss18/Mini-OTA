@@ -6,6 +6,7 @@ import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.service.RoleService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -20,6 +21,7 @@ public class RoleController {
     }
     // Create role + assign permissions
     @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_CREATE')")
     @ResponseBody
     @ApiMessage("Create role")
     public Role create(@Valid @RequestBody RoleCreateRequest roleCreateRequest) throws Exception{
@@ -29,6 +31,7 @@ public class RoleController {
 
     // Fetch role by id
     @GetMapping("/{roleId}")
+    @PreAuthorize("hasAuthority('ROLE_READ')")
     @ResponseBody
     @ApiMessage("Get role")
     public Role fetchRole(@PathVariable("roleId") Long roleId) throws Exception {
@@ -37,6 +40,7 @@ public class RoleController {
 
     // Get all roles
     @GetMapping
+    @PreAuthorize("hasAuthority('ROLE_READ')")
     @ResponseBody
     @ApiMessage("Get all roles")
     public List<Role> getAllRoles() {
@@ -46,6 +50,7 @@ public class RoleController {
 
     // Update role information, excluding permissions
     @PatchMapping("/{roleId}")
+    @PreAuthorize("hasAuthority('ROLE_UPDATE')")
     @ResponseBody
     @ApiMessage("Update role")
     public Role updateRole() {
@@ -54,6 +59,7 @@ public class RoleController {
 
     // Delete role
     @DeleteMapping("/{roleId}")
+    @PreAuthorize("hasAuthority('ROLE_DELETE')")
     @ResponseBody
     @ApiMessage("Delete role")
     public void deleteRole(@PathVariable("roleId") Long roleId) {
@@ -62,6 +68,7 @@ public class RoleController {
 
     // Replace all permissions of a role
     @PutMapping("/{roleId}/permissions")
+    @PreAuthorize("hasAuthority('ROLE_ASSIGN_PERMISSION')")
     @ResponseBody
     @ApiMessage("Replace role permissions")
     public Role replaceRolePermissions(@Valid @RequestBody RolePermissionRequest rolePermissionRequest,

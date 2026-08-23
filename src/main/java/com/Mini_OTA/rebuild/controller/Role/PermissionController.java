@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.controller.Role;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.service.PermissionService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -19,6 +20,7 @@ public class PermissionController {
     }
     // Get all permissions
     @GetMapping
+    @PreAuthorize("hasAuthority('PERMISSION_READ')")
     @ResponseBody
     @ApiMessage("Get all permissions")
     public List<Permission> getAllPermissions() {
@@ -27,6 +29,7 @@ public class PermissionController {
 
     // Get permission by id
     @GetMapping("/{permissionId}")
+    @PreAuthorize("hasAuthority('PERMISSION_READ')")
     @ResponseBody
     @ApiMessage("Get permission")
     public com.Mini_OTA.rebuild.domain.Permission getPermission() {

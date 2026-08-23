@@ -71,7 +71,7 @@ public class JwtUtils {
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(userDetailloading.getEmail())
-                .claim("role", userDetailloading.getRole()) //extra content
+                //extra content
                 .claim("user", restLoginDTO)
                 .build();
 
