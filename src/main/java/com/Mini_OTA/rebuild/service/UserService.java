@@ -1,13 +1,13 @@
 package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.config.SecurityConfig;
-import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Meta;
-import com.Mini_OTA.rebuild.domain.User;
+import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,17 +18,18 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
-    public UserService(UserRepository userRepository) {
+    private final RoleRepository roleRepository;
+    public UserService(UserRepository userRepository, RoleRepository roleRepository) {
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
     }
     @Transactional
     public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
@@ -165,6 +166,16 @@ public class UserService {
         resUserPagniate.setResult(resUserList);
 
         return resUserPagniate;
+    }
+    public User addroles(Long id, UserRoleRequest userRoleRequest) throws NotFound {
+        User user = this.userRepository.findById(id).orElseThrow(() -> new NotFound("User not found"));
+        Set<Role> reqrole= new HashSet<>(this.roleRepository.findAllById(userRoleRequest.getRoleIds()));
+        Set<Long> reqroleId=reqrole.stream().map(Role::getId).collect(Collectors.toSet());
+        if(!reqroleId.containsAll(userRoleRequest.getRoleIds())){
+            throw new NotFound("Role not found");
+        }
+        user.setRoles(reqrole);
+        return this.userRepository.save(user);
     }
     }
 

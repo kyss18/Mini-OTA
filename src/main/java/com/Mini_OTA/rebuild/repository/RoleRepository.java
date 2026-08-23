@@ -1,10 +1,18 @@
 package com.Mini_OTA.rebuild.repository;
 
+import com.Mini_OTA.rebuild.domain.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import javax.management.relation.Role;
+import java.util.List;
+import java.util.Optional;
+
+
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
-
+    @Query("select r from Role r join fetch r.permissions left join fetch r.users")
+    List<Role> findAllRoles();
+    @Query("select r from Role r join fetch r.permissions left join fetch r.users where r.id=:id")
+    Optional<Role> findRoleById(Long id);
 }

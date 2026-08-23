@@ -1,10 +1,14 @@
 package com.Mini_OTA.rebuild.controller.Role;
 
+import com.Mini_OTA.rebuild.domain.Role;
+import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
+import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.service.RoleService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-import javax.management.relation.Role;
+
 import java.util.List;
 
 @RestController
@@ -18,16 +22,17 @@ public class RoleController {
     @PostMapping
     @ResponseBody
     @ApiMessage("Create role")
-    public Role create() {
-        return null;
+    public Role create(@Valid @RequestBody RoleCreateRequest roleCreateRequest) throws Exception{
+
+        return this.roleService.create(roleCreateRequest);
     }
 
     // Fetch role by id
     @GetMapping("/{roleId}")
     @ResponseBody
     @ApiMessage("Get role")
-    public Role fetchRole() {
-        return null;
+    public Role fetchRole(@PathVariable("roleId") Long roleId) throws Exception {
+        return this.roleService.fetch_role(roleId);
     }
 
     // Get all roles
@@ -35,7 +40,8 @@ public class RoleController {
     @ResponseBody
     @ApiMessage("Get all roles")
     public List<Role> getAllRoles() {
-        return null;
+
+        return this.roleService.get_all_role();
     }
 
     // Update role information, excluding permissions
@@ -50,23 +56,16 @@ public class RoleController {
     @DeleteMapping("/{roleId}")
     @ResponseBody
     @ApiMessage("Delete role")
-    public void deleteRole() {
-
+    public void deleteRole(@PathVariable("roleId") Long roleId) {
+            this.roleService.delete_role(roleId);
     }
 
     // Replace all permissions of a role
     @PutMapping("/{roleId}/permissions")
     @ResponseBody
     @ApiMessage("Replace role permissions")
-    public Role replaceRolePermissions() {
-        return null;
-    }
-
-    // Add permissions without removing existing permissions
-    @PostMapping("/{roleId}/permissions")
-    @ResponseBody
-    @ApiMessage("Add permissions to role")
-    public Role addPermissionsToRole() {
-        return null;
+    public Role replaceRolePermissions(@Valid @RequestBody RolePermissionRequest rolePermissionRequest,
+                                       @PathVariable("roleId") Long roleId) throws Exception {
+        return this.roleService.replace_role_permission(rolePermissionRequest,roleId);
     }
 }

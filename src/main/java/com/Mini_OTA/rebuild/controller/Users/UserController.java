@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.service.UserService;
@@ -53,5 +54,12 @@ public class UserController {
     @ApiMessage("update a user")
     public ResponseEntity<ResUser> update(@RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+    @PostMapping("/users/{userId}/roles")
+    @ResponseBody
+    @ApiMessage("add role for user")
+    public ResponseEntity<User> addRole(@Valid @PathVariable Long userId,
+                                        @RequestBody UserRoleRequest userRoleRequest) throws Exception {
+        return ResponseEntity.ok(this.userService.addroles(userId,userRoleRequest));
     }
 }

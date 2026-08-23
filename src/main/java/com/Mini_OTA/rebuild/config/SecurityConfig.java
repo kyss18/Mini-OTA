@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.OAuth2ProtectedResourceMetadataFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
@@ -36,7 +37,6 @@ import static com.Mini_OTA.rebuild.util.JwtUtils.JWT_ALGORITHM;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-
 public class SecurityConfig {
     private final TestFilter TestFilter;
     private static final String[] PUBLIC_ENDPOINTS = {
@@ -56,6 +56,7 @@ public class SecurityConfig {
 
     public SecurityConfig(TestFilter testFilter) {
         TestFilter = testFilter;
+
     }
 
     @Bean
@@ -90,7 +91,8 @@ public class SecurityConfig {
         };
     }
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http,CustomAuthenticationEntryPoint customAuthenticationEntryPoint) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,CustomAuthenticationEntryPoint customAuthenticationEntryPoint,
+                                           CustomJwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -98,7 +100,8 @@ public class SecurityConfig {
                         authz -> authz.requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
                                 .authenticated())
 
-                .oauth2ResourceServer((oauth2) -> oauth2.jwt(Customizer.withDefaults())
+                .oauth2ResourceServer((oauth2) -> oauth2.jwt(jwt->
+                                jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 .authenticationEntryPoint(customAuthenticationEntryPoint))
                 .addFilterAfter(TestFilter, WebAsyncManagerIntegrationFilter.class)
                 // exceptions -> exceptions

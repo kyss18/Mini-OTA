@@ -22,12 +22,6 @@ public class Permission {
     @Column(name = "PermissionName", nullable = false, unique = true)
     private String permissionName;
 
-    @Column(name = "ApiPath", nullable = false)
-    private String apiPath;
-
-    @Column(name = "Method", nullable = false, length = 10)
-    private String method;
-
     @Column(name = "Module", nullable = false)
     private String module;
 

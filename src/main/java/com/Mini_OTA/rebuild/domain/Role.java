@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,5 +42,6 @@ public class Role {
     private Set<Permission> permissions;
 
     @ManyToMany(mappedBy = "roles")
+    @JsonIgnore
     private Set<User> users;
 }

@@ -185,8 +185,8 @@ CREATE TABLE Roles (
     RoleID INT PRIMARY KEY IDENTITY(1,1),
     RoleName NVARCHAR(100) NOT NULL UNIQUE,
     Description NVARCHAR(255),
-    Active BIT NOT NULL DEFAULT 1
-    Level INT NOT NULL,
+    Active BIT NOT NULL DEFAULT 1,
+    Level INT NOT NULL
 );
 GO
 
@@ -195,11 +195,12 @@ GO
 -- PERMISSIONS
 -- ==========================================
 CREATE TABLE Permissions (
-   PermissionID INT PRIMARY KEY IDENTITY(1,1),
-   PermissionName NVARCHAR(100) NOT NULL UNIQUE,
-   ApiPath NVARCHAR(255) NOT NULL,
-   Method NVARCHAR(10) NOT NULL,
-   Module NVARCHAR(100) NOT NULL
+
+    PermissionID INT PRIMARY KEY IDENTITY(1,1),
+PermissionName NVARCHAR(100) NOT NULL UNIQUE,
+
+    Module NVARCHAR(100) NOT NULL
+
 );
 GO
 
@@ -237,4 +238,115 @@ CREATE TABLE RolePermissions (
 
      FOREIGN KEY (PermissionID) REFERENCES Permissions(PermissionID) ON DELETE CASCADE
 );
+GO
+
+-- ==========================================
+-- SEED: ROLES
+-- ==========================================
+INSERT INTO Roles (RoleName, Description, Active, Level) VALUES
+('ADMIN', 'Full system access', 1, 1),
+('CUSTOMER', 'Regular customer access', 1, 2);
+GO
+
+-- ==========================================
+-- SEED: PERMISSIONS (derived from controllers)
+-- ==========================================
+INSERT INTO Permissions (PermissionName, Module) VALUES
+-- Amenity
+('AMENITY_CREATE', 'AMENITY'),
+('AMENITY_READ', 'AMENITY'),
+('AMENITY_UPDATE', 'AMENITY'),
+('AMENITY_DELETE', 'AMENITY'),
+-- Booking
+('BOOKING_CREATE', 'BOOKING'),
+('BOOKING_VIEW_ALL', 'BOOKING'),
+('BOOKING_VIEW_OWN', 'BOOKING'),
+('BOOKING_CANCEL', 'BOOKING'),
+-- Discount
+('DISCOUNT_CREATE', 'DISCOUNT'),
+('DISCOUNT_READ', 'DISCOUNT'),
+('DISCOUNT_UPDATE', 'DISCOUNT'),
+('DISCOUNT_DELETE', 'DISCOUNT'),
+-- Hotel
+('HOTEL_CREATE', 'HOTEL'),
+('HOTEL_READ', 'HOTEL'),
+('HOTEL_UPDATE', 'HOTEL'),
+('HOTEL_DELETE', 'HOTEL'),
+-- Review
+('REVIEW_CREATE', 'REVIEW'),
+('REVIEW_READ', 'REVIEW'),
+('REVIEW_UPDATE', 'REVIEW'),
+('REVIEW_DELETE', 'REVIEW'),
+-- Room
+('ROOM_CREATE', 'ROOM'),
+('ROOM_READ', 'ROOM'),
+('ROOM_UPDATE', 'ROOM'),
+('ROOM_DELETE', 'ROOM'),
+-- Room Image
+('ROOM_IMAGE_CREATE', 'ROOM_IMAGE'),
+('ROOM_IMAGE_DELETE', 'ROOM_IMAGE'),
+-- Room Type
+('ROOM_TYPE_CREATE', 'ROOM_TYPE'),
+('ROOM_TYPE_READ', 'ROOM_TYPE'),
+('ROOM_TYPE_UPDATE', 'ROOM_TYPE'),
+('ROOM_TYPE_DELETE', 'ROOM_TYPE'),
+-- User
+('USER_CREATE', 'USER'),
+('USER_READ', 'USER'),
+('USER_UPDATE', 'USER'),
+('USER_DELETE', 'USER'),
+-- View
+('VIEW_CREATE', 'VIEW'),
+('VIEW_READ', 'VIEW'),
+('VIEW_UPDATE', 'VIEW'),
+('VIEW_DELETE', 'VIEW'),
+-- Wishlist
+('WISHLIST_CREATE', 'WISHLIST'),
+('WISHLIST_READ', 'WISHLIST'),
+('WISHLIST_DELETE', 'WISHLIST'),
+-- Role
+('ROLE_CREATE', 'ROLE'),
+('ROLE_READ', 'ROLE'),
+('ROLE_UPDATE', 'ROLE'),
+('ROLE_DELETE', 'ROLE'),
+('ROLE_ASSIGN_PERMISSION', 'ROLE'),
+-- Permission
+('PERMISSION_READ', 'PERMISSION');
+GO
+
+-- ==========================================
+-- SEED: ADMIN gets every permission
+-- ==========================================
+INSERT INTO RolePermissions (RoleID, PermissionID)
+SELECT r.RoleID, p.PermissionID
+FROM Roles r
+CROSS JOIN Permissions p
+WHERE r.RoleName = 'ADMIN';
+GO
+
+-- ==========================================
+-- SEED: CUSTOMER gets self-service permissions
+-- ==========================================
+INSERT INTO RolePermissions (RoleID, PermissionID)
+SELECT r.RoleID, p.PermissionID
+FROM Roles r
+CROSS JOIN Permissions p
+WHERE r.RoleName = 'CUSTOMER'
+  AND p.PermissionName IN (
+      'BOOKING_CREATE', 'BOOKING_VIEW_OWN', 'BOOKING_CANCEL',
+      'WISHLIST_CREATE', 'WISHLIST_READ', 'WISHLIST_DELETE',
+      'REVIEW_CREATE', 'REVIEW_UPDATE', 'REVIEW_DELETE',
+      'HOTEL_READ', 'ROOM_READ', 'ROOM_TYPE_READ', 'AMENITY_READ',
+      'VIEW_READ', 'DISCOUNT_READ'
+  );
+GO
+
+-- ==========================================
+-- SEED: assign the seeded admin user the ADMIN role
+-- ==========================================
+INSERT INTO UserRoles (UserID, RoleID)
+SELECT u.UserID, r.RoleID
+FROM Users u
+CROSS JOIN Roles r
+WHERE u.Username = 'admin' AND r.RoleName = 'ADMIN';
 GO

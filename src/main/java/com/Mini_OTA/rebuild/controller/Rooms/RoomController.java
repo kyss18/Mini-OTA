@@ -9,14 +9,21 @@ import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import com.google.api.client.util.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -27,10 +34,10 @@ public class RoomController {
     }
 
     @PostMapping("/rooms")
+    @PreAuthorize("hasAuthority('ROOM_CREATE')")
     @ResponseBody
     @ApiMessage("Create room")
     public ResponseEntity<Room> create(@Valid @RequestBody ReqCreateRoomDTO reqCreateRoomDTO) throws ExceptionMessageArrayList {
-
         return ResponseEntity.status(HttpStatus.CREATED).body(this.roomService.create_room(reqCreateRoomDTO));
     }
 //    @GetMapping("/rooms/{id}/thumbnail")
