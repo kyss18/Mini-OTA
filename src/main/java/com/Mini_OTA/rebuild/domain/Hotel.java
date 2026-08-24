@@ -28,8 +28,8 @@ public class Hotel {
     private String updatedBy;
     private Instant updatedAt;
     @ManyToOne
-    @JoinColumn(name = "province_id")
-    private Province province;
+    @JoinColumn(name = "ward_id")
+    private Ward ward;
 
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;

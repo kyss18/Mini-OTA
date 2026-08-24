@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,7 +47,21 @@ public class AuthController {
     public ResponseEntity<RestLoginDTO> login(@Valid @RequestBody LoginDTO loginDTO){
         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
                 loginDTO.getEmail(), loginDTO.getPassword());
-        Authentication authentication = authenticationManager.authenticate(authenticationToken);
+        Authentication authentication;
+        try {
+
+            authentication =
+
+                    authenticationManager.authenticate(authenticationToken);
+
+            // login success
+
+        } catch (BadCredentialsException e) {
+
+            throw new BadCredentialsException("Email or password is incorrect");
+
+        }
+        //Authentication authentication = authenticationManager.authenticate(authenticationToken);
 
         com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal resPrincipal = this.jwtUtils.getPrincipal(authentication);
         RestLoginDTO.UserLogin userLogin= new RestLoginDTO.UserLogin(resPrincipal.getId(),resPrincipal.getEmail(),resPrincipal.getName());

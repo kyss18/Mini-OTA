@@ -24,9 +24,9 @@ SELECT h
 
 FROM Hotel h
 
-JOIN FETCH h.province p
+JOIN FETCH h.ward hw
 
-JOIN FETCH p.region r
+JOIN FETCH hw.province
 
 
 """)

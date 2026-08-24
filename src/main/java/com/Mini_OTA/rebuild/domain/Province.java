@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Set;
 
 @Data
 @Entity
@@ -14,12 +15,11 @@ public class Province {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
-    @ManyToOne
-    @JoinColumn(name = "region_id")
-    @JsonIgnore
-    private Region region;
-
     @OneToMany(mappedBy = "province",fetch = FetchType.LAZY)
     @JsonIgnore
-    private List<Hotel> hotels;
+    private Set<Ward> wards;
+
+//    @OneToMany(mappedBy = "province",fetch = FetchType.LAZY)
+//    @JsonIgnore
+//    private List<Hotel> hotels;
 }

@@ -9,6 +9,7 @@ import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.ProvinceRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.WardRepository;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,56 +26,56 @@ import java.util.Optional;
 @Service
 public class HotelService {
     private final HotelRepository hotelRepository;
-    private final ProvinceRepository provinceRepository;
-    private final FileService fileService;
+    private final WardRepository wardRepository;
+
     private final RoomRepository roomRepository;
     private final RoomService roomService;
 
     public HotelService(HotelRepository hotelRepository, ProvinceRepository provinceRepository,
-                        HotelStorage hotelStorage, FileService fileService,
+                        HotelStorage hotelStorage, WardRepository wardRepository,
                         RoomRepository roomRepository, RoomService roomService) {
         this.hotelRepository = hotelRepository;
-        this.provinceRepository = provinceRepository;
-        this.fileService = fileService;
+        this.wardRepository = wardRepository;
+
         this.roomRepository = roomRepository;
         this.roomService = roomService;
 
     }
 
     public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage, IOException {
-        Optional<Province> province=this.provinceRepository.findById(hotelDto.getProvince().getId());
-        if (province.isEmpty()){
-            throw new ExceptMessage("Province not found");
+        Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
+        if (ward.isEmpty()){
+            throw new ExceptMessage("Ward not found");
         }
-
+        Province province=ward.get().getProvince();
         Hotel hotel=new Hotel();
         hotel.setName(hotelDto.getName());
-        hotel.setAddress(hotelDto.getAddress());
+        hotel.setAddress(hotelDto.getAddress()+", "+ward.get().getName()+", "+province.getName());
     hotel.setLatitude(hotelDto.getLatitude());
     hotel.setLongitude(hotelDto.getLongitude());
     hotel.setImage(hotelDto.getImage());
-        hotel.setProvince(province.get());
+        hotel.setWard(ward.get());
         Hotel created= hotelRepository.save(hotel);
 
         //this.fileService.upload_HotelImg(multipartFile,created.getId());
 
         return created;
     }
-    public void update(Long id,MultipartFile multipartFile) throws ExceptMessage, IOException {
-        Optional<Hotel> hotel=this.hotelRepository.findById(id);
-        if (hotel.isEmpty()){
-            throw new ExceptMessage("Hotel not found");
-        }
-        this.fileService.delete_HotelImg(id);
-        this.fileService.upload_HotelImg(multipartFile,hotel.get().getId());
-    }
-    public ResponseEntity<Resource> getImg(Long id) throws ExceptMessage {
-        Optional<Hotel> hotel=this.hotelRepository.findById(id);
-        if (hotel.isEmpty()){
-            throw new ExceptMessage("Hotel not found");
-        }
-        return this.fileService.get_HotelImg(id);
-    }
+//    public void update(Long id,MultipartFile multipartFile) throws ExceptMessage, IOException {
+//        Optional<Hotel> hotel=this.hotelRepository.findById(id);
+//        if (hotel.isEmpty()){
+//            throw new ExceptMessage("Hotel not found");
+//        }
+////        this.fileService.delete_HotelImg(id);
+////        this.fileService.upload_HotelImg(multipartFile,hotel.get().getId());
+//    }
+//    public ResponseEntity<Resource> getImg(Long id) throws ExceptMessage {
+//        Optional<Hotel> hotel=this.hotelRepository.findById(id);
+//        if (hotel.isEmpty()){
+//            throw new ExceptMessage("Hotel not found");
+//        }
+//        return this.fileService.get_HotelImg(id);
+//    }
     public ResHotelDTo getById(Long id) throws ExceptMessage{
         Optional<Hotel> hotel=this.hotelRepository.findById(id);
         if (hotel.isEmpty()){
@@ -86,7 +87,7 @@ public class HotelService {
         resHotelDTo.setAddress(hotel.get().getAddress());
         resHotelDTo.setLatitude(hotel.get().getLatitude());
         resHotelDTo.setLongitude(hotel.get().getLongitude());
-        resHotelDTo.setProvince(hotel.get().getProvince());
+        resHotelDTo.setWard(hotel.get().getWard());
         resHotelDTo.setImage(hotel.get().getImage());
         resHotelDTo.setRooms(hotel.get().getRooms());
         return resHotelDTo;
@@ -105,7 +106,7 @@ public class HotelService {
         page.getContent().stream().forEach(t -> {
             ResHotelDTo resUser=new ResHotelDTo(
                     t.getId(),t.getName(),t.getAddress(),t.getImage(),t.getLatitude(),
-                    t.getLongitude(),t.getProvince(),t.getRooms()
+                    t.getLongitude(),t.getWard(),t.getRooms()
             );
 
             resUserList.add(resUser);
@@ -125,14 +126,18 @@ public class HotelService {
         this.hotelRepository.deleteById(id);
         //this.fileService.delete_hotel(id);
     }
-    public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws ExceptMessage, IOException {
+    public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws NotFound, IOException {
         Optional<Hotel> hotel=this.hotelRepository.findById(hotelDto.getId());
-        Optional<Province> province=this.provinceRepository.findById(hotelDto.getProvinceId());
+        Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
+        List<String> error=new ArrayList<>();
         if (hotel.isEmpty()){
-            throw new ExceptMessage("Hotel not exist");
+            error.add("Hotel not exist");
         }
-        if (province.isEmpty()){
-            throw new ExceptMessage("Province isn't exist");
+        if (ward.isEmpty()){
+            error.add("Ward not exist");
+        }
+        if (!error.isEmpty()){
+            throw new NotFound(error);
         }
         Hotel updated=hotel.get();
         if (hotelDto.getImage()!=null){
@@ -142,7 +147,7 @@ public class HotelService {
         updated.setAddress(hotelDto.getAddress());
         updated.setLatitude(hotelDto.getLatitude());
         updated.setLongitude(hotelDto.getLongitude());
-        updated.setProvince(province.get());
+        updated.setWard(ward.get());
 //        this.fileService.delete_HotelImg(hotel.get().getId());
 //        this.fileService.upload_HotelImg(hotelDto.getThumbnail(),hotel.get().getId());
         return this.hotelRepository.save(updated);

@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.domain.response.Hotel;
 
 import com.Mini_OTA.rebuild.domain.Province;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.Ward;
 import com.Mini_OTA.rebuild.domain.response.Province.ProvinceResponseDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,7 +25,7 @@ public class ResHotelDTo{
 
     private String longitude;
 
-    private Province province;
+    private Ward ward;
 
     private List<Room> rooms;
 }

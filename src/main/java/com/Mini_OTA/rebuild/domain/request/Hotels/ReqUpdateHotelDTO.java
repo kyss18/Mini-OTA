@@ -20,5 +20,5 @@ public class ReqUpdateHotelDTO {
     @NotBlank(message = "Hotel image is required")
     private String image;
     @NotNull(message = "Hotel province_id is required")
-    private Long provinceId;
+    private Long wardId;
 }

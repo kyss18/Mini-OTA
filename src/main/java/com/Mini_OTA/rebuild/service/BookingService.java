@@ -113,7 +113,9 @@ public class BookingService {
 
     }
     public Booking fetch_id(Long id) throws ExceptMessage {
-
+        //need to maintain
+        //anyone have permission read booking all can see
+        //user if don't have permission can see if id = booking.getuser.getid'
         Optional<Booking> optionalBooking = this.bookingRepository.findById(id);
         Optional<User> optionalUser = this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse(""));
         if (optionalBooking.isPresent()) {
