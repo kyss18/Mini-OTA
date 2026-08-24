@@ -1,0 +1,43 @@
+# BookingController
+
+Base path: `/api/v1`
+Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Booking/BookingController.java)
+
+## `POST /api/v1/bookings`
+
+- **Auth:** `BOOKING_CREATE`
+- **Body:**
+  ```json
+  {
+    "roomId": 3,
+    "checkIn": "2026-09-10",
+    "checkOut": "2026-09-12",
+    "discountDetailId": 1
+  }
+  ```
+  `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`); `discountDetailId` is optional — pass a `DiscountDetail` id (see [Discounts](DiscountController.md#post-apiv1roomiddiscounts)) if the customer applies a discount.
+- **Response:** `201 Created`, `data`: the created `Booking` (booked by the currently authenticated user).
+- Returns a `400` with an array of errors if the room is unavailable for the given dates or the discount doesn't apply.
+
+## `GET /api/v1/bookings`
+
+- **Auth:** `BOOKING_VIEW_ALL`
+- **Purpose:** admin/staff view of every booking in the system.
+- **Response** — `data`: array of all `Booking`s.
+
+## `GET /api/v1/bookings/me`
+
+- **Auth:** `BOOKING_VIEW_OWN`
+- **Response** — `data`: array of the current authenticated user's own `Booking`s.
+
+## `PATCH /api/v1/bookings/{id}/cancel`
+
+- **Auth:** `BOOKING_CANCEL`
+- **Path param:** `id` — booking id.
+- **Response:** `200`, no body. Sets the booking's `paymentStatus`/state to cancelled (service-controlled).
+
+## `GET /api/v1/bookings/{id}`
+
+- **Auth:** `BOOKING_VIEW_ALL` **or** `BOOKING_VIEW_OWN`
+- **Path param:** `id` — booking id.
+- **Response** — `data`: the matching `Booking`, including `user`, `room`, `discount`, `checkIn`/`checkOut`, `amount`, `paymentStatus`, `bookingDate`, `expirationTime`.
