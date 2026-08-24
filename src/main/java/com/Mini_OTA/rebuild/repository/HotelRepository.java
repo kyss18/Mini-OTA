@@ -31,4 +31,7 @@ JOIN FETCH hw.province
 
 """)
     Page<Hotel> findByMe(Pageable pageable);
+    boolean existsByUserId(Long userId);
+
+
 }

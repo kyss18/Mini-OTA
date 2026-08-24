@@ -29,19 +29,33 @@ public class StartupRunner implements ApplicationRunner {
         seedPermissions();
         seedRoles();
         seedLocations();
-        String email="admin@gmail.com";
-       if (!this.userRepository.existsByEmail(email)){
+        String emailAdmin="admin@gmail.com";
+        String emailOwner="utkim113@gmail.com";
+       if (!this.userRepository.existsByEmail(emailAdmin)){
            Role adminRole = roleRepository
                    .findByRoleName("ROLE_ADMIN")
                    .orElseThrow(() -> new RuntimeException("ROLE_ADMIN not found"));
            User user=new User();
-           user.setEmail(email);
+           user.setEmail(emailAdmin);
            //123456
            user.setPassword(passwordEncoder.encode("123456"));
            user.setRoles(Set.of(adminRole));
            user.setRole(RoleEnum.ADMIN);
            this.userRepository.save(user);
        }
+        if (!this.userRepository.existsByEmail(emailOwner)){
+            Role ownerRole = roleRepository
+                    .findByRoleName("ROLE_OWNER")
+                    .orElseThrow(() -> new RuntimeException("ROLE_OWNER not found"));
+            User user=new User();
+            user.setEmail(emailOwner);
+            //123456
+            user.setPassword(passwordEncoder.encode("123456"));
+            user.setRoles(Set.of(ownerRole));
+            user.setRole(RoleEnum.ADMIN);
+            this.userRepository.save(user);
+        }
+
     }
     private void seedRoles() {
         boolean exists = roleRepository.existsByRoleName("ROLE_ADMIN");
@@ -55,6 +69,76 @@ public class StartupRunner implements ApplicationRunner {
             role.setPermissions(permissionSet);
             roleRepository.save(role);
         }
+        boolean exists2 = roleRepository.existsByRoleName("ROLE_OWNER");
+        if (!exists2) {
+
+            Set<String> ownerPermissionNames = Set.of(
+
+                    "HOTEL_CREATE",
+
+                    "HOTEL_READ",
+
+                    "HOTEL_UPDATE_OWN",
+
+                    "HOTEL_DELETE_OWN",
+
+                    "ROOM_CREATE",
+
+                    "ROOM_READ",
+
+                    "ROOM_UPDATE_OWN",
+
+                    "ROOM_DELETE_OWN",
+
+                    "ROOM_IMAGE_CREATE",
+
+                    "ROOM_IMAGE_DELETE",
+
+                    "DISCOUNT_CREATE",
+
+                    "DISCOUNT_READ",
+
+                    "DISCOUNT_UPDATE",
+
+                    "DISCOUNT_DELETE",
+
+                    "BOOKING_VIEW_ALL",
+
+                    "REVIEW_READ",
+
+                    "AMENITY_READ",
+
+                    "ROOM_TYPE_READ",
+
+                    "VIEW_READ"
+
+            );
+            Set<Permission> ownerPermissions =
+
+                    permissionRepository.findAll()
+
+                            .stream()
+
+                            .filter(permission ->
+
+                                    ownerPermissionNames.contains(
+
+                                            permission.getPermissionName()
+
+                                    )
+
+                            )
+
+                            .collect(Collectors.toSet());
+            Role role = new Role();
+            role.setRoleName("ROLE_OWNER");
+            role.setLevel(2);
+            role.setActive(true);
+            role.setDescription("Manager role");
+            role.setPermissions(ownerPermissions);
+            roleRepository.save(role);
+        }
+
     }
     private void seedLocations() {
 
@@ -172,9 +256,13 @@ public class StartupRunner implements ApplicationRunner {
 
                 Map.entry("HOTEL_READ", "HOTEL"),
 
-                Map.entry("HOTEL_UPDATE", "HOTEL"),
+                Map.entry("HOTEL_UPDATE_OWN", "HOTEL"),
 
-                Map.entry("HOTEL_DELETE", "HOTEL"),
+                Map.entry("HOTEL_UPDATE_ALL", "HOTEL"),
+
+                Map.entry("HOTEL_DELETE_OWN", "HOTEL"),
+
+                Map.entry("HOTEL_DELETE_ALL", "HOTEL"),
 
                 Map.entry("REVIEW_CREATE", "REVIEW"),
 
@@ -188,9 +276,13 @@ public class StartupRunner implements ApplicationRunner {
 
                 Map.entry("ROOM_READ", "ROOM"),
 
-                Map.entry("ROOM_UPDATE", "ROOM"),
+                Map.entry("ROOM_UPDATE_OWN", "ROOM"),
 
-                Map.entry("ROOM_DELETE", "ROOM"),
+                Map.entry("ROOM_UPDATE_ALL", "ROOM"),
+
+                Map.entry("ROOM_DELETE_OWN", "ROOM"),
+
+                Map.entry("ROOM_DELETE_ALL", "ROOM"),
 
                 Map.entry("ROOM_IMAGE_CREATE", "ROOM_IMAGE"),
 

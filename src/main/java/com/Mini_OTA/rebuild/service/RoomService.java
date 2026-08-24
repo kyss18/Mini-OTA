@@ -1,11 +1,14 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.component.HotelStorage;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.repository.*;
+import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -26,9 +29,11 @@ public class RoomService {
     private final RoomTypeRepository roomTypeRepository;
     private final ViewRepository viewRepository;
     private final DiscountRepository discountRepository;
+    private final AuthorizeUtil authorizeUtil;
+
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
-                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository) {
+                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
@@ -37,32 +42,41 @@ public class RoomService {
         this.viewRepository = viewRepository;
         this.discountRepository = discountRepository;
 
+        this.authorizeUtil = authorizeUtil;
     }
+//before create room check if hotel exits in this user first
 
-    public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList {
-        Long roomTypeId=reqCreateRoomDTO.getRoomType().getId();
+    public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList,Forbidden {
+        Long roomTypeId=reqCreateRoomDTO.getRoomTypeId();
         List<Amenities> amenities_id=this.amenityRepository.findAllById(reqCreateRoomDTO.getAmenities_id());
         List<View> viewList=this.viewRepository.findAllById(reqCreateRoomDTO.getViewIds());
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
-        Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
+        //Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
         List<Discounts> discounts=this.discountRepository.findAllById(reqCreateRoomDTO.getDiscount_id());
 
         List<String> error= new ArrayList<>();
         if (optionalHotel.isEmpty()) {
             error.add("Hotel not found");
         }
-        if (optionalRoomType.isEmpty()) {
-            error.add("Room type not found");
-        }
+//        if (optionalRoomType.isEmpty()) {
+//            error.add("Room type not found");
+//        }
         if (!error.isEmpty()) {
             throw new ExceptionMessageArrayList(error);
+        }
+        Hotel hotel=optionalHotel.get();
+        Long hotelUserId=hotel.getUser().getId();
+        Long user_id= JwtUtils.getIdUserLogin();
+        if (hotelUserId!=user_id){
+            throw new Forbidden("You are not authorized to create room in this hotel");
         }
         Room room = new Room();
 
         room.setName(reqCreateRoomDTO.getName());
         room.setPrice(reqCreateRoomDTO.getPrice());
-        room.setHotel(optionalHotel.get());
-        room.setRoomType(optionalRoomType.get());
+        room.setHotel(hotel);
+        //room.setRoomType(optionalRoomType.get());
+        room.setRoomType(null);
         room.setCapacity(reqCreateRoomDTO.getCapacity());
         room.setThumbnail(reqCreateRoomDTO.getThumbnail());
         room.setAllowSmoking(reqCreateRoomDTO.getAllowSmoking());
@@ -94,11 +108,18 @@ public class RoomService {
         }
     }
     @Transactional
-    public void delete_room(Long id) throws Exception {
-        Optional<Room> optionalRoom=this.roomRepository.findById(id);
+    public void delete_room(Long room_id) throws Exception,Forbidden {
+        Optional<Room> optionalRoom=this.roomRepository.findDetail(room_id);
         if (optionalRoom.isPresent()){
+            Long hotelUserId=optionalRoom.get().getHotel().getUser().getId();
+            Long current_user_id= JwtUtils.getIdUserLogin();
+            if (!this.authorizeUtil.check_role_all("ROOM_DELETE_ALL")){
+                if (hotelUserId!=current_user_id){
+                    throw new Forbidden("You are not authorized to delete this room");
+                }
+            }
             Room room=optionalRoom.get();
-            this.roomRepository.deleteById(id);
+            this.roomRepository.deleteById(room_id);
            // this.fileService.delete_room(room.getHotel().getId(),room.getId());
         }
         else {
@@ -124,9 +145,17 @@ public class RoomService {
 //        if(!discount_id.containsAll(discount_id_DTO)){
 //            throw new ExceptMessage("Some discounts are not found");
 //        }
+
         List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
         List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
         if (optionalRoom.isPresent()){
+            Long hotelUserId=optionalRoom.get().getHotel().getUser().getId();
+            Long current_user_id= JwtUtils.getIdUserLogin();
+            if (!this.authorizeUtil.check_role_all("ROOM_UPDATE_ALL")){
+                if (hotelUserId!=current_user_id){
+                    throw new Forbidden("You are not authorized to update this room");
+                }
+            }
             Room room=optionalRoom.get();
             List<View> viewList_get=room.getViews();
 
@@ -216,5 +245,10 @@ public class RoomService {
         Room room=optionalRoom.get();
         //List<Discounts> discounts=room.getDiscounts();
         return null;
+    }
+    public List<Room> show_available_room() throws ExceptMessage{
+        Long user_id= JwtUtils.getIdUserLogin();
+       return this.roomRepository.findAllRoomByUser(user_id);
+
     }
 }

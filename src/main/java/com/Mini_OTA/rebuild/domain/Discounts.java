@@ -32,4 +32,10 @@ public class Discounts {
     @OneToMany(mappedBy = "discounts",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     private List<DiscountDetail> discountDetails;
+
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    
+    private User user;
+
 }

@@ -36,8 +36,8 @@ public class ReqCreateRoomDTO {
     private Boolean cancellationPolicy;
     @NotNull(message = "Description is required")
     private String description;
-    @NotNull (message = "Room type is required")
-    private RoomType roomType;
+    //@NotNull (message = "Room type is required")
+    private Long roomTypeId;
     @NotNull (message = "Amenities is required")
     private List<Long> amenities_id;
     @NotNull (message = "Views is required")

@@ -39,7 +39,7 @@ public class HotelController {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelService.create(reqCreateHotelDTO));
     }
     @PutMapping("/hotels")
-    @PreAuthorize("hasAuthority('HOTEL_UPDATE')")
+    @PreAuthorize("hasAnyAuthority('HOTEL_UPDATE_OWN', 'HOTEL_UPDATE_ALL')")
     @ResponseBody
     public ResponseEntity<Hotel> uploadHotelImg(@Valid @RequestBody ReqUpdateHotelDTO reqUpdateHotelDTO) throws Exception{
 
@@ -64,7 +64,7 @@ public class HotelController {
         return this.hotelService.getAll(specification,pageable);
     }
     @DeleteMapping("/hotels/{id}")
-    @PreAuthorize("hasAuthority('HOTEL_DELETE')")
+    @PreAuthorize("hasAnyAuthority('HOTEL_DELETE_OWN', 'HOTEL_DELETE_ALL')")
     @ResponseBody
     @ApiMessage("Delete a hotel")
     public ResponseEntity<Void> delete_hotel(@PathVariable("id") Long id) throws IOException,ExceptMessage {

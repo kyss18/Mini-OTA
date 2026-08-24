@@ -55,6 +55,13 @@ public class User {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "user_roles",joinColumns = @JoinColumn(name = "user_id"),inverseJoinColumns = @JoinColumn(name = "role_id"))
     Set<Role> roles;
+
+    @OneToOne(mappedBy = "user",fetch = FetchType.LAZY)
+    private Hotel hotel;
+
+    @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private List<Discounts> discounts;
     @PrePersist
     public void prePersist(){
        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

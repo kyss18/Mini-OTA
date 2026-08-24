@@ -54,7 +54,7 @@ public class RoomController {
         return ResponseEntity.ok(this.roomService.fetch_id(id));
     }
     @DeleteMapping("/rooms/{id}")
-    @PreAuthorize("hasAuthority('ROOM_DELETE')")
+    @PreAuthorize("hasAnyAuthority('ROOM_DELETE_OWN', 'ROOM_DELETE_ALL')")
     @ResponseBody
     @ApiMessage("Delete a room")
     public ResponseEntity<Void> delete_room(@PathVariable("id") Long id) throws Exception {
@@ -62,17 +62,23 @@ public class RoomController {
         return ResponseEntity.ok().build();
     }
     @PutMapping("/rooms")
-    @PreAuthorize("hasAuthority('ROOM_UPDATE')")
+    @PreAuthorize("hasAnyAuthority('ROOM_UPDATE_OWN', 'ROOM_UPDATE_ALL')")
     @ResponseBody
     @ApiMessage("Update a room")
     public Room  update_room(@Valid @RequestBody ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
         return  this.roomService.update_room(reqUpdateRoomDTO);
     }
     @DeleteMapping("/relationships")
-    @PreAuthorize("hasAuthority('ROOM_UPDATE')")
+    @PreAuthorize("hasAnyAuthority('ROOM_UPDATE_OWN', 'ROOM_UPDATE_ALL')")
     @ResponseBody
     @ApiMessage("Delete room_amenities")
     public ResponseEntity<Room> delete_relationship_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
         return ResponseEntity.ok(this.roomService.delete_relationship_room((reqDelRoomAmenityDTO)));
+    }
+    @GetMapping("/rooms/me")
+    @ResponseBody
+    @ApiMessage("Get all room from User")
+    public List<Room> get_all_room_by_user() throws Exception {
+        return this.roomService.show_available_room();
     }
 }

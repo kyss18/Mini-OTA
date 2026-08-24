@@ -36,6 +36,11 @@ public class Hotel {
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     List<Review> reviews;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    @JsonIgnore
+    private User user;
     @PrePersist
     public void prePersist(){
         this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

@@ -6,55 +6,67 @@ import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
-import com.Mini_OTA.rebuild.repository.HotelRepository;
-import com.Mini_OTA.rebuild.repository.ProvinceRepository;
-import com.Mini_OTA.rebuild.repository.RoomRepository;
-import com.Mini_OTA.rebuild.repository.WardRepository;
+import com.Mini_OTA.rebuild.repository.*;
+import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class HotelService {
     private final HotelRepository hotelRepository;
     private final WardRepository wardRepository;
+    private final UserRepository userRepository;
+    private final AuthorizeUtil authorizeUtil;
 
     private final RoomRepository roomRepository;
     private final RoomService roomService;
 
     public HotelService(HotelRepository hotelRepository, ProvinceRepository provinceRepository,
-                        HotelStorage hotelStorage, WardRepository wardRepository,
+                        HotelStorage hotelStorage, WardRepository wardRepository, UserRepository userRepository, AuthorizeUtil authorizeUtil,
                         RoomRepository roomRepository, RoomService roomService) {
         this.hotelRepository = hotelRepository;
         this.wardRepository = wardRepository;
+        this.userRepository = userRepository;
+        this.authorizeUtil = authorizeUtil;
 
         this.roomRepository = roomRepository;
         this.roomService = roomService;
 
     }
 
-    public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage, IOException {
+    public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage,Confict, IOException {
+        Long user_id= JwtUtils.getIdUserLogin();
+        boolean check_exist_hotel=this.hotelRepository.existsByUserId(user_id);
+        if (check_exist_hotel){
+            throw new Confict("Hotel already exists");
+        }
+        User user =this.userRepository.getReferenceById(user_id);
         Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
         if (ward.isEmpty()){
             throw new ExceptMessage("Ward not found");
         }
         Province province=ward.get().getProvince();
-        Hotel hotel=new Hotel();
-        hotel.setName(hotelDto.getName());
-        hotel.setAddress(hotelDto.getAddress()+", "+ward.get().getName()+", "+province.getName());
-    hotel.setLatitude(hotelDto.getLatitude());
-    hotel.setLongitude(hotelDto.getLongitude());
-    hotel.setImage(hotelDto.getImage());
-        hotel.setWard(ward.get());
+            Hotel hotel=new Hotel();
+            hotel.setName(hotelDto.getName());
+            hotel.setAddress(hotelDto.getAddress()+", "+ward.get().getName()+", "+province.getName());
+        hotel.setLatitude(hotelDto.getLatitude());
+        hotel.setLongitude(hotelDto.getLongitude());
+        hotel.setImage(hotelDto.getImage());
+            hotel.setWard(ward.get());
+            hotel.setUser(user);
+        //System.out.println("new hotel id = " + hotel.getId());
         Hotel created= hotelRepository.save(hotel);
 
         //this.fileService.upload_HotelImg(multipartFile,created.getId());
@@ -117,16 +129,24 @@ public class HotelService {
         return resUserPagniate;
 
     }
-    public void delete_hotel(Long id) throws IOException,ExceptMessage{
+    public void delete_hotel(Long id) throws IOException,NotFound,Forbidden{
         //this.fileService.delete_HotelImg(id);
+        Long user_id= JwtUtils.getIdUserLogin();
         Optional<Hotel> hotel=this.hotelRepository.findById(id);
         if (hotel.isEmpty()){
-            throw new ExceptMessage("Hotel not exist");
+            throw new NotFound("Hotel not exist");
         }
-        this.hotelRepository.deleteById(id);
+        if (!this.authorizeUtil.check_role_all("HOTEL_DELETE_ALL")){
+            if (hotel.get().getUser().getId()!=user_id){
+                throw new Forbidden("You are not authorized to update this hotel");
+            }
+        }
+        this.hotelRepository.deleteById(hotel.get().getId());
         //this.fileService.delete_hotel(id);
     }
-    public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws NotFound, IOException {
+
+    public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws NotFound,Forbidden, IOException {
+        Long user_id= JwtUtils.getIdUserLogin();
         Optional<Hotel> hotel=this.hotelRepository.findById(hotelDto.getId());
         Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
         List<String> error=new ArrayList<>();
@@ -139,6 +159,12 @@ public class HotelService {
         if (!error.isEmpty()){
             throw new NotFound(error);
         }
+        if (!this.authorizeUtil.check_role_all("HOTEL_UPDATE_ALL")){
+            if (hotel.get().getUser().getId()!=user_id){
+                throw new Forbidden("You are not authorized to update this hotel");
+            }
+        }
+
         Hotel updated=hotel.get();
         if (hotelDto.getImage()!=null){
             updated.setImage(hotelDto.getImage());

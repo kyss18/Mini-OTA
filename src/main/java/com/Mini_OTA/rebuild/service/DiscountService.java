@@ -9,6 +9,8 @@ import com.Mini_OTA.rebuild.domain.request.Discount.ReqUpdateDiscountDTO;
 import com.Mini_OTA.rebuild.repository.DisCountDetailRepository;
 import com.Mini_OTA.rebuild.repository.DiscountRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import org.springframework.stereotype.Service;
 
@@ -22,12 +24,14 @@ import java.util.Set;
 public class DiscountService {
     private final DiscountRepository discountRepository;
     private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
 
     private final DisCountDetailRepository disCountDetailRepository;
 
-    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository, DisCountDetailRepository disCountDetailRepository) {
+    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository, UserRepository userRepository, DisCountDetailRepository disCountDetailRepository) {
         this.discountRepository = discountRepository;
         this.roomRepository = roomRepository;
+        this.userRepository = userRepository;
 
         this.disCountDetailRepository = disCountDetailRepository;
     }
@@ -35,6 +39,7 @@ public class DiscountService {
     public Discounts create(ReqCreateDiscountDTO reqdiscount) throws ExceptMessage {
         DiscountUnit discountUnit=reqdiscount.getDiscountUnit();
         BigDecimal discountValue=reqdiscount.getDiscountValue();
+        User user =this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
         if (discountUnit.equals(DiscountUnit.PERCENT)&&
                 (discountValue.compareTo(BigDecimal.ZERO) <= 0
                         || discountValue.compareTo(BigDecimal.valueOf(100)) >= 0)){
@@ -48,6 +53,7 @@ public class DiscountService {
         Discounts discount=new Discounts();
         discount.setDiscountValue(reqdiscount.getDiscountValue());
         discount.setUnit(reqdiscount.getDiscountUnit());
+        discount.setUser(user);
         return this.discountRepository.save(discount);
     }
 

@@ -8,6 +8,13 @@ public class Confict extends RuntimeException {
         super();
         this.errors = errors;
     }
+    public Confict(String error) {
+
+        super(error);
+
+        this.errors = List.of(error);
+
+    }
     public List<String> getErrors() {
 
         return errors;
