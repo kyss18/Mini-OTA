@@ -60,7 +60,7 @@ public class User {
     private Hotel hotel;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-    @JsonIgnore
+
     private List<Discounts> discounts;
     @PrePersist
     public void prePersist(){

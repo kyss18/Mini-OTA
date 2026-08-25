@@ -59,6 +59,7 @@ public class BookingService {
                     if (!room_discount_detail.contains(discountDetailfromDTO)){
                         error.add("This discount is not valid for this room");
                     }
+
                     else {
                         booking_discount=discountDetailfromDTO;
                     }
@@ -130,6 +131,8 @@ public class BookingService {
     public List<Booking> fetch_all(){
         return this.bookingRepository.findAll();
     }
+
+
     public Booking cancel(Long id) throws ExceptMessage{
         Optional<Booking> optionalBooking=this.bookingRepository.findById(id);
         Optional<User> optionalUser = this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse(""));
@@ -154,5 +157,12 @@ public class BookingService {
         List<Booking> bookingList=user.getBookings();
         return bookingList;
 
+    }
+    public List<Booking> getAllByOwner(Long roomId){
+        Long userId= JwtUtils.getIdUserLogin();
+        if (roomId==null){
+            return this.bookingRepository.findAllByOwnerId(userId);
+        }
+        return this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
     }
 }

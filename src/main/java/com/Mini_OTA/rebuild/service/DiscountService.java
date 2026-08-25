@@ -12,6 +12,7 @@ import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,7 +26,6 @@ public class DiscountService {
     private final DiscountRepository discountRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
-
     private final DisCountDetailRepository disCountDetailRepository;
 
     public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository, UserRepository userRepository, DisCountDetailRepository disCountDetailRepository) {
@@ -57,10 +57,16 @@ public class DiscountService {
         return this.discountRepository.save(discount);
     }
 
-    public Discounts update(ReqUpdateDiscountDTO reqdiscount) throws ExceptMessage {
+    public Discounts update(ReqUpdateDiscountDTO reqdiscount) throws ExceptMessage,Forbidden {
+        //querry User
+        Long idUser=JwtUtils.getIdUserLogin();
         Optional<Discounts> optionalDiscounts=this.discountRepository.findById(reqdiscount.getId());
         if (optionalDiscounts.isPresent()){
             Discounts discount=optionalDiscounts.get();
+            Long idUser_discount=discount.getUser().getId();
+            if (idUser!=idUser_discount){
+                throw new Forbidden("You are not allowed to update this discount");
+            }
             discount.setDiscountValue(reqdiscount.getDiscountValue());
             discount.setUnit(reqdiscount.getDiscountUnit());
 
@@ -70,10 +76,15 @@ public class DiscountService {
             throw new ExceptMessage("This discount is not exist");
         }
     }
-    public void delete(Long id) throws ExceptMessage{
+    public void delete(Long id) throws ExceptMessage,Forbidden{
+        Long idUser=JwtUtils.getIdUserLogin();
         Optional<Discounts> optionalDiscounts=this.discountRepository.findById(id);
         if (optionalDiscounts.isPresent()){
-
+            Discounts discount=optionalDiscounts.get();
+            Long idUser_discount=discount.getUser().getId();
+            if (idUser!=idUser_discount){
+                throw new Forbidden("You are not allowed to delete this discount");
+            }
             this.discountRepository.deleteById(id);
         }
         else {
@@ -81,24 +92,47 @@ public class DiscountService {
         }
 
     }
-    public void delete_arr_room(ReqDeleteDiscountRoomDTO reqDisCountRoomDTO) throws ExceptionMessageArrayList {
-        List<Discounts> discounts=this.discountRepository.findAllById(reqDisCountRoomDTO.getDiscountId());
+    @Transactional
+    public void delete_arr_room(ReqDeleteDiscountRoomDTO reqDisCountRoomDTO) throws Forbidden,NotFound{
+        List<Discounts> discounts=this.discountRepository.findAllByIds(reqDisCountRoomDTO.getDiscountId());
+        List<Long> discount_id_DTO=discounts.stream().map(Discounts::getId).toList();
         Optional<Room> optionalRoom=this.roomRepository.findById(reqDisCountRoomDTO.getRoomId());
         List<String> error=new ArrayList<>();
         if (reqDisCountRoomDTO.getDiscountId().size()==1&& discounts.isEmpty()){
             error.add("This discount is not exist");
         }
+        if (!discount_id_DTO.containsAll(reqDisCountRoomDTO.getDiscountId())){
+            error.add("Some discounts are not found");
+        }
         if (optionalRoom.isEmpty()){
             error.add("This room is not exist");
         }
         if (!error.isEmpty()){
-            throw new ExceptionMessageArrayList(error);
+            throw new NotFound(error);
         }
         Room room=optionalRoom.get();
 //        discounts.forEach(discount -> {
 //            room.getDiscounts().remove(discount);
 //        });
-        this.roomRepository.save(room);
+        Long idUser=JwtUtils.getIdUserLogin();
+        Long idUser_room=room.getHotel().getUser().getId();
+        if (!idUser.equals(idUser_room)){
+            throw new Forbidden("You are not allowed to delete this discount in this room");
+        }
+        for (Discounts discount_Owner:discounts){
+            Long idUser_discount=discount_Owner.getUser().getId();
+            if (idUser!=idUser_discount){
+                throw new Forbidden("You are not allowed to delete this discount");
+            }
+        }
+
+        this.disCountDetailRepository.deleteByRoomIdAndDiscountIds(
+
+                room.getId(),
+
+                discount_id_DTO
+
+        );
 
     }
     public Discounts fetch_id(Long id) throws ExceptMessage{
@@ -116,7 +150,7 @@ public class DiscountService {
                     && !newDiscount.getEndDate().isBefore(oldDiscount.getStartDate());
     }
 
-    public Room add_discount_in_room(List<ReqDiscountDetailDTO> listReqDiscountDetailDTO,Long roomId) throws Confict, NotFound, ExceptMessage {
+    public Room add_discount_in_room(List<ReqDiscountDetailDTO> listReqDiscountDetailDTO,Long roomId) throws Confict, NotFound, ExceptMessage,Forbidden {
         List<String> error=new ArrayList<>();
         Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
         if (optionalRoom.isEmpty()){
@@ -126,19 +160,27 @@ public class DiscountService {
             throw new NotFound(error);
         }
         Room room=optionalRoom.get();
-
+        //check room for this user
+        Long idUser=JwtUtils.getIdUserLogin();
+        if (!room.getHotel().getUser().getId().equals(idUser)){
+            throw new Forbidden("You are not allowed to add discount in this room");
+        }
         List<Long> discount_id_DTO=new ArrayList<>();
         listReqDiscountDetailDTO.forEach(reqDiscountDetailDTO -> {
             discount_id_DTO.add(reqDiscountDetailDTO.getDiscountId());
         });
-        List<Discounts> discounts=this.discountRepository.findAllById(discount_id_DTO);
+        List<Discounts> discounts=this.discountRepository.findAllByIdsAndOwnerId(discount_id_DTO,idUser);
         List<Long> discount_id= discounts.stream().map(Discounts::getId).toList();
         if (!discount_id.containsAll(discount_id_DTO)&& listReqDiscountDetailDTO.size()==1){
-            error.add("This discount is not exist");
+            error.add("This discount is not exist on this Owner");
         }
         if(!discount_id.containsAll(discount_id_DTO)){
-            error.add("Some discounts are not found");
+            error.add("Some discounts are not found on this Owner");
         }
+        boolean check_owner=true;
+        discounts.forEach(discount -> {
+
+        });
         if (!error.isEmpty()){
             throw new NotFound(error);
         }

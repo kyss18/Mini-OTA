@@ -73,7 +73,7 @@ public class StartupRunner implements ApplicationRunner {
         if (!exists2) {
 
             Set<String> ownerPermissionNames = Set.of(
-
+                    "BOOKING_CANCEL_ROOM",
                     "HOTEL_CREATE",
 
                     "HOTEL_READ",
@@ -237,12 +237,11 @@ public class StartupRunner implements ApplicationRunner {
                 Map.entry("AMENITY_DELETE", "AMENITY"),
 
                 Map.entry("BOOKING_CREATE", "BOOKING"),
-
-                Map.entry("BOOKING_VIEW_ALL", "BOOKING"),
-
-                Map.entry("BOOKING_VIEW_OWN", "BOOKING"),
-
-                Map.entry("BOOKING_CANCEL", "BOOKING"),
+                Map.entry("BOOKING_READ_ALL", "BOOKING"),
+                Map.entry("BOOKING_READ_OWN", "BOOKING"),
+                Map.entry("BOOKING_READ_HOTEL", "BOOKING"),
+                Map.entry("BOOKING_CANCEL_OWN", "BOOKING"),
+                Map.entry("BOOKING_CANCEL_ROOM", "BOOKING"),
 
                 Map.entry("DISCOUNT_CREATE", "DISCOUNT"),
 

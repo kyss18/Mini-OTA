@@ -35,7 +35,7 @@ public class Discounts {
 
     @ManyToOne
     @JoinColumn(name = "user_id")
-    
+    @JsonIgnore
     private User user;
 
 }
