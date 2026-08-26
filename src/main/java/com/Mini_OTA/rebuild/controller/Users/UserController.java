@@ -30,13 +30,15 @@ public class UserController {
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
-    @GetMapping("/users/{id}")
-    @PreAuthorize("hasAuthority('USER_READ')")
+    //Get me
+    @GetMapping("/users/me")
+    @PreAuthorize("hasAuthority('USER_READ_OWN')")
     @ResponseBody
     @ApiMessage("Get user by id")
     public ResponseEntity<ResUser> users(@PathVariable Long id) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.fetch_id(id));
     }
+
     @DeleteMapping("/users/{id}")
     @PreAuthorize("hasAuthority('USER_DELETE')")
     @ResponseBody
@@ -52,13 +54,63 @@ public class UserController {
     public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
         return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
-
-    @PutMapping("/users")
-    @PreAuthorize("hasAuthority('USER_UPDATE')")
+//Update user
+    @PutMapping("/users/me/local")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
     @ApiMessage("update a user")
-    public ResponseEntity<ResUser> update(@RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
+    public ResponseEntity<ResUser> updateOwnUser(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    @PutMapping("/users/me/oauth")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
+    @ResponseBody
+    @ApiMessage("update a user")
+    public ResponseEntity<ResUser> updateOauth(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    @PutMapping("/users/me/password")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
+    @ResponseBody
+    @ApiMessage("update a user password")
+    public ResponseEntity<ResUser> updatePassword(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    //Admin
+    // reset password user
+    @PutMapping("/admin/users/{userId}/password")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
+    @ResponseBody
+    @ApiMessage("reset user password")
+    public User resetPassword(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
+        return null;
+    }
+    //update Admin
+    @PutMapping("/admin/users/{userId}")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
+    @ResponseBody
+    @ApiMessage("update a user by admin")
+    public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
+        return null;
+    }
+    //get all user
+    @GetMapping("/admin/users")
+    @PreAuthorize("hasAuthority('USER_READ_ALL')")
+    @ResponseBody
+    @ApiMessage("get all user")
+    public ResponseEntity<ResUserPagniate> getAll() {
+        return null;
+    }
+    //get user by id
+    @GetMapping("/admin/users/{userId}")
+    @PreAuthorize("hasAuthority('USER_READ_ALL')")
+    @ResponseBody
+    @ApiMessage("get user by id")
+    public ResponseEntity<ResUser> getById(@PathVariable Long userId) {
+        return null;
     }
     @PostMapping("/users/{userId}/roles")
     @PreAuthorize("hasAuthority('USER_UPDATE')")

@@ -3,12 +3,14 @@ package com.Mini_OTA.rebuild.service;
 import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
@@ -177,6 +179,46 @@ public class UserService {
         }
         user.setRoles(reqrole);
         return this.userRepository.save(user);
+    }
+    //User update own
+    public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
+        Long id= JwtUtils.getIdUserLogin();
+        String password=reqUpdateMeLocal.getPassword();
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
+            User user=optionalUser.get();
+            boolean matched = passwordEncoder.matches(
+                    password,
+                    user.getPassword());
+            if (!matched) {
+                throw new ExceptMessage("Password is incorrect");
+            }
+            boolean noChanges =
+                    (reqUpdateMeLocal.getFullName() == null
+                            || reqUpdateMeLocal.getFullName().isBlank()
+                            || Objects.equals(reqUpdateMeLocal.getFullName(), user.getFullName()))
+                            &&
+                            (reqUpdateMeLocal.getUsername() == null
+                                    || reqUpdateMeLocal.getUsername().isBlank()
+                                    || Objects.equals(reqUpdateMeLocal.getUsername(), user.getUserName()))
+                            &&
+                            (reqUpdateMeLocal.getEmail() == null
+                                    || reqUpdateMeLocal.getEmail().isBlank()
+                                    || Objects.equals(reqUpdateMeLocal.getEmail(), user.getEmail()))
+                            &&
+                            (reqUpdateMeLocal.getPhone() == null
+                                    || reqUpdateMeLocal.getPhone().isBlank()
+                                    || Objects.equals(reqUpdateMeLocal.getPhone(), user.getPhone()));
+            if (noChanges) {
+                throw new ExceptMessage("No changes detected");
+            }
+            user.setEmail(reqUpdateMeLocal.getEmail());
+            user.setFullName(reqUpdateMeLocal.getFullName());
+            user.setPhone(reqUpdateMeLocal.getPhone());
+            user.setUserName(reqUpdateMeLocal.getUsername());
+            return this.userRepository.save(user);
+        }
+        throw new NotFound("User not found");
     }
     }
 
