@@ -152,6 +152,7 @@ public class UserService {
         page.getContent().stream().forEach(t -> {
             ResUser resUser=new ResUser();
             resUser.setEmail(t.getEmail());
+            resUser.setId(t.getId());
             resUser.setFullName(t.getFullName());
             resUser.setPhone(t.getPhone());
             resUser.setUsername(t.getUserName());

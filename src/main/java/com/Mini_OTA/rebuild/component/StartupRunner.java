@@ -228,6 +228,7 @@ public class StartupRunner implements ApplicationRunner {
 
         Map<String, String> permissions = Map.ofEntries(
 
+                Map.entry("BOOKING_CANCEL_ALL", "BOOKING"),
                 Map.entry("AMENITY_CREATE", "AMENITY"),
 
                 Map.entry("AMENITY_READ", "AMENITY"),

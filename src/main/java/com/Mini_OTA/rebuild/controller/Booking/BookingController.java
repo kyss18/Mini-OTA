@@ -53,13 +53,7 @@ public class BookingController {
     }
 
     @PatchMapping("/bookings/{id}/cancel")
-    @PreAuthorize("hasAnyAuthority(\n" +
-            "\n" +
-            "        'BOOKING_CANCEL_OWN',\n" +
-            "\n" +
-            "        'BOOKING_CANCEL_ROOM'\n" +
-            "\n" +
-            "    )")
+    @PreAuthorize("hasAnyAuthority('BOOKING_CANCEL_OWN', 'BOOKING_CANCEL_ROOM', 'BOOKING_CANCEL_ALL')")
     @ResponseBody
     @ApiMessage("User cancel a booking")
     public ResponseEntity<Void> cancelBooking(@PathVariable("id") Long bookingId) throws Exception {

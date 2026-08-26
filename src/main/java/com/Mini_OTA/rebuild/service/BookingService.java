@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.config.CustomUserDetailloading;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.repository.*;
+import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
@@ -31,14 +32,16 @@ public class BookingService {
     private final UserRepository userRepository;
     private final DiscountRepository discountRepository;
     private final DisCountDetailRepository disCountDetailRepository;
+    private final AuthorizeUtil authorizeUtil;
 
     public BookingService(BookingRepository bookingRepository,
-                          RoomRepository roomRepository, UserRepository userRepository, DiscountRepository discountRepository, DisCountDetailRepository disCountDetailRepository) {
+                          RoomRepository roomRepository, UserRepository userRepository, DiscountRepository discountRepository, DisCountDetailRepository disCountDetailRepository, AuthorizeUtil authorizeUtil) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.discountRepository = discountRepository;
         this.disCountDetailRepository = disCountDetailRepository;
+        this.authorizeUtil = authorizeUtil;
     }
     public Booking create(ReqCreateBookingDTO reqCreateBookingDTO) throws NotFound,ExceptMessage{
         Optional<Room> optionalRoom=this.roomRepository.findDetailWithDiscount(reqCreateBookingDTO.getRoomId());
@@ -134,21 +137,40 @@ public class BookingService {
 
 
     public Booking cancel(Long id) throws ExceptMessage{
-        Optional<Booking> optionalBooking=this.bookingRepository.findById(id);
-        Optional<User> optionalUser = this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse(""));
+        Optional<Booking> optionalBooking=this.bookingRepository.findBookingByUser_Authorize(id);
+
         if (optionalBooking.isPresent()){
+
             Booking booking=optionalBooking.get();
-            User user=optionalUser.get();
-            if (user.getRole()== RoleEnum.ADMIN|| booking.getUser().getId()==user.getId()){
-                if (booking.getPaymentStatus()==PaymentStatus.Cancelled){
-                    throw new ExceptMessage("This booking is already cancelled");
-                }
-                if(booking.getPaymentStatus()==PaymentStatus.Completed){
-                    throw new ExceptMessage("You can't cancel this booking");
-                }
-                booking.setPaymentStatus(PaymentStatus.Cancelled);
-                return this.bookingRepository.save(booking);
+            if (booking.getPaymentStatus()==PaymentStatus.Cancelled){
+                throw new ExceptMessage("This booking is already cancelled");
             }
+            if(booking.getPaymentStatus()==PaymentStatus.Completed){
+                throw new ExceptMessage("You can't cancel this booking");
+            }
+
+
+            if (this.authorizeUtil.check_role_all("BOOKING_CANCEL_ALL")) {
+                booking.setPaymentStatus(PaymentStatus.Cancelled);
+            }
+            if (authorizeUtil.check_role_all("BOOKING_CANCEL_ROOM")) {
+                Long ownerId = booking.getRoom().getHotel().getUser().getId();
+                if (ownerId.equals(JwtUtils.getIdUserLogin())) {
+                    booking.setPaymentStatus(PaymentStatus.Cancelled);
+                    return bookingRepository.save(booking);
+                }
+                throw new ExceptMessage("You are not authorized to cancel this booking");
+            }
+            if (this.authorizeUtil.check_role_all("BOOKING_CANCEL_OWN")) {
+                User user=this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse("")).get();
+                if (booking.getUser().getId().equals(user.getId())){
+                    booking.setPaymentStatus(PaymentStatus.Cancelled);
+                }
+                else {
+                    throw new ExceptMessage("You are not authorized to cancel this booking");
+                }
+            }
+                return this.bookingRepository.save(booking);
         }
         throw new ExceptMessage("This booking is not exist");
     }

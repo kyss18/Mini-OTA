@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.controller.Role;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
+import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
 import com.Mini_OTA.rebuild.service.RoleService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
@@ -53,8 +54,9 @@ public class RoleController {
     @PreAuthorize("hasAuthority('ROLE_UPDATE')")
     @ResponseBody
     @ApiMessage("Update role")
-    public Role updateRole() {
-        return null;
+    public Role updateRole(@Valid @RequestBody RoleUpdateRequest roleUpdateRequest,
+                           @PathVariable("roleId") Long roleId) throws Exception {
+        return this.roleService.update_role(roleUpdateRequest,roleId);
     }
 
     // Delete role

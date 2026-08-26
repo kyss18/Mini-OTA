@@ -6,6 +6,7 @@ import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
 import com.Mini_OTA.rebuild.repository.PermissionsRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
+import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -20,11 +21,14 @@ import java.util.stream.Collectors;
 public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionsRepository permissionsRepository;
+    private final UserRepository userRepository;
 
 
-    public RoleService(RoleRepository roleRepository, PermissionsRepository permissionsRepository) {
+
+    public RoleService(RoleRepository roleRepository, PermissionsRepository permissionsRepository, UserRepository userRepository) {
         this.roleRepository = roleRepository;
         this.permissionsRepository = permissionsRepository;
+        this.userRepository = userRepository;
     }
     //create role
     //assign permission to role
@@ -39,6 +43,9 @@ public class RoleService {
         Integer level_req=roleCreateRequest.getLevel();
         if (level_user>=level_req){
             throw new Forbidden("You don't have permission to create role at this level");
+        }
+        if (roleCreateRequest.getPermissionIds().isEmpty()){
+            throw new ExceptMessage("Permission is required");
         }
         List<Permission> permissions=permissionsRepository.findAllById(roleCreateRequest.getPermissionIds());
         Set<Permission> permissionSet=Set.copyOf(permissions);
@@ -62,20 +69,34 @@ public class RoleService {
         return this.roleRepository.findAllRoles();
     }
     //update role exclude permission
-    public Role update_role(RoleUpdateRequest roleUpdateRequest,Long id) throws NotFound{
+    public Role update_role(RoleUpdateRequest roleUpdateRequest,Long id) throws NotFound,Forbidden {
         Optional<Role> optionalRole=this.roleRepository.findById(id);
+        //level user role
+        Long user_id= JwtUtils.getIdUserLogin();
+        User user = userRepository.findById(user_id)
+                .orElseThrow(() -> new NotFound("User not found"));
         if (optionalRole.isEmpty()){
             throw new NotFound("Role not found");
         }
         Role role=optionalRole.get();
+            Set<Role> roles=user.getRoles();
+            Integer level_user =roles.stream().mapToInt(Role::getLevel).min().orElse(0);
+            Integer level_exist=role.getLevel();
+            if (level_user>=level_exist){
+                throw new Forbidden("You don't have permission to update role at this level");}
+            if (roleUpdateRequest.getLevel() != null) {
+                if (roleUpdateRequest.getLevel() <= level_user) {
+                    throw new Forbidden("You cannot assign an equal or higher role level");
+                }
+                role.setLevel(roleUpdateRequest.getLevel());
+            }
+
+
         if (roleUpdateRequest.getDescription()!=null){
             role.setDescription(roleUpdateRequest.getDescription());
         }
         if (roleUpdateRequest.getActive()!=null){
             role.setActive(roleUpdateRequest.getActive());
-        }
-        if (roleUpdateRequest.getLevel()!=null){
-            role.setLevel(roleUpdateRequest.getLevel());
         }
         return this.roleRepository.save(role);
     }
@@ -86,7 +107,10 @@ public class RoleService {
 
     }
     //replace role permission from FE
-    public Role replace_role_permission(RolePermissionRequest rolePermissionRequest,Long id) throws NotFound,Exception{
+    public Role replace_role_permission(RolePermissionRequest rolePermissionRequest,Long id) throws NotFound,ExceptMessage{
+        if (rolePermissionRequest.getPermissionIds().isEmpty()){
+            throw new ExceptMessage("Permission is required");
+        }
         Role role=this.roleRepository.findRoleById(id).orElseThrow(()->new NotFound("Role not found"));
         //find permission from FE
         Set<Permission> permissions=new HashSet<>(this.permissionsRepository.findAllById(rolePermissionRequest.getPermissionIds()));
