@@ -24,6 +24,15 @@ public class User {
     @Column(unique = true)
     private String email;
     private String userName;
+    // Bug thật đã xác nhận: User bị trả thô (không qua DTO) ở nhiều chỗ —
+    // POST /users/{userId}/roles (đã biết từ trước, xem ADMIN.md) và MỚI PHÁT
+    // HIỆN: Review.user KHÔNG @JsonIgnore, nên mọi response review (giờ đã
+    // PUBLIC, không cần đăng nhập — xem ReviewController) lộ thẳng password
+    // (hash bcrypt) + refreshToken (token còn hiệu lực, dùng lại được để mạo
+    // danh) của người viết review cho BẤT KỲ ai gọi API, kể cả chưa đăng
+    // nhập. 2 field này không có lý do gì để lộ ra JSON dù ở bất cứ endpoint
+    // nào, nên @JsonIgnore thẳng ở entity thay vì vá từng chỗ trả về User thô.
+    @JsonIgnore
     private String password;
     private String phone;
     @Enumerated(EnumType.STRING)
@@ -34,6 +43,7 @@ public class User {
     private Instant updatedAt;
 
     @Column(columnDefinition = "MEDIUMTEXT")
+    @JsonIgnore
     private String refreshToken;
 
     private String createdBy;

@@ -9,12 +9,15 @@ import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -40,10 +43,26 @@ public class UserService {
         User user=new User();
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
-        user.setRole(req.getRole());
+        // role null (vd. khách tự đăng ký ở trang công khai, không gửi field
+        // này) làm JwtUtils.createRefToken NPE ngay lúc đăng nhập lần đầu
+        // (JwtClaimsSet.Builder.claim ném IllegalArgumentException khi value
+        // null) — đã xác nhận thật bằng LoginDebugTest. Mặc định CUSTOMER để
+        // luôn có role hợp lệ.
+        user.setRole(req.getRole() != null ? req.getRole() : RoleEnum.CUSTOMER);
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
     user.setUserName(req.getUsername());
+        // "role" ở trên chỉ là field enum hiển thị, KHÔNG cấp quyền gì (xem
+        // ghi chú ADMIN.md mục Roles) — quyền thật nằm ở user.roles (bảng
+        // user_roles, quan hệ Role/Permission). Trước đây khách tự đăng ký
+        // không được gán Role thật nào cả, nên mọi @PreAuthorize("hasAuthority
+        // (...)") đều fail dù đã login đúng (xác nhận thật: tự đăng ký rồi gọi
+        // GET /bookings/me luôn trả 403 dù role CUSTOMER đã có đủ quyền
+        // BOOKING_READ_OWN). Tự gán Role tên "CUSTOMER" (do admin tạo tay
+        // trong trang Phân quyền) nếu có — không có thì bỏ qua, không chặn
+        // đăng ký (role chỉ là bonus quyền, không phải điều kiện tạo tài khoản).
+        this.roleRepository.findByRoleName("CUSTOMER")
+                .ifPresent(customerRole -> user.setRoles(new HashSet<>(Set.of(customerRole))));
         User save_user= this.userRepository.save(user);
         ResUser resUserCreate=new ResUser();
         resUserCreate.setEmail(save_user.getEmail());
@@ -82,7 +101,13 @@ public class UserService {
         
         return this.userRepository.findByEmail(email);
     }
-    @Cacheable(value = "users", key = "#id")
+    // Bug thật đã xác nhận: @Cacheable ở đây dùng Redis (CacheManager mặc
+    // định), nhưng Redis không phải lúc nào cũng chạy sẵn ở máy dev — mọi
+    // request tới GET /users/{id} thì crash cứng 500 "Unable to connect to
+    // Redis" thay vì chỉ chậm hơn (mất cache). Đây lại là endpoint trang
+    // /account (tự đọc hồ sơ mình) gọi liên tục, nên bỏ cache thay vì bắt cả
+    // dự án phải luôn chạy kèm Redis chỉ để đọc 1 user theo id (đã có index
+    // primary key, tra thẳng DB đã đủ nhanh).
     public ResUser fetch_id(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
@@ -115,9 +140,35 @@ public class UserService {
         Optional<User> optionalUser= this.userRepository.findById(req.getId());
         if (optionalUser.isPresent()){
             User user=optionalUser.get();
+
+            // Tự sửa hồ sơ mình (khách thường, không có quyền USER_UPDATE) hay
+            // admin/staff có quyền USER_UPDATE sửa user bất kỳ — xem
+            // UserController.update. Không tin req.getId() nữa mà đối chiếu id
+            // thật lấy từ JWT của người đang gọi, tránh 1 khách gửi id người
+            // khác rồi tự nhận là "sửa hồ sơ mình".
+            Long callerId = JwtUtils.getIdUserLogin();
+            boolean isSelf = callerId != null && callerId.equals(user.getId());
+            boolean hasUpdateAuthority = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                    .stream().anyMatch(a -> a.getAuthority().equals("USER_UPDATE"));
+            if (!isSelf && !hasUpdateAuthority){
+                throw new Forbidden("Bạn không có quyền sửa hồ sơ người dùng này");
+            }
+
             user.setEmail(req.getEmail());
-            user.setPassword(req.getPassword());
-            user.setRole(req.getRole());
+            // Bug thật đã xác nhận: trước đây ghi thẳng req.getPassword() không
+            // hash lại — nếu FE lỡ gửi rỗng thì mật khẩu bị GHI ĐÈ bằng chuỗi
+            // rỗng, tài khoản không đăng nhập lại được nữa. Giờ: trống/null thì
+            // GIỮ NGUYÊN mật khẩu cũ, có nhập thì hash đúng chuẩn rồi mới lưu.
+            if (req.getPassword() != null && !req.getPassword().isBlank()) {
+                user.setPassword(passwordEncoder.encode(req.getPassword()));
+            }
+            // Tự sửa hồ sơ mình (không có USER_UPDATE) thì KHÔNG được đổi role
+            // — chặn đường tự nâng quyền lên ADMIN qua chính API sửa hồ sơ này.
+            // Admin/staff có USER_UPDATE sửa user khác thì vẫn đổi role được
+            // như cũ.
+            if (hasUpdateAuthority) {
+                user.setRole(req.getRole());
+            }
             user.setFullName(req.getFullName());
             user.setPhone(req.getPhone());
             user.setUserName(req.getUsername());

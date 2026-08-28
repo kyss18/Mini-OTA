@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -48,6 +49,38 @@ public class SecurityConfig {
             "/api/v1/auth/session/**",
             "/api/v1/hotels/*/thumbnail",
             "/api/v1/rooms/*/thumbnail"
+    };
+
+    // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
+    // duyệt hotel/room/tiện nghi/review/địa điểm thoải mái, nhưng POST/PUT/
+    // DELETE cùng path vẫn phải đăng nhập + đúng quyền như cũ (không dùng
+    // PUBLIC_ENDPOINTS ở trên vì đó là permitAll theo PATH, không phân biệt
+    // method — sẽ lỡ mở luôn cả tạo/sửa/xoá). Method-level @PreAuthorize trên
+    // các GET này cũng đã được gỡ tương ứng (xem HotelController, RoomController,
+    // AmenityController, ViewController, RoomTypeController, ReviewController)
+    // — permitAll ở filter chain không tự bỏ qua @PreAuthorize của method.
+    private static final String[] PUBLIC_GET_ENDPOINTS = {
+            "/api/v1/hotels",
+            "/api/v1/hotels/*",
+            "/api/v1/rooms/*",
+            "/api/v1/amenity",
+            "/api/v1/view",
+            "/api/v1/roomtype/*",
+            "/api/v1/hotels/*/reviews",
+            "/api/v1/rooms/*/reviews",
+            "/api/v1/reviews/*",
+            "/api/v1/provinces",
+            "/api/v1/wards/provinces/*",
+            // Tra cứu booking công khai (id + email) — không cần đăng nhập.
+            "/api/v1/bookings/lookup"
+    };
+
+    // POST duy nhất /bookings public — đặt phòng không cần tài khoản (xem
+    // BookingController.create/BookingService.create). Tách riêng khỏi
+    // PUBLIC_ENDPOINTS vì đó permitAll theo path bất kể method, sẽ lỡ mở
+    // luôn GET/PATCH /bookings (list tất cả, huỷ) vốn vẫn phải cần quyền.
+    private static final String[] PUBLIC_POST_ENDPOINTS = {
+            "/api/v1/bookings"
     };
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;
@@ -97,7 +130,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(
-                        authz -> authz.requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
+                        authz -> authz.requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
+                                .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
+                                .requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
                                 .authenticated())
 
                 .oauth2ResourceServer((oauth2) -> oauth2.jwt(jwt->

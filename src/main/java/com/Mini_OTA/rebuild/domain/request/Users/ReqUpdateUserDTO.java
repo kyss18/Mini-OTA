@@ -22,7 +22,10 @@ public class ReqUpdateUserDTO {
     @Email(regexp = "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,3}",message = "Email incorrect")
     @Column(unique=true)
     private String email;
-    @NotBlank(message = "Password is required")
+    // Không @NotBlank nữa — để trống nghĩa là GIỮ NGUYÊN mật khẩu cũ (xem
+    // UserService.update). Trước đây field này bắt buộc và bị ghi thẳng
+    // không hash lại (bug thật, đã sửa), buộc FE phải luôn bắt nhập lại
+    // password ở mọi lần sửa hồ sơ — không còn cần thiết nữa.
     private String password;
     @NotBlank(message = "Phone is required")
     @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Phone number is invalid")

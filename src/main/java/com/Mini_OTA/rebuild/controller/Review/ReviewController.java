@@ -55,8 +55,10 @@ public class ReviewController {
         return this.reviewService.update(id,updateReviewRequest);
     }
 
+    // Public — xem review khách sạn/phòng không cần đăng nhập, giống các API
+    // xem hotel/room khác (xem SecurityConfig.PUBLIC_GET_ENDPOINTS). Viết
+    // review (REVIEW_CREATE) vẫn giữ nguyên yêu cầu đăng nhập.
     @GetMapping("/hotels/{hotelId}/reviews")
-    @PreAuthorize("hasAuthority('REVIEW_READ')")
     @ResponseBody
     @ApiMessage("Get hotel reviews")
     public List<Review> getHotelReviews(@PathVariable("hotelId") Long id) throws Exception{
@@ -64,14 +66,12 @@ public class ReviewController {
     }
 
     @GetMapping("/rooms/{roomId}/reviews")
-    @PreAuthorize("hasAuthority('REVIEW_READ')")
     @ResponseBody
     @ApiMessage("Get room reviews")
     public List<Review> getRoomReviews(@PathVariable("roomId") Long id) throws Exception{
         return  this.reviewService.getRoomReview(id);
     }
     @GetMapping("/reviews/{id}")
-    @PreAuthorize("hasAuthority('REVIEW_READ')")
     @ResponseBody
     @ApiMessage("Get a review")
     public Review getid(@PathVariable("id") Long id){

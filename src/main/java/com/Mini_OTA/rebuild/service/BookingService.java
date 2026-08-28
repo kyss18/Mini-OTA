@@ -70,6 +70,28 @@ public class BookingService {
             }
         }
 
+        // Đặt phòng KHÔNG cần tài khoản: có JWT hợp lệ thì gắn vào user đó
+        // (như cũ), không có JWT (khách vãng lai) thì bắt buộc đủ 3 field
+        // guest* thay vì crash ở optionalUser.get() như code cũ (crash ngay
+        // cả khi security filter chain đã permitAll cho POST /bookings, vì
+        // .get() trên Optional rỗng ném NoSuchElementException — đã xác nhận
+        // thật lúc test).
+        String currentEmail = JwtUtils.getCurrentUserLogin().orElse("");
+        Optional<User> optionalUser = currentEmail.isBlank()
+                ? Optional.empty()
+                : this.userRepository.findByEmail(currentEmail);
+        boolean isGuest = optionalUser.isEmpty();
+        if (isGuest) {
+            if (reqCreateBookingDTO.getGuestFullName() == null || reqCreateBookingDTO.getGuestFullName().isBlank()) {
+                error.add("Guest full name is required when booking without an account");
+            }
+            if (reqCreateBookingDTO.getGuestEmail() == null || reqCreateBookingDTO.getGuestEmail().isBlank()) {
+                error.add("Guest email is required when booking without an account");
+            }
+            if (reqCreateBookingDTO.getGuestPhone() == null || reqCreateBookingDTO.getGuestPhone().isBlank()) {
+                error.add("Guest phone is required when booking without an account");
+            }
+        }
         if (!error.isEmpty()){
             throw new NotFound(error);
         }
@@ -78,9 +100,13 @@ public class BookingService {
         booking.setCheckIn(reqCreateBookingDTO.getCheckIn());
         booking.setCheckOut(reqCreateBookingDTO.getCheckOut());
         booking.setRoom(room);
-        //security context
-        Optional<User> optionalUser = this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse(""));
-        booking.setUser(optionalUser.get());
+        if (isGuest) {
+            booking.setGuestFullName(reqCreateBookingDTO.getGuestFullName());
+            booking.setGuestEmail(reqCreateBookingDTO.getGuestEmail());
+            booking.setGuestPhone(reqCreateBookingDTO.getGuestPhone());
+        } else {
+            booking.setUser(optionalUser.get());
+        }
         //logic discount
 
 
@@ -125,7 +151,11 @@ public class BookingService {
         if (optionalBooking.isPresent()) {
             Booking booking = optionalBooking.get();
             User user = optionalUser.get();
-            if (booking.getUser().getId() == user.getId() || user.getRole() == RoleEnum.ADMIN) {
+            // booking.getUser() null = booking của khách vãng lai (không tài
+            // khoản) — chỉ ADMIN xem được qua API này, khách tra bằng
+            // GET /bookings/lookup (id + email) thay vì endpoint cần đăng nhập.
+            boolean isOwner = booking.getUser() != null && booking.getUser().getId() == user.getId();
+            if (isOwner || user.getRole() == RoleEnum.ADMIN) {
                 return optionalBooking.get();
             }
         }
@@ -163,7 +193,10 @@ public class BookingService {
             }
             if (this.authorizeUtil.check_role_all("BOOKING_CANCEL_OWN")) {
                 User user=this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse("")).get();
-                if (booking.getUser().getId().equals(user.getId())){
+                // booking.getUser() null = booking khách vãng lai — không thuộc
+                // về ai đang đăng nhập được, chỉ ADMIN/chủ hotel huỷ được (2
+                // nhánh phía trên), tránh NPE thay vì false dương.
+                if (booking.getUser() != null && booking.getUser().getId().equals(user.getId())){
                     booking.setPaymentStatus(PaymentStatus.Cancelled);
                 }
                 else {
@@ -173,6 +206,12 @@ public class BookingService {
                 return this.bookingRepository.save(booking);
         }
         throw new ExceptMessage("This booking is not exist");
+    }
+    // Tra cứu công khai — không cần đăng nhập, đúng model "quản lý bằng
+    // email, sđt, booking id" (xem GET /bookings/lookup, public).
+    public Booking lookup(Long id, String email) throws ExceptMessage {
+        return this.bookingRepository.findByIdAndEmail(id, email)
+                .orElseThrow(() -> new ExceptMessage("Không tìm thấy booking khớp với email đã nhập"));
     }
     public List<Booking> user_booking() throws ExceptMessage{
         User user=this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse("")).get();

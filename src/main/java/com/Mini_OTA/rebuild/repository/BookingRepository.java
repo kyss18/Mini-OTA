@@ -23,4 +23,15 @@ SELECT b FROM Booking b WHERE b.room.hotel.user.id = :ownerId
     List<Booking> findAllByOwnerIdAndRoomId(@Param("ownerId") Long ownerId,
             @Param("roomId") Long roomId
     );
+
+    // Tra cứu công khai không cần đăng nhập (booking id + email) — khớp cả
+    // booking khách vãng lai (guestEmail) lẫn booking của tài khoản thật
+    // (user.email), đúng mô hình "quản lý chủ yếu bằng email + booking id".
+    // PHẢI dùng "left join b.user u" tường minh — "b.user.email" (implicit
+    // join) bị Hibernate dịch thành INNER JOIN, loại thẳng mọi booking khách
+    // vãng lai (user null) ra khỏi kết quả dù OR guestEmail khớp, kể cả khi
+    // chỉ tham chiếu bên trong nhánh OR (đã tự tay dính bug này, xác nhận
+    // qua test thật: tra đúng id+email vẫn báo "không tìm thấy").
+    @Query("select b from Booking b left join b.user u where b.id = :id and (b.guestEmail = :email or u.email = :email)")
+    Optional<Booking> findByIdAndEmail(@Param("id") Long id, @Param("email") String email);
 }

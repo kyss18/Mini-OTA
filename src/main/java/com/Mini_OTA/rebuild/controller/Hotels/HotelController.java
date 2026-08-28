@@ -50,15 +50,16 @@ public class HotelController {
 //    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
 //        return this.hotelService.getImg(id);
 //    }
+    // Public — khách chưa đăng nhập vẫn xem được khách sạn (chỉ chặn ở
+    // SecurityConfig.PUBLIC_GET_ENDPOINTS theo GET, không phải mở toang
+    // @PreAuthorize kiểu path chung, POST/PUT/DELETE /hotels vẫn giữ nguyên).
     @GetMapping("/hotels/{id}")
-    @PreAuthorize("hasAuthority('HOTEL_READ')")
     @ResponseBody
     public ResponseEntity< ResHotelDTo> getById(@PathVariable Long id) throws ExceptMessage {
         return ResponseEntity.ok(this.hotelService.getById(id));
     }
 
     @GetMapping("/hotels")
-    @PreAuthorize("hasAuthority('HOTEL_READ')")
     @ResponseBody
     public ResHotelPaginate hotelPaginate(@Filter Specification<Hotel> specification, Pageable pageable) throws ExceptMessage {
         return this.hotelService.getAll(specification,pageable);
