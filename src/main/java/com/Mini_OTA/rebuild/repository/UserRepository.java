@@ -15,4 +15,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     boolean existsByEmail(String email);
     @Query("select u from User u left join fetch u.roles roles left join fetch roles.permissions where u.email=:email")
     Optional<User> findByEmailGetPermission(String email);
+    @Query("select u from User u left join fetch u.roles roles where u.id=:id")
+    Optional<User> updateUserALL(Long id);
 }
+
