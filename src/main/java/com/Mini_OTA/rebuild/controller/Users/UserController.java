@@ -33,15 +33,9 @@ public class UserController {
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
-    // Cùng lý do nới ở PUT /users bên dưới: khách thường cần đọc lại hồ sơ của
-    // CHÍNH MÌNH để đổ dữ liệu lên form sửa hồ sơ (trang /account), nhưng
-    // không có quyền USER_READ (quyền admin). Check self-or-permission ở ĐÂY
-    // (controller), KHÔNG đặt trong UserService.fetch_id, vì fetch_id có
-    // @Cacheable theo id — nếu check nằm trong đó, lần gọi thứ 2 trở đi cho
-    // cùng id sẽ ăn cache và bỏ qua luôn việc kiểm tra quyền (lỗ hổng: user A
-    // đọc được hồ sơ cache sẵn của user B).
-    @GetMapping("/users/{id}")
-    @PreAuthorize("isAuthenticated()")
+    //Get me
+    @GetMapping("/users/me")
+    @PreAuthorize("hasAuthority('USER_READ_OWN')")
     @ResponseBody
     @ApiMessage("Get user by id")
     public ResponseEntity<ResUser> users(@PathVariable Long id) throws ExceptMessage {
@@ -53,6 +47,7 @@ public class UserController {
         }
         return ResponseEntity.ok(this.userService.fetch_id(id));
     }
+
     @DeleteMapping("/users/{id}")
     @PreAuthorize("hasAuthority('USER_DELETE')")
     @ResponseBody
@@ -68,18 +63,63 @@ public class UserController {
     public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
         return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
-
-    // Trước đây yêu cầu cứng quyền USER_UPDATE (chỉ admin) — nghĩa là khách tự
-    // đăng ký (không có Role nào) không thể tự sửa hồ sơ của chính mình. Giờ
-    // chỉ cần đăng nhập; UserService.update tự phân biệt "tự sửa hồ sơ mình"
-    // (không được đổi field role, tránh tự nâng quyền) với "admin có
-    // USER_UPDATE sửa user khác" (được đổi mọi field, giữ hành vi cũ).
-    @PutMapping("/users")
-    @PreAuthorize("isAuthenticated()")
+//Update user
+    @PutMapping("/users/me/local")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
     @ApiMessage("update a user")
-    public ResponseEntity<ResUser> update(@RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
+    public ResponseEntity<ResUser> updateOwnUser(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    @PutMapping("/users/me/oauth")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
+    @ResponseBody
+    @ApiMessage("update a user")
+    public ResponseEntity<ResUser> updateOauth(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    @PutMapping("/users/me/password")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
+    @ResponseBody
+    @ApiMessage("update a user password")
+    public ResponseEntity<ResUser> updatePassword(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    //Admin
+    // reset password user
+    @PutMapping("/admin/users/{userId}/password")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
+    @ResponseBody
+    @ApiMessage("reset user password")
+    public User resetPassword(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
+        return null;
+    }
+    //update Admin
+    @PutMapping("/admin/users/{userId}")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
+    @ResponseBody
+    @ApiMessage("update a user by admin")
+    public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
+        return null;
+    }
+    //get all user
+    @GetMapping("/admin/users")
+    @PreAuthorize("hasAuthority('USER_READ_ALL')")
+    @ResponseBody
+    @ApiMessage("get all user")
+    public ResponseEntity<ResUserPagniate> getAll() {
+        return null;
+    }
+    //get user by id
+    @GetMapping("/admin/users/{userId}")
+    @PreAuthorize("hasAuthority('USER_READ_ALL')")
+    @ResponseBody
+    @ApiMessage("get user by id")
+    public ResponseEntity<ResUser> getById(@PathVariable Long userId) {
+        return null;
     }
     @PostMapping("/users/{userId}/roles")
     @PreAuthorize("hasAuthority('USER_UPDATE')")

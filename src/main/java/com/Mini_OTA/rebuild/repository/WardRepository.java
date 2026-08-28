@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface WardRepository extends JpaRepository<Ward, Long> {
+public interface WardRepository extends JpaRepository<Ward, String> {
 
-    List<Ward> findByProvinceId(Long provinceId);
+    List<Ward> findByProvinceId(String provinceId);
 }

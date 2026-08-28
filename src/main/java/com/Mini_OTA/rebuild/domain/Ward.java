@@ -13,9 +13,10 @@ import java.util.List;
 @Table(name="wards")
 @Entity
 public class Ward {
+    // id = mã hành chính VN thật (Code, vd. "00004" = Phường Ba Đình) — cùng
+    // lý do ở Province.id.
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
     private String name;
 
     @ManyToOne

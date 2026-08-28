@@ -19,6 +19,8 @@ public class ReqCreateHotelDTO {
     private String latitude;
     @NotBlank(message = "Hotel longitude is required")
     private String longitude;
-    @NotNull(message = "Hotel ward_id is required")
-    private Long wardId;
+    // wardId giờ là mã hành chính VN thật (String, vd. "00004"), không phải
+    // id tự tăng nữa — xem Ward.java.
+    @NotBlank(message = "Hotel ward_id is required")
+    private String wardId;
 }

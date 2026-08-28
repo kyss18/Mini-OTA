@@ -1,0 +1,19 @@
+package com.Mini_OTA.rebuild.domain.request.Users;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
+import lombok.Data;
+
+@Data
+@Builder
+public class ReqUpdateMeLocal {
+
+    private String fullName;
+    private String username;
+    private String email;
+    private String phone;
+    @NotBlank(message = "Password is required")
+    private String password;
+
+}

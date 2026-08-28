@@ -84,9 +84,10 @@ public class StartupRunner implements ApplicationRunner {
         if (!exists2) {
 
             Set<String> ownerPermissionNames = Set.of(
+                    "USER_UPDATE_OWN",
                     "BOOKING_CANCEL_ROOM",
                     "HOTEL_CREATE",
-
+                    "USER_READ_OWN",
                     "HOTEL_READ",
 
                     "HOTEL_UPDATE_OWN",
@@ -155,6 +156,7 @@ public class StartupRunner implements ApplicationRunner {
 
         Map<String, String> permissions = Map.ofEntries(
 
+
                 Map.entry("BOOKING_CANCEL_ALL", "BOOKING"),
                 Map.entry("AMENITY_CREATE", "AMENITY"),
 
@@ -222,12 +224,12 @@ public class StartupRunner implements ApplicationRunner {
                 Map.entry("ROOM_TYPE_UPDATE", "ROOM_TYPE"),
 
                 Map.entry("ROOM_TYPE_DELETE", "ROOM_TYPE"),
-
                 Map.entry("USER_CREATE", "USER"),
+                Map.entry("USER_READ_ALL", "USER"),
+                Map.entry("USER_READ_OWN", "USER"),
 
-                Map.entry("USER_READ", "USER"),
-
-                Map.entry("USER_UPDATE", "USER"),
+                Map.entry("USER_UPDATE_OWN", "USER"),
+                Map.entry("USER_UPDATE_ALL", "USER"),
 
                 Map.entry("USER_DELETE", "USER"),
 
@@ -337,16 +339,24 @@ public class StartupRunner implements ApplicationRunner {
         // tỉnh khác nhau, vd. nhiều tỉnh cùng có "Phường Việt Hưng") — phải
         // khoá theo cặp (tên tỉnh, tên ward), không phải chỉ tên ward, nếu
         // không sẽ tra nhầm sang ward của tỉnh khác.
+        //
+        // id của Province/Ward giờ là MÃ HÀNH CHÍNH THẬT (code, vd. "01",
+        // "00004" — nguồn vn-provinces-wards.json), gán thẳng qua setId thay
+        // vì để DB tự tăng — theo đúng yêu cầu "không dùng id increment với
+        // provinces/ward". Province/Ward.id đổi từ Long (@GeneratedValue)
+        // sang String (assigned identifier, không @GeneratedValue nữa).
         Map<String, Ward> wardsByProvinceAndName = new HashMap<>();
         for (SeedProvince p : data.provinces) {
             Province province = new Province();
+            province.setId(p.code);
             province.setName(p.name);
             province = provinceRepository.save(province);
 
             List<Ward> wards = new ArrayList<>();
-            for (String wardName : p.wards) {
+            for (SeedWard w : p.wards) {
                 Ward ward = new Ward();
-                ward.setName(wardName);
+                ward.setId(w.code);
+                ward.setName(w.name);
                 ward.setProvince(province);
                 wards.add(ward);
             }
@@ -500,8 +510,18 @@ public class StartupRunner implements ApplicationRunner {
     }
 
     private static class SeedProvince {
+        // code = mã hành chính VN thật (nguồn: vn-provinces-wards.json, vd.
+        // "01" = Hà Nội) — dùng THẲNG làm Province.id, không để DB tự tăng
+        // nữa (xem seedHotelsAndRooms). Đã tự cross-reference & ghi thêm field
+        // này vào hotels-rooms.json từ file gốc chỉ có tên, không phải bịa.
+        public String code;
         public String name;
-        public List<String> wards;
+        public List<SeedWard> wards;
+    }
+
+    private static class SeedWard {
+        public String code;
+        public String name;
     }
 
     private static class SeedRoomType {
