@@ -30,10 +30,12 @@ public class RoomService {
     private final ViewRepository viewRepository;
     private final DiscountRepository discountRepository;
     private final AuthorizeUtil authorizeUtil;
+    private final UserRepository userRepository;
 
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
-                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil) {
+                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
+                       UserRepository userRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
@@ -43,6 +45,7 @@ public class RoomService {
         this.discountRepository = discountRepository;
 
         this.authorizeUtil = authorizeUtil;
+        this.userRepository = userRepository;
     }
 //before create room check if hotel exits in this user first
 
@@ -65,9 +68,11 @@ public class RoomService {
             throw new ExceptionMessageArrayList(error);
         }
         Hotel hotel=optionalHotel.get();
-        Long hotelUserId=hotel.getUser().getId();
         Long user_id= JwtUtils.getIdUserLogin();
-        if (hotelUserId!=user_id){
+        // "user này có thuộc hotel đang tạo phòng không" giờ tra qua
+        // User.hotel (1 user chỉ thuộc đúng 1 hotel), không còn Hotel.user.
+        User caller = this.userRepository.getReferenceById(user_id);
+        if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.getId())){
             throw new Forbidden("You are not authorized to create room in this hotel");
         }
         Room room = new Room();
@@ -111,10 +116,11 @@ public class RoomService {
     public void delete_room(Long room_id) throws Exception,Forbidden {
         Optional<Room> optionalRoom=this.roomRepository.findDetail(room_id);
         if (optionalRoom.isPresent()){
-            Long hotelUserId=optionalRoom.get().getHotel().getUser().getId();
+            Long roomHotelId=optionalRoom.get().getHotel().getId();
             Long current_user_id= JwtUtils.getIdUserLogin();
             if (!this.authorizeUtil.check_role_all("ROOM_DELETE_ALL")){
-                if (hotelUserId!=current_user_id){
+                User caller = this.userRepository.getReferenceById(current_user_id);
+                if (caller.getHotel() == null || !caller.getHotel().getId().equals(roomHotelId)){
                     throw new Forbidden("You are not authorized to delete this room");
                 }
             }
@@ -149,10 +155,11 @@ public class RoomService {
         List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
         List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
         if (optionalRoom.isPresent()){
-            Long hotelUserId=optionalRoom.get().getHotel().getUser().getId();
+            Long roomHotelId=optionalRoom.get().getHotel().getId();
             Long current_user_id= JwtUtils.getIdUserLogin();
             if (!this.authorizeUtil.check_role_all("ROOM_UPDATE_ALL")){
-                if (hotelUserId!=current_user_id){
+                User caller = this.userRepository.getReferenceById(current_user_id);
+                if (caller.getHotel() == null || !caller.getHotel().getId().equals(roomHotelId)){
                     throw new Forbidden("You are not authorized to update this room");
                 }
             }

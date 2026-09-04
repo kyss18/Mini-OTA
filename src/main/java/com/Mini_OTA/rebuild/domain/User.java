@@ -67,7 +67,14 @@ public class User {
     @JoinTable(name = "user_roles",joinColumns = @JoinColumn(name = "user_id"),inverseJoinColumns = @JoinColumn(name = "role_id"))
     Set<Role> roles;
 
-    @OneToOne(mappedBy = "user",fetch = FetchType.LAZY)
+    // 1 hotel có nhiều user (Manager/Staff/Reception/Owner), 1 user chỉ
+    // thuộc đúng 1 hotel — khoá ngoại thật nằm ở đây (cột hotel_id trên
+    // bảng users), KHÔNG còn ở Hotel nữa (trước đây Hotel.user là @OneToOne,
+    // chỉ mô hình được 1-1, sai bản chất quan hệ 1-nhiều thật của nghiệp vụ).
+    // null = không thuộc hotel nào cụ thể (Admin toàn hệ thống / khách hàng).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "hotel_id")
+    @JsonIgnore
     private Hotel hotel;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)

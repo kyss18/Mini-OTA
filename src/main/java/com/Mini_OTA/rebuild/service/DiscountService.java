@@ -115,8 +115,10 @@ public class DiscountService {
 //            room.getDiscounts().remove(discount);
 //        });
         Long idUser=JwtUtils.getIdUserLogin();
-        Long idUser_room=room.getHotel().getUser().getId();
-        if (!idUser.equals(idUser_room)){
+        // "user này có thuộc hotel của room không" giờ tra qua User.hotel
+        // (1 user chỉ thuộc đúng 1 hotel), không còn Hotel.user.
+        User caller_room = this.userRepository.getReferenceById(idUser);
+        if (caller_room.getHotel() == null || !caller_room.getHotel().getId().equals(room.getHotel().getId())){
             throw new Forbidden("You are not allowed to delete this discount in this room");
         }
         for (Discounts discount_Owner:discounts){
@@ -162,7 +164,8 @@ public class DiscountService {
         Room room=optionalRoom.get();
         //check room for this user
         Long idUser=JwtUtils.getIdUserLogin();
-        if (!room.getHotel().getUser().getId().equals(idUser)){
+        User caller = this.userRepository.getReferenceById(idUser);
+        if (caller.getHotel() == null || !caller.getHotel().getId().equals(room.getHotel().getId())){
             throw new Forbidden("You are not allowed to add discount in this room");
         }
         List<Long> discount_id_DTO=new ArrayList<>();

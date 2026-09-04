@@ -67,6 +67,7 @@ public class StartupRunner implements ApplicationRunner {
         }
 
         seedHotelsAndRooms();
+        seedTestHotelsFromJson();
     }
     private void seedRoles() {
         boolean exists = roleRepository.existsByRoleName("ROLE_ADMIN");
@@ -80,77 +81,6 @@ public class StartupRunner implements ApplicationRunner {
             role.setPermissions(permissionSet);
             roleRepository.save(role);
         }
-        boolean exists2 = roleRepository.existsByRoleName("ROLE_OWNER");
-        if (!exists2) {
-
-            Set<String> ownerPermissionNames = Set.of(
-                    "USER_UPDATE_OWN",
-                    "BOOKING_CANCEL_ROOM",
-                    "HOTEL_CREATE",
-                    "USER_READ_OWN",
-                    "HOTEL_READ",
-
-                    "HOTEL_UPDATE_OWN",
-
-                    "HOTEL_DELETE_OWN",
-
-                    "ROOM_CREATE",
-
-                    "ROOM_READ",
-
-                    "ROOM_UPDATE_OWN",
-
-                    "ROOM_DELETE_OWN",
-
-                    "ROOM_IMAGE_CREATE",
-
-                    "ROOM_IMAGE_DELETE",
-
-                    "DISCOUNT_CREATE",
-
-                    "DISCOUNT_READ",
-
-                    "DISCOUNT_UPDATE",
-
-                    "DISCOUNT_DELETE",
-
-                    "BOOKING_VIEW_ALL",
-
-                    "REVIEW_READ",
-
-                    "AMENITY_READ",
-
-                    "ROOM_TYPE_READ",
-
-                    "VIEW_READ"
-
-            );
-            Set<Permission> ownerPermissions =
-
-                    permissionRepository.findAll()
-
-                            .stream()
-
-                            .filter(permission ->
-
-                                    ownerPermissionNames.contains(
-
-                                            permission.getPermissionName()
-
-                                    )
-
-                            )
-
-                            .collect(Collectors.toSet());
-            Role role = new Role();
-            role.setRoleName("ROLE_OWNER");
-            role.setLevel(2);
-            role.setActive(true);
-            role.setDescription("Manager role");
-            role.setPermissions(ownerPermissions);
-            roleRepository.save(role);
-        }
-
     }
     private void seedPermissions() {
 
@@ -302,10 +232,10 @@ public class StartupRunner implements ApplicationRunner {
     // lấy tên thật từ dữ liệu hành chính VN (không tự bịa). Xem
     // resources/seed/hotels-rooms.json.
     //
-    // Hotel.user là quan hệ 1-1 bắt buộc về mặt truy vấn (RoomRepository.
-    // findDetail dùng JOIN FETCH hotel.user — hotel không có user sẽ làm
-    // phòng của nó không tra được), nên mỗi hotel seed kèm 1 user "owner"
-    // tổng hợp riêng (email seed.ownerN@miniota.local), gán role ROLE_OWNER.
+    // Mỗi hotel seed kèm 1 user "owner" tổng hợp riêng (email
+    // seed.ownerN@miniota.local, gán role ROLE_OWNER) — gán qua User.hotel
+    // (1 hotel có thể nhiều user/staff, 1 user chỉ thuộc đúng 1 hotel; trước
+    // đây từng là Hotel.user @OneToOne, đã đổi sang chiều 1-nhiều thật này).
     //
     // So khớp SỐ PHÒNG hiện có với số phòng trong file JSON để quyết định:
     // khớp -> đã seed đúng bộ này rồi, bỏ qua; khác 0 nhưng không khớp -> dữ
@@ -404,15 +334,6 @@ public class StartupRunner implements ApplicationRunner {
                 continue;
             }
 
-            User owner = new User();
-            owner.setEmail("seed.owner" + ownerIndex + "@miniota.local");
-            owner.setFullName(h.name + " Owner");
-            owner.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-            owner.setRole(RoleEnum.ADMIN);
-            if (ownerRole.isPresent()) {
-                owner.setRoles(Set.of(ownerRole.get()));
-            }
-            owner = userRepository.save(owner);
 
             Hotel hotel = new Hotel();
             hotel.setName(h.name);
@@ -421,8 +342,8 @@ public class StartupRunner implements ApplicationRunner {
             hotel.setLatitude(h.latitude);
             hotel.setLongitude(h.longitude);
             hotel.setWard(ward);
-            hotel.setUser(owner);
             hotel = hotelRepository.save(hotel);
+
 
             List<Room> rooms = new ArrayList<>();
             for (SeedRoom r : h.rooms) {
@@ -458,6 +379,70 @@ public class StartupRunner implements ApplicationRunner {
             }
             roomRepository.saveAll(rooms);
         }
+    }
+
+    // ========================================================================
+    // Seed 400 khách sạn THẬT (tên/địa chỉ/toạ độ/ward tra cứu tay theo kiến
+    // thức thật về các chuỗi khách sạn + thành phố Việt Nam — KHÔNG random
+    // sinh trong code như trước) trải khắp 34 tỉnh Bắc-Trung-Nam — chỉ để
+    // test API GET /hotels (phân trang, filter, hiệu năng danh sách lớn),
+    // không phải dữ liệu "thật" đầy đủ như seedHotelsAndRooms(). Theo đúng
+    // yêu cầu: không owner, không phòng nào — xem SeedTestHotel/testHotels
+    // trong resources/seed/hotels-rooms.json.
+    //
+    // Idempotent theo SỐ hotel thuộc nhóm test hiện có (nhận diện qua tiền
+    // tố URL ảnh riêng — xem HotelRepository.countByImageStartingWith): đúng
+    // 400 -> bỏ qua; khác 0 -> xoá sạch nhóm này rồi seed lại (không đụng
+    // hotel thật luôn có owner+phòng); bằng 0 -> seed mới.
+    private static final String TEST_HOTEL_IMAGE_PREFIX = "https://picsum.photos/seed/wengo-testhotel-";
+
+    private void seedTestHotelsFromJson() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        SeedData data;
+        try (InputStream is = new ClassPathResource("seed/hotels-rooms.json").getInputStream()) {
+            data = mapper.readValue(is, SeedData.class);
+        }
+        if (data.testHotels == null || data.testHotels.isEmpty()) {
+            return;
+        }
+
+        long target = data.testHotels.size();
+        long existing = hotelRepository.countByImageStartingWith(TEST_HOTEL_IMAGE_PREFIX);
+        if (existing == target) {
+            return; // đã seed đúng bộ 400 hotel test này rồi
+        }
+        if (existing > 0) {
+            hotelRepository.deleteAll(hotelRepository.findByImageStartingWith(TEST_HOTEL_IMAGE_PREFIX));
+        }
+
+        // Cùng khoá tra cứu (tên tỉnh, tên ward) như seedHotelsAndRooms —
+        // ward đã được đối chiếu khớp với đúng danh sách ward thật lúc sinh
+        // JSON (xem gen-test-hotels.js), nên chỉ bỏ qua nếu có gì đó lệch.
+        Map<String, Ward> wardsByProvinceAndName = wardRepository.findAll().stream()
+                .collect(Collectors.toMap(
+                        w -> w.getProvince().getName() + "||" + w.getName(),
+                        w -> w,
+                        (a, b) -> a));
+
+        List<Hotel> hotels = new ArrayList<>();
+        for (SeedTestHotel h : data.testHotels) {
+            Ward ward = wardsByProvinceAndName.get(h.provinceName + "||" + h.wardName);
+            if (ward == null) {
+                continue;
+            }
+            Hotel hotel = new Hotel();
+            hotel.setName(h.name);
+            hotel.setAddress(h.address);
+            hotel.setImage(h.image);
+            hotel.setLatitude(h.latitude);
+            hotel.setLongitude(h.longitude);
+            hotel.setWard(ward);
+            // Không gán owner — nhóm 400 hotel test này chỉ để test API get
+            // hotel, không cần User.hotel trỏ tới (khác hẳn hotel thật ở
+            // seedHotelsAndRooms, luôn có owner.setHotel(hotel)).
+            hotels.add(hotel);
+        }
+        hotelRepository.saveAll(hotels);
     }
 
     // Xoá sạch dữ liệu seed cũ trước khi seed lại đầy đủ — CHỈ xoá đúng những
@@ -507,6 +492,7 @@ public class StartupRunner implements ApplicationRunner {
         public List<String> amenities;
         public List<String> views;
         public List<SeedHotel> hotels;
+        public List<SeedTestHotel> testHotels;
     }
 
     private static class SeedProvince {
@@ -535,8 +521,6 @@ public class StartupRunner implements ApplicationRunner {
         public String image;
         public String latitude;
         public String longitude;
-        // Dùng cùng wardName để tra ward đúng tỉnh (tên ward không duy nhất
-        // toàn quốc — xem ghi chú ở wardsByProvinceAndName).
         public String provinceName;
         public String wardName;
         public List<SeedRoom> rooms;
@@ -553,5 +537,18 @@ public class StartupRunner implements ApplicationRunner {
         public boolean allowSmoking;
         public boolean allowPets;
         public boolean cancellationPolicy;
+    }
+
+    // 400 khách sạn THẬT (tên/địa chỉ/toạ độ tra cứu tay, không random sinh
+    // trong code) dùng riêng cho seedTestHotelsFromJson — cùng hình dạng với
+    // SeedHotel nhưng không có "rooms" vì nhóm này chủ đích không seed phòng.
+    private static class SeedTestHotel {
+        public String name;
+        public String address;
+        public String image;
+        public String latitude;
+        public String longitude;
+        public String provinceName;
+        public String wardName;
     }
 }

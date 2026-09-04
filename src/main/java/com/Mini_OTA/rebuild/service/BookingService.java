@@ -184,8 +184,12 @@ public class BookingService {
                 booking.setPaymentStatus(PaymentStatus.Cancelled);
             }
             if (authorizeUtil.check_role_all("BOOKING_CANCEL_ROOM")) {
-                Long ownerId = booking.getRoom().getHotel().getUser().getId();
-                if (ownerId.equals(JwtUtils.getIdUserLogin())) {
+                // "user này có thuộc hotel của phòng đang đặt không" giờ tra
+                // qua User.hotel (1 user chỉ thuộc đúng 1 hotel), không còn
+                // Hotel.user.
+                Long roomHotelId = booking.getRoom().getHotel().getId();
+                User caller = this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
+                if (caller.getHotel() != null && caller.getHotel().getId().equals(roomHotelId)) {
                     booking.setPaymentStatus(PaymentStatus.Cancelled);
                     return bookingRepository.save(booking);
                 }

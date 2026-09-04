@@ -15,6 +15,11 @@ public class RoomType {
     private Long id;
     private String roomTypeName;
 
+    // Bắt buộc @JsonIgnore — vừa bỏ @JsonIgnore ở Room.roomType (xem Room.java)
+    // để lộ label loại phòng cho trang công khai, nếu KHÔNG chặn chiều
+    // ngược lại này thì Jackson serialize vòng lặp vô hạn Room->RoomType->
+    // rooms->Room->... (StackOverflowError ngay request đầu tiên).
     @OneToMany(mappedBy = "roomType",cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<Room> rooms;
 }

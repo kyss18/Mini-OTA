@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.repository;
 
 import com.Mini_OTA.rebuild.domain.Hotel;
-import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,7 +30,6 @@ JOIN FETCH hw.province
 
 """)
     Page<Hotel> findByMe(Pageable pageable);
-    boolean existsByUserId(Long userId);
-
-
+    long countByImageStartingWith(String prefix);
+    List<Hotel> findByImageStartingWith(String prefix);
 }

@@ -37,10 +37,10 @@ public class Hotel {
     @JsonIgnore
     List<Review> reviews;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
-    @JsonIgnore
-    private User user;
+    // Đã bỏ hẳn @OneToOne user_id ở đây — 1 hotel có thể có NHIỀU
+    // owner/staff (Manager/Staff/Reception), 1 nhân viên chỉ thuộc đúng 1
+    // hotel, nên khoá ngoại đúng ra phải nằm ở bên "nhiều" (User.hotel),
+    // không phải ở đây. Xem User.hotel.
     @PrePersist
     public void prePersist(){
         this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
