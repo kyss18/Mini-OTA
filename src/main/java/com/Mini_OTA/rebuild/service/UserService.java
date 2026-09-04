@@ -262,10 +262,23 @@ public class UserService {
             if (noChanges) {
                 throw new ExceptMessage("No changes detected");
             }
-            user.setEmail(reqUpdateMeLocal.getEmail());
-            user.setFullName(reqUpdateMeLocal.getFullName());
-            user.setPhone(reqUpdateMeLocal.getPhone());
-            user.setUserName(reqUpdateMeLocal.getUsername());
+            // Bug thật vừa sửa: trước đây set thẳng bất kể rỗng hay không —
+            // dù "noChanges" ở trên coi field rỗng là "không đổi", code cũ vẫn
+            // GHI ĐÈ field đó bằng chuỗi rỗng ngay sau đó (mâu thuẫn với chính
+            // logic vừa kiểm tra). Giờ: rỗng/null thì thật sự giữ nguyên giá
+            // trị cũ, chỉ field không rỗng mới được cập nhật.
+            if (reqUpdateMeLocal.getEmail() != null && !reqUpdateMeLocal.getEmail().isBlank()) {
+                user.setEmail(reqUpdateMeLocal.getEmail());
+            }
+            if (reqUpdateMeLocal.getFullName() != null && !reqUpdateMeLocal.getFullName().isBlank()) {
+                user.setFullName(reqUpdateMeLocal.getFullName());
+            }
+            if (reqUpdateMeLocal.getPhone() != null && !reqUpdateMeLocal.getPhone().isBlank()) {
+                user.setPhone(reqUpdateMeLocal.getPhone());
+            }
+            if (reqUpdateMeLocal.getUsername() != null && !reqUpdateMeLocal.getUsername().isBlank()) {
+                user.setUserName(reqUpdateMeLocal.getUsername());
+            }
             return this.userRepository.save(user);
         }
         throw new NotFound("User not found");

@@ -2,8 +2,10 @@ package com.Mini_OTA.rebuild.controller.Users;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Forbidden;
+import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
@@ -33,18 +35,17 @@ public class UserController {
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
-    //Get me
+    // Get me — id lấy thẳng từ JWT của người gọi, không nhận id từ request
+    // (trước đây có @PathVariable Long id nhưng path "/users/me" không có
+    // {id} nào cả — Long id luôn null, chưa từng chạy đúng, bug thật vừa
+    // sửa). Đã tự chỉ đọc hồ sơ CHÍNH MÌNH nên không cần check quyền
+    // USER_READ nữa — chỉ cần đăng nhập (USER_READ_OWN) là đủ.
     @GetMapping("/users/me")
     @PreAuthorize("hasAuthority('USER_READ_OWN')")
     @ResponseBody
-    @ApiMessage("Get user by id")
-    public ResponseEntity<ResUser> users(@PathVariable Long id) throws ExceptMessage {
-        boolean isSelf = id.equals(JwtUtils.getIdUserLogin());
-        boolean hasReadAuthority = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
-                .stream().anyMatch(a -> a.getAuthority().equals("USER_READ"));
-        if (!isSelf && !hasReadAuthority) {
-            throw new Forbidden("Bạn không có quyền xem hồ sơ người dùng này");
-        }
+    @ApiMessage("Get my profile")
+    public ResponseEntity<ResUser> getMe() throws ExceptMessage {
+        Long id = JwtUtils.getIdUserLogin();
         return ResponseEntity.ok(this.userService.fetch_id(id));
     }
 
@@ -64,12 +65,17 @@ public class UserController {
         return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
 //Update user
+    // Trước đây gọi nhầm userService.update(ReqUpdateUserDTO) — method dùng
+    // cho admin sửa user khác (bắt buộc id, không xác thực lại password) —
+    // đổi đúng sang update_own(ReqUpdateMeLocal): id tự lấy từ JWT (không
+    // nhận id từ client), bắt buộc gửi đúng password HIỆN TẠI để xác thực
+    // lại trước khi cho sửa, field nào để trống thì giữ nguyên.
     @PutMapping("/users/me/local")
     @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
-    @ApiMessage("update a user")
-    public ResponseEntity<ResUser> updateOwnUser(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    @ApiMessage("update my profile")
+    public ResponseEntity<User> updateOwnUser(@Valid @RequestBody ReqUpdateMeLocal reqUpdateMeLocal) throws ExceptMessage, NotFound {
+        return ResponseEntity.ok(this.userService.update_own(reqUpdateMeLocal));
     }
 
     @PutMapping("/users/me/oauth")
