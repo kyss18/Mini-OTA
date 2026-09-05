@@ -19,6 +19,8 @@ public class ReqUpdateHotelDTO {
     private String longitude;
     @NotBlank(message = "Hotel image is required")
     private String image;
-    @NotNull(message = "Hotel ward is required")
-    private Long wardId;
+    // wardId giờ là mã hành chính VN thật (String) — xem ghi chú ở
+    // ReqCreateHotelDTO.
+    @NotBlank(message = "Hotel ward is required")
+    private String wardId;
 }

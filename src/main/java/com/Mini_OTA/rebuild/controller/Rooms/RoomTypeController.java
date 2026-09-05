@@ -18,8 +18,8 @@ public class RoomTypeController {
     public RoomTypeController(RoomTypeService roomTypeService) {
         this.roomTypeService = roomTypeService;
     }
+    // Public — cùng lý do ở AmenityController.get
     @GetMapping("/roomtype/{id}")
-    @PreAuthorize("hasAuthority('ROOM_TYPE_READ')")
     @ResponseBody
     @ApiMessage("Get a typeRoom")
     public ResponseEntity<RoomType> fetch_id(@PathVariable("id") Long id) throws Exception {

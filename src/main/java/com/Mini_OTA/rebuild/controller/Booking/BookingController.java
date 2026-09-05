@@ -22,12 +22,23 @@ public class BookingController {
     public BookingController(BookingService bookingService) {
         this.bookingService = bookingService;
     }
+    // Public — đặt phòng không cần tài khoản (xem BookingService.create:
+    // có JWT thì gắn user, không thì bắt buộc guestFullName/guestEmail/
+    // guestPhone). Filter chain cho POST path này qua ở
+    // SecurityConfig (permitAll riêng cho POST, không phải path chung).
     @PostMapping("/bookings")
-    //@PreAuthorize("hasAuthority('BOOKING_CREATE')")
     @ResponseBody
     @ApiMessage("Create a booking")
     public ResponseEntity<Booking> create(@Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) throws ExceptionMessageArrayList,Exception {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.bookingService.create(reqCreateBookingDTO));
+    }
+    // Public — tra cứu booking bằng chính booking id + email đã đặt (không
+    // cần đăng nhập), đúng model "quản lý bằng email, sđt, booking id".
+    @GetMapping("/bookings/lookup")
+    @ResponseBody
+    @ApiMessage("Look up a booking by id and email")
+    public ResponseEntity<Booking> lookup(@RequestParam("id") Long id, @RequestParam("email") String email) throws Exception {
+        return ResponseEntity.ok(this.bookingService.lookup(id, email));
     }
     @GetMapping("/bookings")
     @PreAuthorize("hasAuthority('BOOKING_READ_ALL')")

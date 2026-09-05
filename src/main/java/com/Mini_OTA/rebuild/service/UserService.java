@@ -2,18 +2,23 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
-import com.Mini_OTA.rebuild.domain.request.Users.*;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -26,27 +31,41 @@ public class UserService {
     private PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-
     public UserService(UserRepository userRepository, RoleRepository roleRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
     }
-
     @Transactional
-    public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage {
-        Optional<User> optionalUser = this.userRepository.findByEmail(req.getEmail());
-        if (optionalUser.isPresent()) {
+    public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findByEmail(req.getEmail());
+        if (optionalUser.isPresent()){
             throw new ExceptMessage("Email already exists");
         }
-        User user = new User();
+        User user=new User();
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
-        user.setRole(req.getRole());
+        // role null (vd. khách tự đăng ký ở trang công khai, không gửi field
+        // này) làm JwtUtils.createRefToken NPE ngay lúc đăng nhập lần đầu
+        // (JwtClaimsSet.Builder.claim ném IllegalArgumentException khi value
+        // null) — đã xác nhận thật bằng LoginDebugTest. Mặc định CUSTOMER để
+        // luôn có role hợp lệ.
+        user.setRole(req.getRole() != null ? req.getRole() : RoleEnum.CUSTOMER);
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
-        user.setUserName(req.getUsername());
-        User save_user = this.userRepository.save(user);
-        ResUser resUserCreate = new ResUser();
+    user.setUserName(req.getUsername());
+        // "role" ở trên chỉ là field enum hiển thị, KHÔNG cấp quyền gì (xem
+        // ghi chú ADMIN.md mục Roles) — quyền thật nằm ở user.roles (bảng
+        // user_roles, quan hệ Role/Permission). Trước đây khách tự đăng ký
+        // không được gán Role thật nào cả, nên mọi @PreAuthorize("hasAuthority
+        // (...)") đều fail dù đã login đúng (xác nhận thật: tự đăng ký rồi gọi
+        // GET /bookings/me luôn trả 403 dù role CUSTOMER đã có đủ quyền
+        // BOOKING_READ_OWN). Tự gán Role tên "CUSTOMER" (do admin tạo tay
+        // trong trang Phân quyền) nếu có — không có thì bỏ qua, không chặn
+        // đăng ký (role chỉ là bonus quyền, không phải điều kiện tạo tài khoản).
+        this.roleRepository.findByRoleName("CUSTOMER")
+                .ifPresent(customerRole -> user.setRoles(new HashSet<>(Set.of(customerRole))));
+        User save_user= this.userRepository.save(user);
+        ResUser resUserCreate=new ResUser();
         resUserCreate.setEmail(save_user.getEmail());
         resUserCreate.setFullName(save_user.getFullName());
         resUserCreate.setPhone(save_user.getPhone());
@@ -58,22 +77,18 @@ public class UserService {
         resUserCreate.setUpdatedBy(save_user.getUpdatedBy());
         return resUserCreate;
     }
-
     public User findByRefreshTokenAndEmail(String ref, String email) {
         Optional<User> user_Optional = this.userRepository.findByRefreshTokenAndEmail(ref, email);
 
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }
-
     // Get user by email
     public User save_user(User user) {
         return this.userRepository.save(user);
     }
-
     public User save_user_Provider(User user) {
         return this.userRepository.save(user);
     }
-
     public User getUser_by_email(String name) {
         Optional<User> user = this.userRepository.findByEmail(name);
         if (user.isPresent()) {
@@ -83,17 +98,22 @@ public class UserService {
     }
 
 
-    public Optional<User> findByEmail(String email) {
-
+    public Optional<User> findByEmail(String email){
+        
         return this.userRepository.findByEmail(email);
     }
+    // Bug thật đã xác nhận: @Cacheable ở đây dùng Redis (CacheManager mặc
+    // định), nhưng Redis không phải lúc nào cũng chạy sẵn ở máy dev — mọi
+    // request tới GET /users/{id} thì crash cứng 500 "Unable to connect to
+    // Redis" thay vì chỉ chậm hơn (mất cache). Đây lại là endpoint trang
+    // /account (tự đọc hồ sơ mình) gọi liên tục, nên bỏ cache thay vì bắt cả
+    // dự án phải luôn chạy kèm Redis chỉ để đọc 1 user theo id (đã có index
+    // primary key, tra thẳng DB đã đủ nhanh).
+    public ResUser fetch_id(Long id) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
 
-    @Cacheable(value = "users", key = "#id")
-    public ResUser fetch_id(Long id) throws ExceptMessage {
-        Optional<User> optionalUser = this.userRepository.findById(id);
-        if (optionalUser.isPresent()) {
-
-            ResUser resUserCreate = new ResUser();
+            ResUser resUserCreate=new ResUser();
             resUserCreate.setId(optionalUser.get().getId());
             resUserCreate.setEmail(optionalUser.get().getEmail());
             resUserCreate.setFullName(optionalUser.get().getFullName());
@@ -108,28 +128,53 @@ public class UserService {
         }
         throw new ExceptMessage("Id isn't exist");
     }
-
-    public void delete(Long id) throws ExceptMessage {
-        Optional<User> optionalUser = this.userRepository.findById(id);
-        if (optionalUser.isPresent()) {
+    public void delete(Long id) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
             this.userRepository.deleteById(id);
-        } else {
+        }
+        else {
             throw new ExceptMessage("Id isn't exist");
         }
-    }
+}
+    public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
+        Optional<User> optionalUser= this.userRepository.findById(req.getId());
+        if (optionalUser.isPresent()){
+            User user=optionalUser.get();
 
-    public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage {
-        Optional<User> optionalUser = this.userRepository.findById(req.getId());
-        if (optionalUser.isPresent()) {
-            User user = optionalUser.get();
+            // Tự sửa hồ sơ mình (khách thường, không có quyền USER_UPDATE) hay
+            // admin/staff có quyền USER_UPDATE sửa user bất kỳ — xem
+            // UserController.update. Không tin req.getId() nữa mà đối chiếu id
+            // thật lấy từ JWT của người đang gọi, tránh 1 khách gửi id người
+            // khác rồi tự nhận là "sửa hồ sơ mình".
+            Long callerId = JwtUtils.getIdUserLogin();
+            boolean isSelf = callerId != null && callerId.equals(user.getId());
+            boolean hasUpdateAuthority = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                    .stream().anyMatch(a -> a.getAuthority().equals("USER_UPDATE"));
+            if (!isSelf && !hasUpdateAuthority){
+                throw new Forbidden("Bạn không có quyền sửa hồ sơ người dùng này");
+            }
+
             user.setEmail(req.getEmail());
-            user.setPassword(req.getPassword());
-            user.setRole(req.getRole());
+            // Bug thật đã xác nhận: trước đây ghi thẳng req.getPassword() không
+            // hash lại — nếu FE lỡ gửi rỗng thì mật khẩu bị GHI ĐÈ bằng chuỗi
+            // rỗng, tài khoản không đăng nhập lại được nữa. Giờ: trống/null thì
+            // GIỮ NGUYÊN mật khẩu cũ, có nhập thì hash đúng chuẩn rồi mới lưu.
+            if (req.getPassword() != null && !req.getPassword().isBlank()) {
+                user.setPassword(passwordEncoder.encode(req.getPassword()));
+            }
+            // Tự sửa hồ sơ mình (không có USER_UPDATE) thì KHÔNG được đổi role
+            // — chặn đường tự nâng quyền lên ADMIN qua chính API sửa hồ sơ này.
+            // Admin/staff có USER_UPDATE sửa user khác thì vẫn đổi role được
+            // như cũ.
+            if (hasUpdateAuthority) {
+                user.setRole(req.getRole());
+            }
             user.setFullName(req.getFullName());
             user.setPhone(req.getPhone());
             user.setUserName(req.getUsername());
-            User save_user = this.userRepository.save(user);
-            ResUser resUserUpdate = new ResUser();
+            User save_user= this.userRepository.save(user);
+            ResUser resUserUpdate=new ResUser();
             resUserUpdate.setRole(save_user.getRole());
             resUserUpdate.setCreatedAt(save_user.getCreatedAt());
             resUserUpdate.setUpdatedAt(save_user.getUpdatedAt());
@@ -144,21 +189,20 @@ public class UserService {
         }
         throw new ExceptMessage("Id isn't exist");
     }
-
     //@Cacheable(value = "users_paginate", key = "#id")
-    public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable) {
+    public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
         Page<User> page = this.userRepository.findAll(specification, pageable);
-        ResUserPagniate resUserPagniate = new ResUserPagniate();
-        Meta metaGet = new Meta();
+        ResUserPagniate resUserPagniate=new ResUserPagniate();
+        Meta metaGet=new Meta();
         metaGet.setCurrent(current);
         metaGet.setPageSize(pageSize);
         metaGet.setTotal(page.getTotalElements());
         metaGet.setTotalPages(page.getTotalPages());
-        List<ResUser> resUserList = new ArrayList<>();
+        List<ResUser> resUserList= new ArrayList<>();
         page.getContent().stream().forEach(t -> {
-            ResUser resUser = new ResUser();
+            ResUser resUser=new ResUser();
             resUser.setEmail(t.getEmail());
             resUser.setId(t.getId());
             resUser.setFullName(t.getFullName());
@@ -176,25 +220,23 @@ public class UserService {
 
         return resUserPagniate;
     }
-
     public User addroles(Long id, UserRoleRequest userRoleRequest) throws NotFound {
         User user = this.userRepository.findById(id).orElseThrow(() -> new NotFound("User not found"));
-        Set<Role> reqrole = new HashSet<>(this.roleRepository.findAllById(userRoleRequest.getRoleIds()));
-        Set<Long> reqroleId = reqrole.stream().map(Role::getId).collect(Collectors.toSet());
-        if (!reqroleId.containsAll(userRoleRequest.getRoleIds())) {
+        Set<Role> reqrole= new HashSet<>(this.roleRepository.findAllById(userRoleRequest.getRoleIds()));
+        Set<Long> reqroleId=reqrole.stream().map(Role::getId).collect(Collectors.toSet());
+        if(!reqroleId.containsAll(userRoleRequest.getRoleIds())){
             throw new NotFound("Role not found");
         }
         user.setRoles(reqrole);
         return this.userRepository.save(user);
     }
-
     //User update own
-    public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound, ExceptMessage {
-        Long id = JwtUtils.getIdUserLogin();
-        String password = reqUpdateMeLocal.getPassword();
-        Optional<User> optionalUser = this.userRepository.findById(id);
-        if (optionalUser.isPresent()) {
-            User user = optionalUser.get();
+    public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
+        Long id= JwtUtils.getIdUserLogin();
+        String password=reqUpdateMeLocal.getPassword();
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
+            User user=optionalUser.get();
             boolean matched = passwordEncoder.matches(
                     password,
                     user.getPassword());
@@ -220,43 +262,26 @@ public class UserService {
             if (noChanges) {
                 throw new ExceptMessage("No changes detected");
             }
-            user.setEmail(reqUpdateMeLocal.getEmail());
-            user.setFullName(reqUpdateMeLocal.getFullName());
-            user.setPhone(reqUpdateMeLocal.getPhone());
-            user.setUserName(reqUpdateMeLocal.getUsername());
+            // Bug thật vừa sửa: trước đây set thẳng bất kể rỗng hay không —
+            // dù "noChanges" ở trên coi field rỗng là "không đổi", code cũ vẫn
+            // GHI ĐÈ field đó bằng chuỗi rỗng ngay sau đó (mâu thuẫn với chính
+            // logic vừa kiểm tra). Giờ: rỗng/null thì thật sự giữ nguyên giá
+            // trị cũ, chỉ field không rỗng mới được cập nhật.
+            if (reqUpdateMeLocal.getEmail() != null && !reqUpdateMeLocal.getEmail().isBlank()) {
+                user.setEmail(reqUpdateMeLocal.getEmail());
+            }
+            if (reqUpdateMeLocal.getFullName() != null && !reqUpdateMeLocal.getFullName().isBlank()) {
+                user.setFullName(reqUpdateMeLocal.getFullName());
+            }
+            if (reqUpdateMeLocal.getPhone() != null && !reqUpdateMeLocal.getPhone().isBlank()) {
+                user.setPhone(reqUpdateMeLocal.getPhone());
+            }
+            if (reqUpdateMeLocal.getUsername() != null && !reqUpdateMeLocal.getUsername().isBlank()) {
+                user.setUserName(reqUpdateMeLocal.getUsername());
+            }
             return this.userRepository.save(user);
         }
         throw new NotFound("User not found");
     }
-
-    public User update_All(ReqUpdateAllLocalDTO reqUpdateAllLocalDTO) throws NotFound, Forbidden {
-        Long id_user = JwtUtils.getIdUserLogin();
-        //cannot update its self
-        if (id_user.equals(reqUpdateAllLocalDTO.getId())) {
-            throw new Forbidden("You cannot update your own information");
-        }
-
-        Optional<User> optionalUser = this.userRepository.updateUserALL(id_user);
-        Optional<User> optionalUserupdate = this.userRepository.updateUserALL(reqUpdateAllLocalDTO.getId());
-        if (optionalUserupdate.isEmpty()) {
-            throw new NotFound("User not found");
-        }
-        User userUpdate = optionalUserupdate.get();
-        User user = optionalUser.get();
-        Set<Role> user_role_update = userUpdate.getRoles();
-        Set<Role> user_role = user.getRoles();
-        Integer level_user_update = user_role_update.stream().mapToInt(Role::getLevel).min().orElse(0);
-        Integer level_user = user_role.stream().mapToInt(Role::getLevel).min().orElse(0);
-        //cannot with higher Role
-        if (level_user >= level_user_update) {
-            throw new Forbidden("You cannot update user with higher role");
-        }
-        userUpdate.setEmail(reqUpdateAllLocalDTO.getEmail());
-        userUpdate.setFullName(reqUpdateAllLocalDTO.getFullName());
-        userUpdate.setPhone(reqUpdateAllLocalDTO.getPhone());
-        userUpdate.setUserName(reqUpdateAllLocalDTO.getUsername());
-        return this.userRepository.save(userUpdate);
-    }
-
     }
 

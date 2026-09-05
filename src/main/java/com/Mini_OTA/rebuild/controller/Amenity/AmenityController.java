@@ -31,8 +31,9 @@ public class AmenityController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(this.amenityService.create(reqCreateAmenityDTO));
     }
+    // Public — cần hiển thị danh sách tiện nghi lúc render trang chi tiết
+    // phòng cho khách chưa đăng nhập (xem SecurityConfig.PUBLIC_GET_ENDPOINTS)
     @GetMapping("/amenity")
-    @PreAuthorize("hasAuthority('AMENITY_READ')")
     @ResponseBody
     @ApiMessage("Get amenities")
     public ResponseEntity<List<Amenities>> get() {

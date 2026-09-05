@@ -46,9 +46,10 @@ public class Room {
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<RoomImage> images;
 
+    // Trang công khai (xem/lọc phòng theo loại) cần field này — bỏ @JsonIgnore.
+    // RoomType chỉ có 2 field (id, roomTypeName) nên không lo phình response.
     @ManyToOne
     @JoinColumn(name = "room_type_id")
-    @JsonIgnore
     private RoomType roomType;
 
     @ManyToMany

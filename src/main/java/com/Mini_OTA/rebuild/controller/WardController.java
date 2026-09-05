@@ -15,7 +15,7 @@ public class WardController {
     @GetMapping("/provinces/{id}")
     @ResponseBody
     @ApiMessage("Get wards from province")
-    public List<String> getWardsFromProvince(@PathVariable("id") Long id){
+    public List<String> getWardsFromProvince(@PathVariable("id") String id){
         return this.wardRepository.findByProvinceId(id).stream().map(ward -> ward.getName()).toList();
     }
 }

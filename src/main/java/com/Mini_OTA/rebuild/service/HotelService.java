@@ -48,11 +48,15 @@ public class HotelService {
 
     public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage,Confict, IOException {
         Long user_id= JwtUtils.getIdUserLogin();
-        boolean check_exist_hotel=this.hotelRepository.existsByUserId(user_id);
-        if (check_exist_hotel){
+        User user =this.userRepository.getReferenceById(user_id);
+        // Trước đây check "user đã có hotel chưa" bằng hotelRepository.
+        // existsByUserId (Hotel.user, đã bỏ) — giờ 1 user chỉ thuộc đúng 1
+        // hotel qua User.hotel (khoá ngoại 1-nhiều thật), nên tự nhiên đã
+        // KHÔNG THỂ trỏ 2 hotel cùng lúc — kiểm tra field này đã có giá trị
+        // chưa là đủ, không cần query riêng nữa.
+        if (user.getHotel() != null){
             throw new Confict("Hotel already exists");
         }
-        User user =this.userRepository.getReferenceById(user_id);
         Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
         if (ward.isEmpty()){
             throw new ExceptMessage("Ward not found");
@@ -65,9 +69,14 @@ public class HotelService {
         hotel.setLongitude(hotelDto.getLongitude());
         hotel.setImage(hotelDto.getImage());
             hotel.setWard(ward.get());
-            hotel.setUser(user);
         //System.out.println("new hotel id = " + hotel.getId());
         Hotel created= hotelRepository.save(hotel);
+
+        // Người tạo hotel tự động thành nhân viên/chủ đầu tiên của hotel đó
+        // (giữ đúng hành vi cũ: tạo hotel xong thì user đó gắn liền với
+        // hotel này), chỉ khác chiều gán — qua User.hotel thay vì Hotel.user.
+        user.setHotel(created);
+        this.userRepository.save(user);
 
         //this.fileService.upload_HotelImg(multipartFile,created.getId());
 
@@ -137,7 +146,10 @@ public class HotelService {
             throw new NotFound("Hotel not exist");
         }
         if (!this.authorizeUtil.check_role_all("HOTEL_DELETE_ALL")){
-            if (hotel.get().getUser().getId()!=user_id){
+            // "user này có thuộc hotel đang xoá không" giờ tra qua
+            // User.hotel (đúng chiều 1-nhiều thật), không còn Hotel.user.
+            User caller = this.userRepository.getReferenceById(user_id);
+            if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.get().getId())){
                 throw new Forbidden("You are not authorized to update this hotel");
             }
         }
@@ -160,7 +172,8 @@ public class HotelService {
             throw new NotFound(error);
         }
         if (!this.authorizeUtil.check_role_all("HOTEL_UPDATE_ALL")){
-            if (hotel.get().getUser().getId()!=user_id){
+            User caller = this.userRepository.getReferenceById(user_id);
+            if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.get().getId())){
                 throw new Forbidden("You are not authorized to update this hotel");
             }
         }

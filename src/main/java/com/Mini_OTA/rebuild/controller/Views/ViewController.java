@@ -45,8 +45,8 @@ public class ViewController {
 
         return ResponseEntity.ok(this.viewService.update(reqUpdateViewDTO));
     }
+    // Public — cùng lý do ở AmenityController.get
     @GetMapping("/view")
-    @PreAuthorize("hasAuthority('VIEW_READ')")
     @ResponseBody
     @ApiMessage("Get all views")
     public ResponseEntity<List<View>> getAll() throws Exception {

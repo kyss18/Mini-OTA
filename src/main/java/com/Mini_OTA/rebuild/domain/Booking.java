@@ -19,10 +19,24 @@ public class Booking {
     @Column(name = "id")
     private Long id;
 
+    // Nullable — khách đặt phòng KHÔNG cần tài khoản (chỉ cần điền
+    // guestFullName/guestEmail/guestPhone bên dưới). Có JWT hợp lệ lúc đặt
+    // thì set user, không thì để null + bắt buộc 3 field guest*
+    // (xem BookingService.create).
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "UserID", nullable = false)
-    //user authenticated
+    @JoinColumn(name = "UserID", nullable = true)
     private User user;
+
+    // Chỉ có giá trị khi user == null (khách vãng lai) — dùng để tự điền lại
+    // form thanh toán + tra cứu booking qua GET /bookings/lookup (id + email).
+    @Column(name = "GuestFullName")
+    private String guestFullName;
+
+    @Column(name = "GuestEmail")
+    private String guestEmail;
+
+    @Column(name = "GuestPhone")
+    private String guestPhone;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "RoomID", nullable = false)

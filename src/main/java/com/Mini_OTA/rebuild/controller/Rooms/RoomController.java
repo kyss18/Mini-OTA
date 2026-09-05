@@ -46,8 +46,8 @@ public class RoomController {
 //    public ResponseEntity<Resource> getThumbnail(@PathVariable("id") Long id) throws Exception {
 //        return this.roomService.get_thumbnail(id);
 //    }
+    // Public — cùng lý do ở HotelController.getById (xem SecurityConfig.PUBLIC_GET_ENDPOINTS)
     @GetMapping("/rooms/{id}")
-    @PreAuthorize("hasAuthority('ROOM_READ')")
     @ResponseBody
     @ApiMessage("Fetch id Room")
     public ResponseEntity<Room> fetch_room(@PathVariable("id") Long id) throws Exception {
