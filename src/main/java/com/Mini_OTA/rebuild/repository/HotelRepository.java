@@ -7,7 +7,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -32,4 +34,18 @@ JOIN FETCH hw.province
     Page<Hotel> findByMe(Pageable pageable);
     long countByImageStartingWith(String prefix);
     List<Hotel> findByImageStartingWith(String prefix);
+
+    // Hotel "hệ thống" id=0 — đại diện cho admin toàn quyền (không quản lý 1
+    // hotel cụ thể nào), xem StartupRunner.seedSystemHotel(). hotels.id là
+    // AUTO_INCREMENT nên chèn literal 0 cần bật NO_AUTO_VALUE_ON_ZERO cho
+    // đúng session — mặc định MySQL coi 0 giống NULL (tự sinh id mới, không
+    // phải 0 thật) nếu thiếu cờ này. 2 method dưới PHẢI được gọi trong CÙNG 1
+    // transaction (cùng connection) để cờ session áp dụng đúng lúc insert.
+    @Modifying
+    @Query(value = "SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_AUTO_VALUE_ON_ZERO')", nativeQuery = true)
+    void enableZeroAutoIncrementForThisSession();
+
+    @Modifying
+    @Query(value = "INSERT IGNORE INTO hotels (id, name, address) VALUES (0, :name, :address)", nativeQuery = true)
+    void insertSystemHotelRow(@Param("name") String name, @Param("address") String address);
 }

@@ -16,6 +16,8 @@ public class ResUser {
         private String username;
         private String phone;
         private RoleEnum role;
+        // 0 = admin toàn hệ thống, != 0 = owner/staff của hotel đó, null = customer.
+        private Long hotelId;
         private Instant createdAt;
         private Instant updatedAt;
         private String createdBy;

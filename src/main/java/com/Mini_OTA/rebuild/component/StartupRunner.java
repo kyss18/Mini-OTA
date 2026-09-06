@@ -10,7 +10,9 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -34,11 +36,13 @@ public class StartupRunner implements ApplicationRunner {
     private final RoomTypeRepository roomTypeRepository;
     private final AmenityRepository amenityRepository;
     private final ViewRepository viewRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
         seedPermissions();
         seedRoles();
+        seedSystemHotel();
         String emailAdmin="admin@gmail.com";
         String emailOwner="utkim113@gmail.com";
        if (!this.userRepository.existsByEmail(emailAdmin)){
@@ -51,8 +55,24 @@ public class StartupRunner implements ApplicationRunner {
            user.setPassword(passwordEncoder.encode("123456"));
            user.setRoles(Set.of(adminRole));
            user.setRole(RoleEnum.ADMIN);
+           // hotelId = 0 = admin toàn hệ thống, quản lý tất cả hotel — phân
+           // biệt với customer (hotelId = null, không gán field này khi tạo
+           // tài khoản, xem UserService.create_user). owner/staff thật (hotel
+           // != null, != 0) được gán ở seedHotelsAndRooms()/nơi tạo tài khoản
+           // nhân viên tương ứng.
+           hotelRepository.findById(0L).ifPresent(user::setHotel);
            this.userRepository.save(user);
        }
+        // Backfill cho admin đã tồn tại TỪ TRƯỚC lần seed này (vd. DB seed từ
+        // lâu, trước khi có khái niệm hotelId=0) — nhánh tạo mới ở trên chỉ
+        // chạy đúng 1 lần lúc DB rỗng nên không tự sửa được tài khoản admin
+        // đã có sẵn.
+        this.userRepository.findByEmail(emailAdmin).ifPresent(admin -> {
+            if (admin.getHotel() == null) {
+                hotelRepository.findById(0L).ifPresent(admin::setHotel);
+                this.userRepository.save(admin);
+            }
+        });
         if (!this.userRepository.existsByEmail(emailOwner)){
             Role ownerRole = roleRepository
                     .findByRoleName("ROLE_OWNER")
@@ -66,8 +86,31 @@ public class StartupRunner implements ApplicationRunner {
             this.userRepository.save(user);
         }
 
+        seedRoleHierarchyTestUsers();
         seedHotelsAndRooms();
         seedTestHotelsFromJson();
+    }
+
+    // Hotel "hệ thống" id=0 — không phải hotel thật, chỉ để User.hotel của
+    // admin toàn quyền trỏ vào (FK users.hotel_id -> hotels.id là bắt buộc,
+    // không thể gán "0" nếu không có hàng thật id=0). Vô hình với khách
+    // (findByMe dùng JOIN FETCH h.ward — inner join, hotel này ward=null nên
+    // tự động không xuất hiện trong danh sách hotel công khai/admin thường).
+    // 2 lệnh insert PHẢI cùng 1 transaction (cùng connection) — sql_mode
+    // NO_AUTO_VALUE_ON_ZERO chỉ có tác dụng cho session vừa SET, xem
+    // HotelRepository. Dùng TransactionTemplate thay vì @Transactional trên
+    // method này — @Transactional là AOP proxy-based, mà method này bị gọi
+    // kiểu self-invocation (this.seedSystemHotel() từ trong run() của CHÍNH
+    // class này) nên proxy không chặn được, annotation bị bỏ qua hoàn toàn
+    // (đã tự vấp lỗi thật "No active transaction for update or delete query"
+    // lúc chạy). TransactionTemplate tự quản lý transaction thủ công, không
+    // phụ thuộc AOP nên không bị lỗi tương tự.
+    public void seedSystemHotel() {
+        if (hotelRepository.existsById(0L)) return;
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            hotelRepository.enableZeroAutoIncrementForThisSession();
+            hotelRepository.insertSystemHotelRow("Hệ thống", "N/A");
+        });
     }
     private void seedRoles() {
         boolean exists = roleRepository.existsByRoleName("ROLE_ADMIN");
@@ -80,6 +123,155 @@ public class StartupRunner implements ApplicationRunner {
             role.setDescription("Admin role");
             role.setPermissions(permissionSet);
             roleRepository.save(role);
+        } else {
+            // Bug thật vừa vấp phải: permissions của ROLE_ADMIN chỉ được gán
+            // ĐÚNG 1 LẦN lúc role này được tạo lần đầu — mọi permission thêm
+            // mới sau đó (vd. USER_READ_OWN/USER_UPDATE_OWN cho tính năng
+            // /users/me) không bao giờ tự động có mặt trong ROLE_ADMIN, dù
+            // admin lẽ ra phải luôn có TOÀN BỘ quyền. Tự test bằng cách gọi
+            // GET /users/me với tài khoản admin@gmail.com thật → 403, dù
+            // @PreAuthorize đúng và permission đã tồn tại trong bảng — chỉ vì
+            // chưa được gán vào ROLE_ADMIN. Từ giờ luôn UNION thêm (không xoá
+            // bớt) — tự "chữa lành" mỗi lần khởi động, không cần biết trước
+            // tên permission mới nào sẽ xuất hiện trong tương lai.
+            //
+            // Dùng findAllRoles() (JOIN FETCH r.permissions) thay vì
+            // findByRoleName() thường — findByRoleName trả về permissions
+            // dạng lazy, mà seedRoles() chạy trong ApplicationRunner.run()
+            // (không có Hibernate session mở sẵn như request HTTP thường có
+            // nhờ open-in-view) nên đọc lazy collection ném thẳng
+            // LazyInitializationException, sập cả app lúc khởi động — đã tự
+            // vấp lỗi này khi viết.
+            roleRepository.findAllRoles().stream()
+                    .filter(r -> "ROLE_ADMIN".equals(r.getRoleName()))
+                    .findFirst()
+                    .ifPresent(adminRole -> {
+                        Set<Permission> current = adminRole.getPermissions();
+                        if (current == null || !current.containsAll(permissionSet)) {
+                            Set<Permission> merged = current == null ? new HashSet<>() : new HashSet<>(current);
+                            merged.addAll(permissionSet);
+                            adminRole.setPermissions(merged);
+                            roleRepository.save(adminRole);
+                        }
+                    });
+        }
+
+        Map<String, Permission> permissionByName = permissionSet.stream()
+                .collect(Collectors.toMap(Permission::getPermissionName, p -> p));
+
+        // ROLE_OWNER was already referenced below (emailOwner block) and in
+        // seedHotelsAndRooms(), but nothing ever created it — a truly fresh DB
+        // crashed at startup with "ROLE_OWNER not found". Seeding OWNER/STAFF/
+        // CUSTOMER here below ADMIN gives a real 4-level hierarchy (1/2/3/4) to
+        // exercise GET /admin/users against.
+        if (!roleRepository.existsByRoleName("ROLE_OWNER")) {
+            Role role = new Role();
+            role.setRoleName("ROLE_OWNER");
+            role.setLevel(2);
+            role.setActive(true);
+            role.setDescription("Hotel owner role");
+            role.setPermissions(ownerPermissions(permissionByName));
+            roleRepository.save(role);
+        }
+        if (!roleRepository.existsByRoleName("ROLE_STAFF")) {
+            Role role = new Role();
+            role.setRoleName("ROLE_STAFF");
+            role.setLevel(3);
+            role.setActive(true);
+            role.setDescription("Hotel staff role");
+            role.setPermissions(staffPermissions(permissionByName));
+            roleRepository.save(role);
+        }
+        // Named "CUSTOMER" (no ROLE_ prefix) to match
+        // roleRepository.findByRoleName("CUSTOMER") already used in
+        // UserService.create_user to bonus-assign self-registered users —
+        // that lookup silently no-op'd until now since "CUSTOMER" never existed.
+        if (!roleRepository.existsByRoleName("CUSTOMER")) {
+            Role role = new Role();
+            role.setRoleName("CUSTOMER");
+            role.setLevel(4);
+            role.setActive(true);
+            role.setDescription("Customer role");
+            role.setPermissions(customerPermissions(permissionByName));
+            roleRepository.save(role);
+        }
+    }
+
+    private Set<Permission> permissionsByNames(Map<String, Permission> byName, String... names) {
+        Set<Permission> result = new HashSet<>();
+        for (String name : names) {
+            Permission p = byName.get(name);
+            if (p != null) {
+                result.add(p);
+            }
+        }
+        return result;
+    }
+
+    private Set<Permission> ownerPermissions(Map<String, Permission> byName) {
+        return permissionsByNames(byName,
+                "HOTEL_CREATE", "HOTEL_READ", "HOTEL_UPDATE_OWN", "HOTEL_DELETE_OWN",
+                "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
+                "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
+                "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",
+                "AMENITY_CREATE", "AMENITY_READ", "AMENITY_UPDATE", "AMENITY_DELETE",
+                "VIEW_CREATE", "VIEW_READ", "VIEW_UPDATE", "VIEW_DELETE",
+                "DISCOUNT_CREATE", "DISCOUNT_READ", "DISCOUNT_UPDATE", "DISCOUNT_DELETE",
+                "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
+                // USER_READ_ALL included so a level-2 OWNER can exercise
+                // GET /admin/users and see the hierarchy filter apply (matches
+                // the spec's own worked example of a non-ADMIN caller with this permission).
+                "USER_READ_ALL", "USER_READ_OWN", "USER_UPDATE_OWN");
+    }
+
+    private Set<Permission> staffPermissions(Map<String, Permission> byName) {
+        return permissionsByNames(byName,
+                "BOOKING_CREATE", "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
+                "ROOM_READ", "HOTEL_READ",
+                "USER_READ_OWN", "USER_UPDATE_OWN");
+    }
+
+    private Set<Permission> customerPermissions(Map<String, Permission> byName) {
+        return permissionsByNames(byName,
+                "BOOKING_CREATE", "BOOKING_READ_OWN", "BOOKING_CANCEL_OWN",
+                "REVIEW_CREATE", "REVIEW_READ", "REVIEW_UPDATE", "REVIEW_DELETE",
+                "WISHLIST_CREATE", "WISHLIST_READ", "WISHLIST_DELETE",
+                "USER_READ_OWN", "USER_UPDATE_OWN",
+                "HOTEL_READ", "ROOM_READ");
+    }
+
+    // 10 test users each at OWNER(2)/STAFF(3)/CUSTOMER(4) — for manually
+    // exercising GET /admin/users as an ADMIN(1) or OWNER(2) caller and
+    // confirming only strictly-lower levels come back. Email prefix
+    // "seed.testrole" is distinct from "seed.owner" (used by
+    // seedHotelsAndRooms/wipeSeedData for actual hotel-owner accounts) so
+    // wipeSeedData() never deletes these. Idempotent via existsByEmail.
+    private void seedRoleHierarchyTestUsers() {
+        seedTestUsersForRole("ROLE_OWNER", "seed.testrole.owner", 10);
+        seedTestUsersForRole("ROLE_STAFF", "seed.testrole.staff", 10);
+        seedTestUsersForRole("CUSTOMER", "seed.testrole.customer", 10);
+    }
+
+    private void seedTestUsersForRole(String roleName, String emailPrefix, int count) {
+        Optional<Role> roleOpt = roleRepository.findByRoleName(roleName);
+        if (roleOpt.isEmpty()) {
+            return;
+        }
+        Role role = roleOpt.get();
+        for (int i = 1; i <= count; i++) {
+            // LoginDTO's email regex requires a 2-3 letter TLD, so ".local"
+            // (5 letters) would silently make these accounts unable to log in.
+            String email = emailPrefix + i + "@miniota.com";
+            if (userRepository.existsByEmail(email)) {
+                continue;
+            }
+            User user = new User();
+            user.setEmail(email);
+            user.setPassword(passwordEncoder.encode("123456"));
+            user.setFullName("Test " + roleName + " " + i);
+            user.setRoles(Set.of(role));
+            user.setRole(RoleEnum.CUSTOMER);
+            userRepository.save(user);
         }
     }
     private void seedPermissions() {

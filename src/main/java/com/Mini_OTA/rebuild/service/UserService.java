@@ -2,10 +2,7 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
-import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
-import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
-import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
-import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
+import com.Mini_OTA.rebuild.domain.request.Users.*;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
@@ -99,8 +96,16 @@ public class UserService {
 
 
     public Optional<User> findByEmail(String email){
-        
+
         return this.userRepository.findByEmail(email);
+    }
+    // Cho GET /auth/me — findByEmailGetPermission đã LEFT JOIN FETCH cả
+    // u.roles lẫn roles.permissions trong 1 query, tránh
+    // LazyInitializationException khi serialize Set<Role> ra JSON (đã tự vấp
+    // lỗi này với endpoint khác trong lúc làm feature hotelId, xem
+    // StartupRunner.seedRoles).
+    public Optional<User> findByEmailWithPermissions(String email) {
+        return this.userRepository.findByEmailGetPermission(email);
     }
     // Bug thật đã xác nhận: @Cacheable ở đây dùng Redis (CacheManager mặc
     // định), nhưng Redis không phải lúc nào cũng chạy sẵn ở máy dev — mọi
@@ -124,10 +129,23 @@ public class UserService {
             resUserCreate.setUpdatedAt(optionalUser.get().getUpdatedAt());
             resUserCreate.setCreatedBy(optionalUser.get().getCreatedBy());
             resUserCreate.setUpdatedBy(optionalUser.get().getUpdatedBy());
+            Hotel hotel = optionalUser.get().getHotel();
+            resUserCreate.setHotelId(hotel != null ? hotel.getId() : null);
             return resUserCreate;
         }
         throw new ExceptMessage("Id isn't exist");
     }
+    public User fetch_id_all(Long id) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
+
+
+            return optionalUser.get();
+        }
+        throw new ExceptMessage("Id isn't exist");
+    }
+
+
     public void delete(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
@@ -220,6 +238,45 @@ public class UserService {
 
         return resUserPagniate;
     }
+    public ResUserPagniate fetch_all_permission(Pageable pageable) throws NotFound {
+        Long callerId = JwtUtils.getIdUserLogin();
+        User caller = this.userRepository.updateUserALL(callerId)
+                .orElseThrow(() -> new NotFound("User not found"));
+
+        Set<Role> roles = caller.getRoles();
+        Integer level_user = roles.stream().mapToInt(Role::getLevel).min().orElse(0);
+
+        int current = pageable.getPageNumber() + 1;
+        int pageSize = pageable.getPageSize();
+        Page<User> page = this.userRepository.findAllByEffectiveRoleLevelGreaterThan(level_user, pageable);
+
+        ResUserPagniate resUserPagniate = new ResUserPagniate();
+        Meta metaGet = new Meta();
+        metaGet.setCurrent(current);
+        metaGet.setPageSize(pageSize);
+        metaGet.setTotal(page.getTotalElements());
+        metaGet.setTotalPages(page.getTotalPages());
+
+        List<ResUser> resUserList = new ArrayList<>();
+        page.getContent().forEach(t -> {
+            ResUser resUser = new ResUser();
+            resUser.setId(t.getId());
+            resUser.setEmail(t.getEmail());
+            resUser.setFullName(t.getFullName());
+            resUser.setPhone(t.getPhone());
+            resUser.setUsername(t.getUserName());
+            resUser.setRole(t.getRole());
+            resUser.setCreatedAt(t.getCreatedAt());
+            resUser.setUpdatedAt(t.getUpdatedAt());
+            resUser.setCreatedBy(t.getCreatedBy());
+            resUser.setUpdatedBy(t.getUpdatedBy());
+            resUserList.add(resUser);
+        });
+        resUserPagniate.setMeta(metaGet);
+        resUserPagniate.setResult(resUserList);
+
+        return resUserPagniate;
+    }
     public User addroles(Long id, UserRoleRequest userRoleRequest) throws NotFound {
         User user = this.userRepository.findById(id).orElseThrow(() -> new NotFound("User not found"));
         Set<Role> reqrole= new HashSet<>(this.roleRepository.findAllById(userRoleRequest.getRoleIds()));
@@ -283,5 +340,84 @@ public class UserService {
         }
         throw new NotFound("User not found");
     }
+
+    // Admin/staff (USER_UPDATE_ALL) editing another user's profile —
+    // UserController.updateAll. Steps: 1) both users must exist, 2) caller
+    // may not touch themself or anyone at/above their own role rank, 3) the
+    // request must actually change something, 4) apply only the fields sent.
+    public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
+        // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
+        // u.roles) for both — same query fetch_all_permission already uses —
+        // so the role level check below doesn't trigger a second lazy load.
+        User targetUser = this.userRepository.updateUserALL(userId)
+                .orElseThrow(() -> new NotFound("User not found"));
+
+        Long callerId = JwtUtils.getIdUserLogin();
+        User caller = this.userRepository.updateUserALL(callerId)
+                .orElseThrow(() -> new NotFound("User not found"));
+
+        // 2) Never yourself, never someone at your level or higher (smaller
+        // level number = higher rank — same convention as fetch_all_permission
+        // / RoleService). Effective level = the lowest (= strongest) role a
+        // user holds.
+        boolean isSelf = callerId.equals(targetUser.getId());
+        int callerLevel = caller.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
+        int targetLevel = targetUser.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
+        if (isSelf || targetLevel <= callerLevel) {
+            throw new Forbidden("You don't have permission to update this user");
+        }
+
+        // 3) Reject a request that wouldn't actually change anything — every
+        // field is either absent/blank (not sent) or already equal to what's
+        // stored. Password can't be string-compared (it's hashed), so its
+        // "unchanged" check re-verifies via passwordEncoder.matches instead;
+        // a null stored password (Google-provisioned account, no local
+        // password yet) means any non-blank password submitted is a real change.
+        boolean emailUnchanged = req.getEmail() == null || req.getEmail().isBlank()
+                || Objects.equals(req.getEmail(), targetUser.getEmail());
+        boolean phoneUnchanged = req.getPhone() == null || req.getPhone().isBlank()
+                || Objects.equals(req.getPhone(), targetUser.getPhone());
+        boolean fullNameUnchanged = req.getFullName() == null || req.getFullName().isBlank()
+                || Objects.equals(req.getFullName(), targetUser.getFullName());
+        boolean usernameUnchanged = req.getUsername() == null || req.getUsername().isBlank()
+                || Objects.equals(req.getUsername(), targetUser.getUserName());
+        boolean passwordUnchanged = req.getPassword() == null || req.getPassword().isBlank()
+                || (targetUser.getPassword() != null && passwordEncoder.matches(req.getPassword(), targetUser.getPassword()));
+        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && usernameUnchanged && passwordUnchanged) {
+            throw new ExceptMessage("Nothing change");
+        }
+
+        // 4) Apply only what was actually sent — blank/null fields keep
+        // their current value instead of being wiped out.
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            targetUser.setEmail(req.getEmail());
+        }
+        if (req.getPassword() != null && !req.getPassword().isBlank()) {
+            targetUser.setPassword(passwordEncoder.encode(req.getPassword()));
+        }
+        if (req.getPhone() != null && !req.getPhone().isBlank()) {
+            targetUser.setPhone(req.getPhone());
+        }
+        if (req.getFullName() != null && !req.getFullName().isBlank()) {
+            targetUser.setFullName(req.getFullName());
+        }
+        if (req.getUsername() != null && !req.getUsername().isBlank()) {
+            targetUser.setUserName(req.getUsername());
+        }
+
+        User saved = this.userRepository.save(targetUser);
+        ResUser resUser = new ResUser();
+        resUser.setId(saved.getId());
+        resUser.setEmail(saved.getEmail());
+        resUser.setFullName(saved.getFullName());
+        resUser.setPhone(saved.getPhone());
+        resUser.setUsername(saved.getUserName());
+        resUser.setRole(saved.getRole());
+        resUser.setCreatedAt(saved.getCreatedAt());
+        resUser.setUpdatedAt(saved.getUpdatedAt());
+        resUser.setCreatedBy(saved.getCreatedBy());
+        resUser.setUpdatedBy(saved.getUpdatedBy());
+        return resUser;
     }
+}
 

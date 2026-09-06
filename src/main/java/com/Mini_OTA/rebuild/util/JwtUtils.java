@@ -102,7 +102,7 @@ public class JwtUtils {
         CustomUserDetailloading principal =
 
                 (CustomUserDetailloading) authentication.getPrincipal();
-        return new ResPrincipal(principal.getId(),principal.getEmail(),principal.getName());
+        return new ResPrincipal(principal.getId(),principal.getEmail(),principal.getName(),principal.getHotelId());
     }
     public String createAccessToken(User user) {
         Instant now = Instant.now();

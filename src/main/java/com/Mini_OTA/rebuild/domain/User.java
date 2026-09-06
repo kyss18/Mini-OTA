@@ -88,7 +88,7 @@ public class User {
     }
     @PreUpdate
     public void updateDate(){
-
+        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
         this.updatedAt=Instant.now();
     }
 }

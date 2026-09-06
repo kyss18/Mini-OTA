@@ -18,6 +18,7 @@ import org.springframework.security.config.annotation.web.configurers.CsrfConfig
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -48,7 +49,9 @@ public class SecurityConfig {
             "/api/v1/auth/login-google2",
             "/api/v1/auth/session/**",
             "/api/v1/hotels/*/thumbnail",
-            "/api/v1/rooms/*/thumbnail"
+            "/api/v1/rooms/*/thumbnail",
+            "/oauth2/**",
+            "/login/oauth2/**"
     };
 
     // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
@@ -134,7 +137,62 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
                                 .authenticated())
+                .oauth2Login(oauth->oauth
+                                .successHandler((req,res,authentication)->{
+                                    OidcUser googleUser =
 
+                                            (OidcUser) authentication.getPrincipal();
+                                googleUser.getAttributes();
+                                    String email = googleUser.getEmail();
+
+                                    String name = googleUser.getFullName();
+
+                                    // Tạm thời giả JWT để test response trước
+
+                                    String token = "test-jwt-123";
+
+                                    res.setContentType("application/json");
+
+                                    res.setCharacterEncoding("UTF-8");
+
+                                    res.getWriter().write("""
+
+            {
+
+                "email": "%s",
+
+                "name": "%s",
+
+                "accessToken": "%s",
+
+                "tokenType": "Bearer"
+
+            }
+
+            """.formatted(email, name, token));
+
+                                })
+
+                                .failureHandler((req, res, exception) -> {
+
+                                    res.setStatus(401);
+
+                                    res.setContentType("application/json");
+
+                                    res.getWriter().write("""
+
+            {
+
+                "message": "Google login failed"
+
+            }
+
+            """);
+                })
+                                .failureHandler((req,res,ex)->{
+                                    res.sendRedirect("https://youtube.com");
+                                })
+                )
                 .oauth2ResourceServer((oauth2) -> oauth2.jwt(jwt->
                                 jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 .authenticationEntryPoint(customAuthenticationEntryPoint))
@@ -143,7 +201,7 @@ public class SecurityConfig {
                 // .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()) //401
                 // .accessDeniedHandler(new BearerTokenAccessDeniedHandler())) //403
 
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
 
         return http.build();
     }

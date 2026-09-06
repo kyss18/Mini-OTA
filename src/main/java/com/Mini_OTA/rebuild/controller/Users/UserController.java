@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateAllLocalDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
@@ -29,6 +30,7 @@ public class UserController {
     public UserController(UserService userService) {
         this.userService = userService;
     }
+
     @PostMapping("/users")
     @ResponseBody
     @ApiMessage("Create user")
@@ -108,25 +110,33 @@ public class UserController {
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
     @ApiMessage("update a user by admin")
-    public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
-        return null;
+    public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateAllLocalDTO req) throws NotFound, ExceptMessage {
+        return ResponseEntity.ok(this.userService.update_All(userId, req));
     }
     //get all user
     @GetMapping("/admin/users")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get all user")
-    public ResponseEntity<ResUserPagniate> getAll() {
-        return null;
+    public ResponseEntity<ResUserPagniate> getUserAllPermission(Pageable pageable) throws NotFound {
+        return ResponseEntity.ok(userService.fetch_all_permission(pageable));
     }
     //get user by id
+    // Bật lại — bị comment ra để lại lỗ hổng thật: bất kỳ ai đăng nhập (kể cả
+    // customer thường) cũng xem được hồ sơ đầy đủ (email/phone/roles) của
+    // BẤT KỲ user nào chỉ bằng cách đổi userId trên URL.
     @GetMapping("/admin/users/{userId}")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get user by id")
-    public ResponseEntity<ResUser> getById(@PathVariable Long userId) {
-        return null;
+    public ResponseEntity<User> getById(@PathVariable Long userId) throws ExceptMessage {
+
+        return ResponseEntity.ok( this.userService.fetch_id_all(userId));
     }
+    // Bật lại — bị comment ra để lại lỗ hổng NGHIÊM TRỌNG: bất kỳ ai đăng
+    // nhập (kể cả customer thường) cũng gán được BẤT KỲ role nào (kể cả
+    // ROLE_ADMIN) cho BẤT KỲ user nào, kể cả tự gán cho chính mình — tự nâng
+    // quyền lên admin toàn hệ thống chỉ bằng 1 request.
     @PostMapping("/users/{userId}/roles")
     @PreAuthorize("hasAuthority('USER_UPDATE')")
     @ResponseBody
