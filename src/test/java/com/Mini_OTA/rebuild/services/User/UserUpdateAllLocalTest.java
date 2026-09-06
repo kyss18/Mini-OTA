@@ -135,12 +135,14 @@ public class UserUpdateAllLocalTest {
         target.setEmail("old@example.com");
         target.setFullName("Old Name");
         target.setPhone("0000000000");
+        target.setUserName("oldUsername");
 
         ReqUpdateAllLocalDTO req = new ReqUpdateAllLocalDTO();
         req.setEmail("new@example.com");
         req.setPassword("newPassword123");
         req.setPhone("0123456789");
         req.setFullName("New Name");
+        req.setUsername("newUsername");
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(1L);
@@ -154,6 +156,7 @@ public class UserUpdateAllLocalTest {
             assertEquals("new@example.com", result.getEmail());
             assertEquals("New Name", result.getFullName());
             assertEquals("0123456789", result.getPhone());
+            assertEquals("newUsername", result.getUsername());
             assertEquals("hashed-password", target.getPassword());
             verify(passwordEncoder, times(1)).encode("newPassword123");
             verify(userRepository, times(1)).save(target);
@@ -168,8 +171,9 @@ public class UserUpdateAllLocalTest {
         target.setFullName("Kept Name");
         target.setPhone("1111111111");
         target.setPassword("kept-hash");
+        target.setUserName("keptUsername");
 
-        // Only email actually changes; phone/fullName/password are
+        // Only email actually changes; phone/fullName/username/password are
         // blank/null so the guard below shouldn't trip (at least one real
         // change is present) and those fields should keep their old values.
         ReqUpdateAllLocalDTO req = new ReqUpdateAllLocalDTO();
@@ -177,6 +181,7 @@ public class UserUpdateAllLocalTest {
         req.setPassword(null);
         req.setPhone("   ");
         req.setFullName(null);
+        req.setUsername(null);
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(1L);
@@ -189,6 +194,7 @@ public class UserUpdateAllLocalTest {
             assertEquals("changed@example.com", result.getEmail());
             assertEquals("Kept Name", result.getFullName());
             assertEquals("1111111111", result.getPhone());
+            assertEquals("keptUsername", result.getUsername());
             assertEquals("kept-hash", target.getPassword());
             verify(passwordEncoder, never()).encode(any());
         }
@@ -222,12 +228,14 @@ public class UserUpdateAllLocalTest {
         target.setFullName("Same Name");
         target.setPhone("2222222222");
         target.setPassword("stored-hash");
+        target.setUserName("sameUsername");
 
         ReqUpdateAllLocalDTO req = new ReqUpdateAllLocalDTO();
         req.setEmail("same@example.com");
         req.setPassword("samePassword");
         req.setPhone("2222222222");
         req.setFullName("Same Name");
+        req.setUsername("sameUsername");
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(1L);

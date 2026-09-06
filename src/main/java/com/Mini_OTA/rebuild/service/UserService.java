@@ -352,9 +352,11 @@ public class UserService {
                 || Objects.equals(req.getPhone(), targetUser.getPhone());
         boolean fullNameUnchanged = req.getFullName() == null || req.getFullName().isBlank()
                 || Objects.equals(req.getFullName(), targetUser.getFullName());
+        boolean usernameUnchanged = req.getUsername() == null || req.getUsername().isBlank()
+                || Objects.equals(req.getUsername(), targetUser.getUserName());
         boolean passwordUnchanged = req.getPassword() == null || req.getPassword().isBlank()
                 || (targetUser.getPassword() != null && passwordEncoder.matches(req.getPassword(), targetUser.getPassword()));
-        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && passwordUnchanged) {
+        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && usernameUnchanged && passwordUnchanged) {
             throw new ExceptMessage("Nothing change");
         }
 
@@ -369,6 +371,9 @@ public class UserService {
         }
         if (req.getFullName() != null && !req.getFullName().isBlank()) {
             targetUser.setFullName(req.getFullName());
+        }
+        if (req.getUsername() != null && !req.getUsername().isBlank()) {
+            targetUser.setUserName(req.getUsername());
         }
 
         User saved = this.userRepository.save(targetUser);

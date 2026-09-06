@@ -14,4 +14,5 @@ public class ReqUpdateAllLocalDTO {
     private String password;
     private String phone;
     private String fullName;
+    private String username;
 }

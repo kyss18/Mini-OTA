@@ -74,6 +74,7 @@ public class UserUpdateAllIntegrationTest {
         req.setPassword("newSecurePassword");
         req.setPhone("0987654321");
         req.setFullName("Updated Name");
+        req.setUsername("updated_" + UUID.randomUUID());
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(caller.getId());
@@ -83,6 +84,7 @@ public class UserUpdateAllIntegrationTest {
             assertEquals(req.getEmail(), result.getEmail());
             assertEquals("Updated Name", result.getFullName());
             assertEquals("0987654321", result.getPhone());
+            assertEquals(req.getUsername(), result.getUsername());
 
             User persisted = userRepository.findById(target.getId()).orElseThrow();
             assertEquals(req.getEmail(), persisted.getEmail());
