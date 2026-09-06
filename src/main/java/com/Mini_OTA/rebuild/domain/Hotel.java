@@ -37,6 +37,10 @@ public class Hotel {
     @JsonIgnore
     List<Review> reviews;
 
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private List<User> users;
+
     // Đã bỏ hẳn @OneToOne user_id ở đây — 1 hotel có thể có NHIỀU
     // owner/staff (Manager/Staff/Reception), 1 nhân viên chỉ thuộc đúng 1
     // hotel, nên khoá ngoại đúng ra phải nằm ở bên "nhiều" (User.hotel),
