@@ -323,9 +323,8 @@ public class StartupRunner implements ApplicationRunner {
 
         Optional<Role> ownerRole = roleRepository.findByRoleName("ROLE_OWNER");
 
-        int ownerIndex = 0;
         for (SeedHotel h : data.hotels) {
-            ownerIndex++;
+   
             Ward ward = wardsByProvinceAndName.get(h.provinceName + "||" + h.wardName);
             if (ward == null) {
                 // Không nên xảy ra — provinceName/wardName đã được đối chiếu
@@ -437,9 +436,6 @@ public class StartupRunner implements ApplicationRunner {
             hotel.setLatitude(h.latitude);
             hotel.setLongitude(h.longitude);
             hotel.setWard(ward);
-            // Không gán owner — nhóm 400 hotel test này chỉ để test API get
-            // hotel, không cần User.hotel trỏ tới (khác hẳn hotel thật ở
-            // seedHotelsAndRooms, luôn có owner.setHotel(hotel)).
             hotels.add(hotel);
         }
         hotelRepository.saveAll(hotels);
