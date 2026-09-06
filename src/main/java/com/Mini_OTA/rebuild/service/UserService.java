@@ -331,8 +331,59 @@ public class UserService {
         throw new NotFound("User not found");
     }
 
-    public User update_All(ReqUpdateAllLocalDTO reqUpdateAllLocalDTO) {
-        return null;
+    public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
+        User targetUser = this.userRepository.updateUserALL(userId)
+                .orElseThrow(() -> new NotFound("User not found"));
+
+        Long callerId = JwtUtils.getIdUserLogin();
+        User caller = this.userRepository.updateUserALL(callerId)
+                .orElseThrow(() -> new NotFound("User not found"));
+
+        boolean isSelf = callerId.equals(targetUser.getId());
+        int callerLevel = caller.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
+        int targetLevel = targetUser.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
+        if (isSelf || targetLevel <= callerLevel) {
+            throw new Forbidden("You don't have permission to update this user");
+        }
+
+        boolean emailUnchanged = req.getEmail() == null || req.getEmail().isBlank()
+                || Objects.equals(req.getEmail(), targetUser.getEmail());
+        boolean phoneUnchanged = req.getPhone() == null || req.getPhone().isBlank()
+                || Objects.equals(req.getPhone(), targetUser.getPhone());
+        boolean fullNameUnchanged = req.getFullName() == null || req.getFullName().isBlank()
+                || Objects.equals(req.getFullName(), targetUser.getFullName());
+        boolean passwordUnchanged = req.getPassword() == null || req.getPassword().isBlank()
+                || (targetUser.getPassword() != null && passwordEncoder.matches(req.getPassword(), targetUser.getPassword()));
+        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && passwordUnchanged) {
+            throw new ExceptMessage("Nothing change");
+        }
+
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            targetUser.setEmail(req.getEmail());
+        }
+        if (req.getPassword() != null && !req.getPassword().isBlank()) {
+            targetUser.setPassword(passwordEncoder.encode(req.getPassword()));
+        }
+        if (req.getPhone() != null && !req.getPhone().isBlank()) {
+            targetUser.setPhone(req.getPhone());
+        }
+        if (req.getFullName() != null && !req.getFullName().isBlank()) {
+            targetUser.setFullName(req.getFullName());
+        }
+
+        User saved = this.userRepository.save(targetUser);
+        ResUser resUser = new ResUser();
+        resUser.setId(saved.getId());
+        resUser.setEmail(saved.getEmail());
+        resUser.setFullName(saved.getFullName());
+        resUser.setPhone(saved.getPhone());
+        resUser.setUsername(saved.getUserName());
+        resUser.setRole(saved.getRole());
+        resUser.setCreatedAt(saved.getCreatedAt());
+        resUser.setUpdatedAt(saved.getUpdatedAt());
+        resUser.setCreatedBy(saved.getCreatedBy());
+        resUser.setUpdatedBy(saved.getUpdatedBy());
+        return resUser;
     }
 }
 

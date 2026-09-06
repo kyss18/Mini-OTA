@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateAllLocalDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
@@ -109,8 +110,8 @@ public class UserController {
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
     @ApiMessage("update a user by admin")
-    public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
-        return null;
+    public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateAllLocalDTO req) throws NotFound, ExceptMessage {
+        return ResponseEntity.ok(this.userService.update_All(userId, req));
     }
     //get all user
     @GetMapping("/admin/users")

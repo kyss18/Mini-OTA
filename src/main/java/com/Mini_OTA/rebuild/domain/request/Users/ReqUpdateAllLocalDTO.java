@@ -1,17 +1,17 @@
 package com.Mini_OTA.rebuild.domain.request.Users;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
-@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Data
+@Builder
 public class ReqUpdateAllLocalDTO {
-    @NotNull(message = "Id is required")
-    private Long id;
-    private String fullName;
-    private String username;
     private String email;
+    private String password;
     private String phone;
+    private String fullName;
 }
