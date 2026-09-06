@@ -66,6 +66,7 @@ public class StartupRunner implements ApplicationRunner {
             this.userRepository.save(user);
         }
 
+        seedRoleHierarchyTestUsers();
         seedHotelsAndRooms();
         seedTestHotelsFromJson();
     }
@@ -80,6 +81,124 @@ public class StartupRunner implements ApplicationRunner {
             role.setDescription("Admin role");
             role.setPermissions(permissionSet);
             roleRepository.save(role);
+        }
+
+        Map<String, Permission> permissionByName = permissionSet.stream()
+                .collect(Collectors.toMap(Permission::getPermissionName, p -> p));
+
+        // ROLE_OWNER was already referenced below (emailOwner block) and in
+        // seedHotelsAndRooms(), but nothing ever created it — a truly fresh DB
+        // crashed at startup with "ROLE_OWNER not found". Seeding OWNER/STAFF/
+        // CUSTOMER here below ADMIN gives a real 4-level hierarchy (1/2/3/4) to
+        // exercise GET /admin/users against.
+        if (!roleRepository.existsByRoleName("ROLE_OWNER")) {
+            Role role = new Role();
+            role.setRoleName("ROLE_OWNER");
+            role.setLevel(2);
+            role.setActive(true);
+            role.setDescription("Hotel owner role");
+            role.setPermissions(ownerPermissions(permissionByName));
+            roleRepository.save(role);
+        }
+        if (!roleRepository.existsByRoleName("ROLE_STAFF")) {
+            Role role = new Role();
+            role.setRoleName("ROLE_STAFF");
+            role.setLevel(3);
+            role.setActive(true);
+            role.setDescription("Hotel staff role");
+            role.setPermissions(staffPermissions(permissionByName));
+            roleRepository.save(role);
+        }
+        // Named "CUSTOMER" (no ROLE_ prefix) to match
+        // roleRepository.findByRoleName("CUSTOMER") already used in
+        // UserService.create_user to bonus-assign self-registered users —
+        // that lookup silently no-op'd until now since "CUSTOMER" never existed.
+        if (!roleRepository.existsByRoleName("CUSTOMER")) {
+            Role role = new Role();
+            role.setRoleName("CUSTOMER");
+            role.setLevel(4);
+            role.setActive(true);
+            role.setDescription("Customer role");
+            role.setPermissions(customerPermissions(permissionByName));
+            roleRepository.save(role);
+        }
+    }
+
+    private Set<Permission> permissionsByNames(Map<String, Permission> byName, String... names) {
+        Set<Permission> result = new HashSet<>();
+        for (String name : names) {
+            Permission p = byName.get(name);
+            if (p != null) {
+                result.add(p);
+            }
+        }
+        return result;
+    }
+
+    private Set<Permission> ownerPermissions(Map<String, Permission> byName) {
+        return permissionsByNames(byName,
+                "HOTEL_CREATE", "HOTEL_READ", "HOTEL_UPDATE_OWN", "HOTEL_DELETE_OWN",
+                "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
+                "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
+                "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",
+                "AMENITY_CREATE", "AMENITY_READ", "AMENITY_UPDATE", "AMENITY_DELETE",
+                "VIEW_CREATE", "VIEW_READ", "VIEW_UPDATE", "VIEW_DELETE",
+                "DISCOUNT_CREATE", "DISCOUNT_READ", "DISCOUNT_UPDATE", "DISCOUNT_DELETE",
+                "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
+                // USER_READ_ALL included so a level-2 OWNER can exercise
+                // GET /admin/users and see the hierarchy filter apply (matches
+                // the spec's own worked example of a non-ADMIN caller with this permission).
+                "USER_READ_ALL", "USER_READ_OWN", "USER_UPDATE_OWN");
+    }
+
+    private Set<Permission> staffPermissions(Map<String, Permission> byName) {
+        return permissionsByNames(byName,
+                "BOOKING_CREATE", "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
+                "ROOM_READ", "HOTEL_READ",
+                "USER_READ_OWN", "USER_UPDATE_OWN");
+    }
+
+    private Set<Permission> customerPermissions(Map<String, Permission> byName) {
+        return permissionsByNames(byName,
+                "BOOKING_CREATE", "BOOKING_READ_OWN", "BOOKING_CANCEL_OWN",
+                "REVIEW_CREATE", "REVIEW_READ", "REVIEW_UPDATE", "REVIEW_DELETE",
+                "WISHLIST_CREATE", "WISHLIST_READ", "WISHLIST_DELETE",
+                "USER_READ_OWN", "USER_UPDATE_OWN",
+                "HOTEL_READ", "ROOM_READ");
+    }
+
+    // 10 test users each at OWNER(2)/STAFF(3)/CUSTOMER(4) — for manually
+    // exercising GET /admin/users as an ADMIN(1) or OWNER(2) caller and
+    // confirming only strictly-lower levels come back. Email prefix
+    // "seed.testrole" is distinct from "seed.owner" (used by
+    // seedHotelsAndRooms/wipeSeedData for actual hotel-owner accounts) so
+    // wipeSeedData() never deletes these. Idempotent via existsByEmail.
+    private void seedRoleHierarchyTestUsers() {
+        seedTestUsersForRole("ROLE_OWNER", "seed.testrole.owner", 10);
+        seedTestUsersForRole("ROLE_STAFF", "seed.testrole.staff", 10);
+        seedTestUsersForRole("CUSTOMER", "seed.testrole.customer", 10);
+    }
+
+    private void seedTestUsersForRole(String roleName, String emailPrefix, int count) {
+        Optional<Role> roleOpt = roleRepository.findByRoleName(roleName);
+        if (roleOpt.isEmpty()) {
+            return;
+        }
+        Role role = roleOpt.get();
+        for (int i = 1; i <= count; i++) {
+            // LoginDTO's email regex requires a 2-3 letter TLD, so ".local"
+            // (5 letters) would silently make these accounts unable to log in.
+            String email = emailPrefix + i + "@miniota.com";
+            if (userRepository.existsByEmail(email)) {
+                continue;
+            }
+            User user = new User();
+            user.setEmail(email);
+            user.setPassword(passwordEncoder.encode("123456"));
+            user.setFullName("Test " + roleName + " " + i);
+            user.setRoles(Set.of(role));
+            user.setRole(RoleEnum.CUSTOMER);
+            userRepository.save(user);
         }
     }
     private void seedPermissions() {

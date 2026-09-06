@@ -2,10 +2,7 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
-import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
-import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
-import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
-import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
+import com.Mini_OTA.rebuild.domain.request.Users.*;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
@@ -128,6 +125,17 @@ public class UserService {
         }
         throw new ExceptMessage("Id isn't exist");
     }
+    public User fetch_id_all(Long id) throws ExceptMessage{
+        Optional<User> optionalUser=this.userRepository.findById(id);
+        if (optionalUser.isPresent()){
+
+
+            return optionalUser.get();
+        }
+        throw new ExceptMessage("Id isn't exist");
+    }
+
+
     public void delete(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
@@ -220,6 +228,45 @@ public class UserService {
 
         return resUserPagniate;
     }
+    public ResUserPagniate fetch_all_permission(Pageable pageable) throws NotFound {
+        Long callerId = JwtUtils.getIdUserLogin();
+        User caller = this.userRepository.updateUserALL(callerId)
+                .orElseThrow(() -> new NotFound("User not found"));
+
+        Set<Role> roles = caller.getRoles();
+        Integer level_user = roles.stream().mapToInt(Role::getLevel).min().orElse(0);
+
+        int current = pageable.getPageNumber() + 1;
+        int pageSize = pageable.getPageSize();
+        Page<User> page = this.userRepository.findAllByEffectiveRoleLevelGreaterThan(level_user, pageable);
+
+        ResUserPagniate resUserPagniate = new ResUserPagniate();
+        Meta metaGet = new Meta();
+        metaGet.setCurrent(current);
+        metaGet.setPageSize(pageSize);
+        metaGet.setTotal(page.getTotalElements());
+        metaGet.setTotalPages(page.getTotalPages());
+
+        List<ResUser> resUserList = new ArrayList<>();
+        page.getContent().forEach(t -> {
+            ResUser resUser = new ResUser();
+            resUser.setId(t.getId());
+            resUser.setEmail(t.getEmail());
+            resUser.setFullName(t.getFullName());
+            resUser.setPhone(t.getPhone());
+            resUser.setUsername(t.getUserName());
+            resUser.setRole(t.getRole());
+            resUser.setCreatedAt(t.getCreatedAt());
+            resUser.setUpdatedAt(t.getUpdatedAt());
+            resUser.setCreatedBy(t.getCreatedBy());
+            resUser.setUpdatedBy(t.getUpdatedBy());
+            resUserList.add(resUser);
+        });
+        resUserPagniate.setMeta(metaGet);
+        resUserPagniate.setResult(resUserList);
+
+        return resUserPagniate;
+    }
     public User addroles(Long id, UserRoleRequest userRoleRequest) throws NotFound {
         User user = this.userRepository.findById(id).orElseThrow(() -> new NotFound("User not found"));
         Set<Role> reqrole= new HashSet<>(this.roleRepository.findAllById(userRoleRequest.getRoleIds()));
@@ -283,5 +330,9 @@ public class UserService {
         }
         throw new NotFound("User not found");
     }
+
+    public User update_All(ReqUpdateAllLocalDTO reqUpdateAllLocalDTO) {
+        return null;
     }
+}
 

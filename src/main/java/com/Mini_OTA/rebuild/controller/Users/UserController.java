@@ -29,6 +29,7 @@ public class UserController {
     public UserController(UserService userService) {
         this.userService = userService;
     }
+
     @PostMapping("/users")
     @ResponseBody
     @ApiMessage("Create user")
@@ -116,19 +117,20 @@ public class UserController {
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get all user")
-    public ResponseEntity<ResUserPagniate> getAll() {
-        return null;
+    public ResponseEntity<ResUserPagniate> getUserAllPermission(Pageable pageable) throws NotFound {
+        return ResponseEntity.ok(userService.fetch_all_permission(pageable));
     }
     //get user by id
     @GetMapping("/admin/users/{userId}")
-    @PreAuthorize("hasAuthority('USER_READ_ALL')")
+    //@PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get user by id")
-    public ResponseEntity<ResUser> getById(@PathVariable Long userId) {
-        return null;
+    public ResponseEntity<User> getById(@PathVariable Long userId) throws ExceptMessage {
+
+        return ResponseEntity.ok( this.userService.fetch_id_all(userId));
     }
     @PostMapping("/users/{userId}/roles")
-    @PreAuthorize("hasAuthority('USER_UPDATE')")
+    //@PreAuthorize("hasAuthority('USER_UPDATE')")
     @ResponseBody
     @ApiMessage("add role for user")
     public ResponseEntity<User> addRole(@Valid @PathVariable Long userId,
