@@ -331,7 +331,14 @@ public class UserService {
         throw new NotFound("User not found");
     }
 
+    // Admin/staff (USER_UPDATE_ALL) editing another user's profile —
+    // UserController.updateAll. Steps: 1) both users must exist, 2) caller
+    // may not touch themself or anyone at/above their own role rank, 3) the
+    // request must actually change something, 4) apply only the fields sent.
     public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
+        // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
+        // u.roles) for both — same query fetch_all_permission already uses —
+        // so the role level check below doesn't trigger a second lazy load.
         User targetUser = this.userRepository.updateUserALL(userId)
                 .orElseThrow(() -> new NotFound("User not found"));
 
@@ -339,6 +346,10 @@ public class UserService {
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
 
+        // 2) Never yourself, never someone at your level or higher (smaller
+        // level number = higher rank — same convention as fetch_all_permission
+        // / RoleService). Effective level = the lowest (= strongest) role a
+        // user holds.
         boolean isSelf = callerId.equals(targetUser.getId());
         int callerLevel = caller.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
         int targetLevel = targetUser.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
@@ -346,6 +357,12 @@ public class UserService {
             throw new Forbidden("You don't have permission to update this user");
         }
 
+        // 3) Reject a request that wouldn't actually change anything — every
+        // field is either absent/blank (not sent) or already equal to what's
+        // stored. Password can't be string-compared (it's hashed), so its
+        // "unchanged" check re-verifies via passwordEncoder.matches instead;
+        // a null stored password (Google-provisioned account, no local
+        // password yet) means any non-blank password submitted is a real change.
         boolean emailUnchanged = req.getEmail() == null || req.getEmail().isBlank()
                 || Objects.equals(req.getEmail(), targetUser.getEmail());
         boolean phoneUnchanged = req.getPhone() == null || req.getPhone().isBlank()
@@ -360,6 +377,8 @@ public class UserService {
             throw new ExceptMessage("Nothing change");
         }
 
+        // 4) Apply only what was actually sent — blank/null fields keep
+        // their current value instead of being wiped out.
         if (req.getEmail() != null && !req.getEmail().isBlank()) {
             targetUser.setEmail(req.getEmail());
         }
