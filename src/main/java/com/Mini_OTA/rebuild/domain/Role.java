@@ -41,7 +41,12 @@ public class Role {
     )
     private Set<Permission> permissions;
 
-    @ManyToMany(mappedBy = "roles")
+    // Đổi từ ManyToMany(mappedBy="roles") sang OneToMany(mappedBy="roleEntity")
+    // — khớp với User.roleEntity giờ là ManyToOne thật (1 role có nhiều user,
+    // 1 user chỉ 1 role). Tên field Java "users" giữ nguyên nên các JPQL query
+    // điều hướng qua r.users (RoleRepository.findRoleLevel,
+    // PermissionsRepository.findAllPermissionsByUser) không cần đổi.
+    @OneToMany(mappedBy = "roleEntity")
     @JsonIgnore
     private Set<User> users;
 }

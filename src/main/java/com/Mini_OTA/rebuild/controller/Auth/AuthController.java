@@ -132,7 +132,7 @@ public class AuthController {
         res.setEmail(user.getEmail());
         res.setName(user.getFullName());
         res.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
-        res.setRoles(user.getRoles());
+        res.setRole(user.getRoleEntity());
         return ResponseEntity.ok(res);
     }
 

@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Users.*;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -28,9 +29,11 @@ public class UserService {
     private PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    public UserService(UserRepository userRepository, RoleRepository roleRepository) {
+    private final HotelRepository hotelRepository;
+    public UserService(UserRepository userRepository, RoleRepository roleRepository, HotelRepository hotelRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.hotelRepository = hotelRepository;
     }
     @Transactional
     public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
@@ -60,7 +63,21 @@ public class UserService {
         // trong trang Phân quyền) nếu có — không có thì bỏ qua, không chặn
         // đăng ký (role chỉ là bonus quyền, không phải điều kiện tạo tài khoản).
         this.roleRepository.findByRoleName("CUSTOMER")
-                .ifPresent(customerRole -> user.setRoles(new HashSet<>(Set.of(customerRole))));
+                .ifPresent(user::setRoleEntity);
+        // Bug thật vừa vấp: FE gửi hotelId lên (dropdown "Khách sạn phụ
+        // trách") nhưng ReqCreateUserDTO trước đây không có field này nên
+        // Jackson âm thầm bỏ qua — chọn gì ở form cũng không lưu được, user
+        // tạo xong luôn có hotelId=null dù đã chọn 1 hotel. hotelId=0 (hotel
+        // "Hệ thống") bị chặn tường minh — sentinel đó chỉ dành cho tài khoản
+        // admin gốc do StartupRunner sinh ra.
+        if (req.getHotelId() != null) {
+            if (req.getHotelId() == 0L) {
+                throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
+            }
+            Hotel hotel = this.hotelRepository.findById(req.getHotelId())
+                    .orElseThrow(() -> new ExceptMessage("Hotel not found"));
+            user.setHotel(hotel);
+        }
         User save_user= this.userRepository.save(user);
         ResUser resUserCreate=new ResUser();
         resUserCreate.setEmail(save_user.getEmail());
@@ -72,6 +89,9 @@ public class UserService {
         resUserCreate.setUpdatedAt(save_user.getUpdatedAt());
         resUserCreate.setCreatedBy(save_user.getCreatedBy());
         resUserCreate.setUpdatedBy(save_user.getUpdatedBy());
+        resUserCreate.setHotelId(save_user.getHotel() != null ? save_user.getHotel().getId() : null);
+        resUserCreate.setRoleId(save_user.getRoleEntity() != null ? save_user.getRoleEntity().getId() : null);
+        resUserCreate.setRoleName(save_user.getRoleEntity() != null ? save_user.getRoleEntity().getRoleName() : null);
         return resUserCreate;
     }
     public User findByRefreshTokenAndEmail(String ref, String email) {
@@ -131,6 +151,9 @@ public class UserService {
             resUserCreate.setUpdatedBy(optionalUser.get().getUpdatedBy());
             Hotel hotel = optionalUser.get().getHotel();
             resUserCreate.setHotelId(hotel != null ? hotel.getId() : null);
+            Role role = optionalUser.get().getRoleEntity();
+            resUserCreate.setRoleId(role != null ? role.getId() : null);
+            resUserCreate.setRoleName(role != null ? role.getRoleName() : null);
             return resUserCreate;
         }
         throw new ExceptMessage("Id isn't exist");
@@ -160,15 +183,23 @@ public class UserService {
         if (optionalUser.isPresent()){
             User user=optionalUser.get();
 
-            // Tự sửa hồ sơ mình (khách thường, không có quyền USER_UPDATE) hay
-            // admin/staff có quyền USER_UPDATE sửa user bất kỳ — xem
+            // Tự sửa hồ sơ mình (khách thường, không có quyền USER_UPDATE_ALL)
+            // hay admin/staff có quyền USER_UPDATE_ALL sửa user bất kỳ — xem
             // UserController.update. Không tin req.getId() nữa mà đối chiếu id
             // thật lấy từ JWT của người đang gọi, tránh 1 khách gửi id người
             // khác rồi tự nhận là "sửa hồ sơ mình".
+            //
+            // Bug thật vừa vấp (cùng gốc với UserController.addRole): permission
+            // check ở đây so với chuỗi "USER_UPDATE" — permission này KHÔNG TỒN
+            // TẠI trong catalog thật (chỉ có USER_UPDATE_OWN/USER_UPDATE_ALL),
+            // nên hasUpdateAuthority luôn false, kể cả với admin@gmail.com —
+            // nhánh "admin sửa user khác" qua endpoint legacy này (updateOauth/
+            // updatePassword) không bao giờ hoạt động được. Đổi sang đúng tên
+            // permission thật, khớp UserService.update_All.
             Long callerId = JwtUtils.getIdUserLogin();
             boolean isSelf = callerId != null && callerId.equals(user.getId());
             boolean hasUpdateAuthority = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
-                    .stream().anyMatch(a -> a.getAuthority().equals("USER_UPDATE"));
+                    .stream().anyMatch(a -> a.getAuthority().equals("USER_UPDATE_ALL"));
             if (!isSelf && !hasUpdateAuthority){
                 throw new Forbidden("Bạn không có quyền sửa hồ sơ người dùng này");
             }
@@ -231,6 +262,17 @@ public class UserService {
             resUser.setUpdatedAt(t.getUpdatedAt());
             resUser.setCreatedBy(t.getCreatedBy());
             resUser.setUpdatedBy(t.getUpdatedBy());
+            // Thiếu field này thì admin lưu hotelId xong (create_user/update_All)
+            // quay lại trang danh sách vẫn thấy cột "Khách sạn" trống — tưởng
+            // chưa lưu được dù DB đã đúng. User.hotel là FetchType.LAZY nhưng
+            // fetch_all chạy trong request HTTP bình thường (có Hibernate
+            // session mở sẵn, khác StartupRunner) nên load lazy ở đây an toàn.
+            resUser.setHotelId(t.getHotel() != null ? t.getHotel().getId() : null);
+            // Vai trò THẬT (khác field "role" cosmetic ở trên) — cho trang
+            // Quản lý user hiển thị cột "Vai trò" theo yêu cầu, thay vì chỉ
+            // trưng RoleEnum không có ý nghĩa phân quyền thật.
+            resUser.setRoleId(t.getRoleEntity() != null ? t.getRoleEntity().getId() : null);
+            resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
         });
         resUserPagniate.setMeta(metaGet);
@@ -243,8 +285,9 @@ public class UserService {
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
 
-        Set<Role> roles = caller.getRoles();
-        Integer level_user = roles.stream().mapToInt(Role::getLevel).min().orElse(0);
+        // User↔Role giờ là ManyToOne thật — không còn Set<Role> để .min() nữa.
+        Role callerRole = caller.getRoleEntity();
+        Integer level_user = callerRole != null ? callerRole.getLevel() : 0;
 
         int current = pageable.getPageNumber() + 1;
         int pageSize = pageable.getPageSize();
@@ -270,6 +313,9 @@ public class UserService {
             resUser.setUpdatedAt(t.getUpdatedAt());
             resUser.setCreatedBy(t.getCreatedBy());
             resUser.setUpdatedBy(t.getUpdatedBy());
+            resUser.setHotelId(t.getHotel() != null ? t.getHotel().getId() : null);
+            resUser.setRoleId(t.getRoleEntity() != null ? t.getRoleEntity().getId() : null);
+            resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
         });
         resUserPagniate.setMeta(metaGet);
@@ -277,14 +323,15 @@ public class UserService {
 
         return resUserPagniate;
     }
+    // User↔Role giờ là ManyToOne thật (1 user 1 role) — trước đây nhận
+    // Set<Long> roleIds và GÁN THAY THẾ toàn bộ role cũ bằng danh sách mới
+    // (đã cộng dồn được nhiều role/user). Giờ chỉ nhận đúng 1 roleId, thay
+    // thế role hiện tại (nếu có) bằng role mới.
     public User addroles(Long id, UserRoleRequest userRoleRequest) throws NotFound {
         User user = this.userRepository.findById(id).orElseThrow(() -> new NotFound("User not found"));
-        Set<Role> reqrole= new HashSet<>(this.roleRepository.findAllById(userRoleRequest.getRoleIds()));
-        Set<Long> reqroleId=reqrole.stream().map(Role::getId).collect(Collectors.toSet());
-        if(!reqroleId.containsAll(userRoleRequest.getRoleIds())){
-            throw new NotFound("Role not found");
-        }
-        user.setRoles(reqrole);
+        Role role = this.roleRepository.findById(userRoleRequest.getRoleId())
+                .orElseThrow(() -> new NotFound("Role not found"));
+        user.setRoleEntity(role);
         return this.userRepository.save(user);
     }
     //User update own
@@ -360,9 +407,23 @@ public class UserService {
         // level number = higher rank — same convention as fetch_all_permission
         // / RoleService). Effective level = the lowest (= strongest) role a
         // user holds.
+        //
+        // Bug thật vừa vấp: targetLevel dùng .orElse(0) cho user KHÔNG có role
+        // nào (mọi customer thường — customer không bao giờ được gán Role,
+        // xem StartupRunner) — 0 lại là "hạng mạnh nhất" theo quy ước này
+        // (ROLE_ADMIN=1), nên plain customer vô tình bị coi là mạnh HƠN cả
+        // admin, khiến targetLevel(0) <= callerLevel(1) luôn đúng -> admin
+        // KHÔNG BAO GIỜ sửa được bất kỳ customer nào (tự test: PUT
+        // /admin/users/{id} bằng admin@gmail.com nhắm vào 1 customer thường,
+        // luôn nhận Forbidden dù đúng quyền). Role.level thật ra luôn >= 1
+        // (RoleCreateRequest/@Min(1)) nên "không có role nào" phải là hạng
+        // YẾU NHẤT (Integer.MAX_VALUE), không phải mạnh nhất — sửa lại default
+        // của targetLevel cho đúng chiều; callerLevel giữ nguyên vì caller đã
+        // được @PreAuthorize("USER_UPDATE_ALL") lọc nên luôn có role thật.
+        // User↔Role giờ là ManyToOne thật — không còn Set<Role> để .min() nữa.
         boolean isSelf = callerId.equals(targetUser.getId());
-        int callerLevel = caller.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
-        int targetLevel = targetUser.getRoles().stream().mapToInt(Role::getLevel).min().orElse(0);
+        int callerLevel = caller.getRoleEntity() != null ? caller.getRoleEntity().getLevel() : 0;
+        int targetLevel = targetUser.getRoleEntity() != null ? targetUser.getRoleEntity().getLevel() : Integer.MAX_VALUE;
         if (isSelf || targetLevel <= callerLevel) {
             throw new Forbidden("You don't have permission to update this user");
         }
@@ -383,7 +444,9 @@ public class UserService {
                 || Objects.equals(req.getUsername(), targetUser.getUserName());
         boolean passwordUnchanged = req.getPassword() == null || req.getPassword().isBlank()
                 || (targetUser.getPassword() != null && passwordEncoder.matches(req.getPassword(), targetUser.getPassword()));
-        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && usernameUnchanged && passwordUnchanged) {
+        boolean hotelUnchanged = req.getHotelId() == null
+                || (targetUser.getHotel() != null && req.getHotelId().equals(targetUser.getHotel().getId()));
+        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && usernameUnchanged && passwordUnchanged && hotelUnchanged) {
             throw new ExceptMessage("Nothing change");
         }
 
@@ -404,6 +467,19 @@ public class UserService {
         if (req.getUsername() != null && !req.getUsername().isBlank()) {
             targetUser.setUserName(req.getUsername());
         }
+        // Bug thật vừa vấp — cùng nguyên nhân với create_user(): FE gửi
+        // hotelId lên (dropdown "Khách sạn phụ trách") nhưng
+        // ReqUpdateAllLocalDTO trước đây không có field này nên bị Jackson
+        // bỏ qua âm thầm, sửa user không bao giờ đổi được hotel phụ trách.
+        // 0 (hotel "Hệ thống") vẫn bị chặn — chỉ StartupRunner được gán nó.
+        if (req.getHotelId() != null) {
+            if (req.getHotelId() == 0L) {
+                throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
+            }
+            Hotel hotel = this.hotelRepository.findById(req.getHotelId())
+                    .orElseThrow(() -> new ExceptMessage("Hotel not found"));
+            targetUser.setHotel(hotel);
+        }
 
         User saved = this.userRepository.save(targetUser);
         ResUser resUser = new ResUser();
@@ -417,6 +493,9 @@ public class UserService {
         resUser.setUpdatedAt(saved.getUpdatedAt());
         resUser.setCreatedBy(saved.getCreatedBy());
         resUser.setUpdatedBy(saved.getUpdatedBy());
+        resUser.setHotelId(saved.getHotel() != null ? saved.getHotel().getId() : null);
+        resUser.setRoleId(saved.getRoleEntity() != null ? saved.getRoleEntity().getId() : null);
+        resUser.setRoleName(saved.getRoleEntity() != null ? saved.getRoleEntity().getRoleName() : null);
         return resUser;
     }
 }

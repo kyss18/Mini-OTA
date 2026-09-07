@@ -16,20 +16,19 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Optional<User> findByEmail(String email);
     Optional<User> findByRefreshTokenAndEmail(String ref, String email);
     boolean existsByEmail(String email);
-    @Query("select u from User u left join fetch u.roles roles left join fetch roles.permissions where u.email=:email")
+    @Query("select u from User u left join fetch u.roleEntity r left join fetch r.permissions where u.email=:email")
     Optional<User> findByEmailGetPermission(String email);
-    @Query("select u from User u left join fetch u.roles roles where u.id=:id")
+    @Query("select u from User u left join fetch u.roleEntity r where u.id=:id")
     Optional<User> updateUserALL(Long id);
-    // Pagination is applied in-memory here because the query fetch-joins u.roles
-    // (Hibernate can't push LIMIT/OFFSET to SQL with a fetch-joined collection) —
-    // acceptable at this table size, worth revisiting if it grows large.
+    // Đơn giản hoá hẳn sau khi User.roleEntity đổi từ Set<Role> (ManyToMany)
+    // sang Role (ManyToOne thật, 1 user chỉ 1 role) — không còn cần
+    // subquery/group-by/having-min để tính "role mạnh nhất" của 1 user nữa
+    // (trước đây bắt buộc vì 1 user có thể có NHIỀU role). Fetch join *-to-one
+    // (khác *-to-many) không chặn phân trang ở SQL, nên bỏ luôn được cả cách
+    // phân trang in-memory cũ.
     @Query(
-            value = "select distinct u from User u join fetch u.roles r where u.id in (" +
-                    "select u2.id from User u2 join u2.roles r2 " +
-                    "group by u2.id having min(r2.level) > :level)",
-            countQuery = "select count(distinct u) from User u join u.roles r where u.id in (" +
-                    "select u2.id from User u2 join u2.roles r2 " +
-                    "group by u2.id having min(r2.level) > :level)"
+            value = "select u from User u join fetch u.roleEntity r where r.level > :level",
+            countQuery = "select count(u) from User u join u.roleEntity r where r.level > :level"
     )
     Page<User> findAllByEffectiveRoleLevelGreaterThan(@Param("level") Integer level, Pageable pageable);
 }

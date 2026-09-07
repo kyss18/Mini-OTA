@@ -53,7 +53,7 @@ public class StartupRunner implements ApplicationRunner {
            user.setEmail(emailAdmin);
            //123456
            user.setPassword(passwordEncoder.encode("123456"));
-           user.setRoles(Set.of(adminRole));
+           user.setRoleEntity(adminRole);
            user.setRole(RoleEnum.ADMIN);
            // hotelId = 0 = admin toàn hệ thống, quản lý tất cả hotel — phân
            // biệt với customer (hotelId = null, không gán field này khi tạo
@@ -81,12 +81,11 @@ public class StartupRunner implements ApplicationRunner {
             user.setEmail(emailOwner);
             //123456
             user.setPassword(passwordEncoder.encode("123456"));
-            user.setRoles(Set.of(ownerRole));
+            user.setRoleEntity(ownerRole);
             user.setRole(RoleEnum.ADMIN);
             this.userRepository.save(user);
         }
 
-        seedRoleHierarchyTestUsers();
         seedHotelsAndRooms();
         seedTestHotelsFromJson();
     }
@@ -240,40 +239,6 @@ public class StartupRunner implements ApplicationRunner {
                 "HOTEL_READ", "ROOM_READ");
     }
 
-    // 10 test users each at OWNER(2)/STAFF(3)/CUSTOMER(4) — for manually
-    // exercising GET /admin/users as an ADMIN(1) or OWNER(2) caller and
-    // confirming only strictly-lower levels come back. Email prefix
-    // "seed.testrole" is distinct from "seed.owner" (used by
-    // seedHotelsAndRooms/wipeSeedData for actual hotel-owner accounts) so
-    // wipeSeedData() never deletes these. Idempotent via existsByEmail.
-    private void seedRoleHierarchyTestUsers() {
-        seedTestUsersForRole("ROLE_OWNER", "seed.testrole.owner", 10);
-        seedTestUsersForRole("ROLE_STAFF", "seed.testrole.staff", 10);
-        seedTestUsersForRole("CUSTOMER", "seed.testrole.customer", 10);
-    }
-
-    private void seedTestUsersForRole(String roleName, String emailPrefix, int count) {
-        Optional<Role> roleOpt = roleRepository.findByRoleName(roleName);
-        if (roleOpt.isEmpty()) {
-            return;
-        }
-        Role role = roleOpt.get();
-        for (int i = 1; i <= count; i++) {
-            // LoginDTO's email regex requires a 2-3 letter TLD, so ".local"
-            // (5 letters) would silently make these accounts unable to log in.
-            String email = emailPrefix + i + "@miniota.com";
-            if (userRepository.existsByEmail(email)) {
-                continue;
-            }
-            User user = new User();
-            user.setEmail(email);
-            user.setPassword(passwordEncoder.encode("123456"));
-            user.setFullName("Test " + roleName + " " + i);
-            user.setRoles(Set.of(role));
-            user.setRole(RoleEnum.CUSTOMER);
-            userRepository.save(user);
-        }
-    }
     private void seedPermissions() {
 
         Map<String, String> permissions = Map.ofEntries(

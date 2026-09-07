@@ -63,9 +63,18 @@ public class User {
     @JsonIgnore
     private List<Review> reviews;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "user_roles",joinColumns = @JoinColumn(name = "user_id"),inverseJoinColumns = @JoinColumn(name = "role_id"))
-    Set<Role> roles;
+    // Role THẬT (cấp quyền qua Role.permissions) — khác field `role` (RoleEnum)
+    // phía trên chỉ mang tính hiển thị/cosmetic, không cấp quyền gì. Đổi từ
+    // ManyToMany (Set<Role>, bảng trung gian user_roles) sang ManyToOne thật
+    // theo đúng yêu cầu nghiệp vụ: 1 user chỉ có ĐÚNG 1 role, 1 role có nhiều
+    // user. Đặt tên roleEntity (không phải "role") để không đụng field
+    // RoleEnum `role` đã có sẵn ở trên — 2 khái niệm khác nhau, cột DB khác
+    // nhau ("role" vs "role_id"). Đã migrate dữ liệu cũ từ user_roles sang
+    // cột role_id trước khi đổi field này (không mất dữ liệu — tại thời điểm
+    // migrate, không user nào có >1 role nên chuyển 1-1 an toàn).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id")
+    private Role roleEntity;
 
     // 1 hotel có nhiều user (Manager/Staff/Reception/Owner), 1 user chỉ
     // thuộc đúng 1 hotel — khoá ngoại thật nằm ở đây (cột hotel_id trên

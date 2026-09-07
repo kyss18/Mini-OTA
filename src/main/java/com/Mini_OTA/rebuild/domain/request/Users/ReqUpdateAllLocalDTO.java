@@ -22,4 +22,10 @@ public class ReqUpdateAllLocalDTO {
     private String phone;
     private String fullName;
     private String username;
+    // Cùng quy ước "null = giữ nguyên" như các field String ở trên (không
+    // dùng để BỎ gán hotel khỏi 1 user đã có — chưa hỗ trợ, giống việc các
+    // field String khác cũng không có cách "xoá về rỗng" qua endpoint này).
+    // 0 (hotel "Hệ thống") bị UserService.update_All() chặn tường minh, cùng
+    // lý do như ReqCreateUserDTO.hotelId.
+    private Long hotelId;
 }

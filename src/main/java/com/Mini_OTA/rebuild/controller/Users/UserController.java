@@ -137,8 +137,17 @@ public class UserController {
     // nhập (kể cả customer thường) cũng gán được BẤT KỲ role nào (kể cả
     // ROLE_ADMIN) cho BẤT KỲ user nào, kể cả tự gán cho chính mình — tự nâng
     // quyền lên admin toàn hệ thống chỉ bằng 1 request.
+    //
+    // Bug thật vừa vấp: quyền yêu cầu ở đây là "USER_UPDATE" — permission NÀY
+    // KHÔNG TỒN TẠI trong catalog thật (chỉ có USER_UPDATE_OWN/USER_UPDATE_ALL,
+    // xem StartupRunner.seedPermissions), nên @PreAuthorize này KHÔNG BAO GIỜ
+    // pass được, kể cả với admin@gmail.com (ROLE_ADMIN có union TOÀN BỘ
+    // permission thật đang tồn tại, nhưng "USER_UPDATE" không tồn tại thì
+    // không có gì để union vào) — admin tổng toàn quyền vẫn bị 403 khi gán
+    // role cho user. Đổi sang đúng tên permission thật đang dùng cho các thao
+    // tác "admin sửa user khác" khác (khớp PUT /admin/users/{userId}).
     @PostMapping("/users/{userId}/roles")
-    @PreAuthorize("hasAuthority('USER_UPDATE')")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
     @ApiMessage("add role for user")
     public ResponseEntity<User> addRole(@Valid @PathVariable Long userId,
