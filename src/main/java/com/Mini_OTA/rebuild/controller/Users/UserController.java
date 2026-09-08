@@ -37,11 +37,7 @@ public class UserController {
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
-    // Get me — id lấy thẳng từ JWT của người gọi, không nhận id từ request
-    // (trước đây có @PathVariable Long id nhưng path "/users/me" không có
-    // {id} nào cả — Long id luôn null, chưa từng chạy đúng, bug thật vừa
-    // sửa). Đã tự chỉ đọc hồ sơ CHÍNH MÌNH nên không cần check quyền
-    // USER_READ nữa — chỉ cần đăng nhập (USER_READ_OWN) là đủ.
+   
     @GetMapping("/users/me")
     @PreAuthorize("hasAuthority('USER_READ_OWN')")
     @ResponseBody
@@ -67,11 +63,7 @@ public class UserController {
         return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
 //Update user
-    // Trước đây gọi nhầm userService.update(ReqUpdateUserDTO) — method dùng
-    // cho admin sửa user khác (bắt buộc id, không xác thực lại password) —
-    // đổi đúng sang update_own(ReqUpdateMeLocal): id tự lấy từ JWT (không
-    // nhận id từ client), bắt buộc gửi đúng password HIỆN TẠI để xác thực
-    // lại trước khi cho sửa, field nào để trống thì giữ nguyên.
+   
     @PutMapping("/users/me/local")
     @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
@@ -121,10 +113,7 @@ public class UserController {
     public ResponseEntity<ResUserPagniate> getUserAllPermission(Pageable pageable) throws NotFound {
         return ResponseEntity.ok(userService.fetch_all_permission(pageable));
     }
-    //get user by id
-    // Bật lại — bị comment ra để lại lỗ hổng thật: bất kỳ ai đăng nhập (kể cả
-    // customer thường) cũng xem được hồ sơ đầy đủ (email/phone/roles) của
-    // BẤT KỲ user nào chỉ bằng cách đổi userId trên URL.
+
     @GetMapping("/admin/users/{userId}")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
@@ -133,19 +122,7 @@ public class UserController {
 
         return ResponseEntity.ok( this.userService.fetch_id_all(userId));
     }
-    // Bật lại — bị comment ra để lại lỗ hổng NGHIÊM TRỌNG: bất kỳ ai đăng
-    // nhập (kể cả customer thường) cũng gán được BẤT KỲ role nào (kể cả
-    // ROLE_ADMIN) cho BẤT KỲ user nào, kể cả tự gán cho chính mình — tự nâng
-    // quyền lên admin toàn hệ thống chỉ bằng 1 request.
-    //
-    // Bug thật vừa vấp: quyền yêu cầu ở đây là "USER_UPDATE" — permission NÀY
-    // KHÔNG TỒN TẠI trong catalog thật (chỉ có USER_UPDATE_OWN/USER_UPDATE_ALL,
-    // xem StartupRunner.seedPermissions), nên @PreAuthorize này KHÔNG BAO GIỜ
-    // pass được, kể cả với admin@gmail.com (ROLE_ADMIN có union TOÀN BỘ
-    // permission thật đang tồn tại, nhưng "USER_UPDATE" không tồn tại thì
-    // không có gì để union vào) — admin tổng toàn quyền vẫn bị 403 khi gán
-    // role cho user. Đổi sang đúng tên permission thật đang dùng cho các thao
-    // tác "admin sửa user khác" khác (khớp PUT /admin/users/{userId}).
+   
     @PostMapping("/users/{userId}/roles")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody

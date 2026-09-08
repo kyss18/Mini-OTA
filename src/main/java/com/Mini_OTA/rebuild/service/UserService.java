@@ -44,32 +44,13 @@ public class UserService {
         User user=new User();
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
-        // role null (vd. khách tự đăng ký ở trang công khai, không gửi field
-        // này) làm JwtUtils.createRefToken NPE ngay lúc đăng nhập lần đầu
-        // (JwtClaimsSet.Builder.claim ném IllegalArgumentException khi value
-        // null) — đã xác nhận thật bằng LoginDebugTest. Mặc định CUSTOMER để
-        // luôn có role hợp lệ.
         user.setRole(req.getRole() != null ? req.getRole() : RoleEnum.CUSTOMER);
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
     user.setUserName(req.getUsername());
-        // "role" ở trên chỉ là field enum hiển thị, KHÔNG cấp quyền gì (xem
-        // ghi chú ADMIN.md mục Roles) — quyền thật nằm ở user.roles (bảng
-        // user_roles, quan hệ Role/Permission). Trước đây khách tự đăng ký
-        // không được gán Role thật nào cả, nên mọi @PreAuthorize("hasAuthority
-        // (...)") đều fail dù đã login đúng (xác nhận thật: tự đăng ký rồi gọi
-        // GET /bookings/me luôn trả 403 dù role CUSTOMER đã có đủ quyền
-        // BOOKING_READ_OWN). Tự gán Role tên "CUSTOMER" (do admin tạo tay
-        // trong trang Phân quyền) nếu có — không có thì bỏ qua, không chặn
-        // đăng ký (role chỉ là bonus quyền, không phải điều kiện tạo tài khoản).
+        
         this.roleRepository.findByRoleName("CUSTOMER")
                 .ifPresent(user::setRoleEntity);
-        // Bug thật vừa vấp: FE gửi hotelId lên (dropdown "Khách sạn phụ
-        // trách") nhưng ReqCreateUserDTO trước đây không có field này nên
-        // Jackson âm thầm bỏ qua — chọn gì ở form cũng không lưu được, user
-        // tạo xong luôn có hotelId=null dù đã chọn 1 hotel. hotelId=0 (hotel
-        // "Hệ thống") bị chặn tường minh — sentinel đó chỉ dành cho tài khoản
-        // admin gốc do StartupRunner sinh ra.
         if (req.getHotelId() != null) {
             if (req.getHotelId() == 0L) {
                 throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
@@ -127,13 +108,7 @@ public class UserService {
     public Optional<User> findByEmailWithPermissions(String email) {
         return this.userRepository.findByEmailGetPermission(email);
     }
-    // Bug thật đã xác nhận: @Cacheable ở đây dùng Redis (CacheManager mặc
-    // định), nhưng Redis không phải lúc nào cũng chạy sẵn ở máy dev — mọi
-    // request tới GET /users/{id} thì crash cứng 500 "Unable to connect to
-    // Redis" thay vì chỉ chậm hơn (mất cache). Đây lại là endpoint trang
-    // /account (tự đọc hồ sơ mình) gọi liên tục, nên bỏ cache thay vì bắt cả
-    // dự án phải luôn chạy kèm Redis chỉ để đọc 1 user theo id (đã có index
-    // primary key, tra thẳng DB đã đủ nhanh).
+    
     public ResUser fetch_id(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
@@ -169,15 +144,24 @@ public class UserService {
     }
 
 
+    // Bug thật vừa vấp: user còn dòng cũ trong bảng user_roles (tàn dư từ
+    // trước khi đổi User↔Role sang ManyToOne thật, xem UserRepository.
+    // deleteLegacyUserRoleLinks) thì deleteById ở dưới ném lỗi khoá ngoại
+    // (user_roles.user_id -> users.id), xoá user thất bại. Dọn dòng cũ trước
+    // — @Transactional để 2 lệnh ghi (dọn user_roles + xoá user) cùng 1
+    // transaction, không rollback nửa chừng.
+    @Transactional
     public void delete(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
+            this.userRepository.deleteLegacyUserRoleLinks(id);
             this.userRepository.deleteById(id);
         }
         else {
             throw new ExceptMessage("Id isn't exist");
         }
-}
+    }
+    
     public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
         Optional<User> optionalUser= this.userRepository.findById(req.getId());
         if (optionalUser.isPresent()){
