@@ -61,6 +61,11 @@ public class UserService {
         }
         User save_user= this.userRepository.save(user);
         ResUser resUserCreate=new ResUser();
+        // Bug thật vừa vấp: thiếu dòng này — resUserCreate.setId() chưa từng
+        // được gọi ở đây, nên response tạo user luôn trả id: null dù DB đã
+        // lưu đúng. FE cần id thật ngay sau khi tạo (vd. để gán role tiếp
+        // theo mà không phải load lại danh sách).
+        resUserCreate.setId(save_user.getId());
         resUserCreate.setEmail(save_user.getEmail());
         resUserCreate.setFullName(save_user.getFullName());
         resUserCreate.setPhone(save_user.getPhone());
@@ -144,12 +149,6 @@ public class UserService {
     }
 
 
-    // Bug thật vừa vấp: user còn dòng cũ trong bảng user_roles (tàn dư từ
-    // trước khi đổi User↔Role sang ManyToOne thật, xem UserRepository.
-    // deleteLegacyUserRoleLinks) thì deleteById ở dưới ném lỗi khoá ngoại
-    // (user_roles.user_id -> users.id), xoá user thất bại. Dọn dòng cũ trước
-    // — @Transactional để 2 lệnh ghi (dọn user_roles + xoá user) cùng 1
-    // transaction, không rollback nửa chừng.
     @Transactional
     public void delete(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
@@ -307,17 +306,6 @@ public class UserService {
 
         return resUserPagniate;
     }
-    // User↔Role giờ là ManyToOne thật (1 user 1 role) — trước đây nhận
-    // Set<Long> roleIds và GÁN THAY THẾ toàn bộ role cũ bằng danh sách mới
-    // (đã cộng dồn được nhiều role/user). Giờ chỉ nhận đúng 1 roleId, thay
-    // thế role hiện tại (nếu có) bằng role mới.
-    public User addroles(Long id, UserRoleRequest userRoleRequest) throws NotFound {
-        User user = this.userRepository.findById(id).orElseThrow(() -> new NotFound("User not found"));
-        Role role = this.roleRepository.findById(userRoleRequest.getRoleId())
-                .orElseThrow(() -> new NotFound("Role not found"));
-        user.setRoleEntity(role);
-        return this.userRepository.save(user);
-    }
     //User update own
     public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
         Long id= JwtUtils.getIdUserLogin();
@@ -430,7 +418,10 @@ public class UserService {
                 || (targetUser.getPassword() != null && passwordEncoder.matches(req.getPassword(), targetUser.getPassword()));
         boolean hotelUnchanged = req.getHotelId() == null
                 || (targetUser.getHotel() != null && req.getHotelId().equals(targetUser.getHotel().getId()));
-        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && usernameUnchanged && passwordUnchanged && hotelUnchanged) {
+        boolean roleUnchanged = req.getRoleId() == null
+                || (targetUser.getRoleEntity() != null && req.getRoleId().equals(targetUser.getRoleEntity().getId()));
+        if (emailUnchanged && phoneUnchanged && fullNameUnchanged && usernameUnchanged && passwordUnchanged
+                && hotelUnchanged && roleUnchanged) {
             throw new ExceptMessage("Nothing change");
         }
 
@@ -463,6 +454,22 @@ public class UserService {
             Hotel hotel = this.hotelRepository.findById(req.getHotelId())
                     .orElseThrow(() -> new ExceptMessage("Hotel not found"));
             targetUser.setHotel(hotel);
+        }
+        // Gộp từ endpoint POST /users/{userId}/roles cũ (đã xoá, xem
+        // ReqUpdateAllLocalDTO.roleId) — cùng 1 request sửa cả role. Chặn
+        // gán role có level <= level của người gọi (không tự tạo ra người
+        // ngang/mạnh hơn mình) — cùng quy ước RoleService.update_role/create;
+        // endpoint addRole cũ hoàn toàn KHÔNG có check này, 1 owner/staff bất
+        // kỳ có USER_UPDATE_ALL có thể tự gán ROLE_ADMIN cho bất kỳ ai, kể cả
+        // chính mình (isSelf ở bước 2 chặn tự sửa hồ sơ mình rồi, nhưng gán
+        // role mạnh hơn mình cho NGƯỜI KHÁC thì vẫn lọt).
+        if (req.getRoleId() != null) {
+            Role role = this.roleRepository.findById(req.getRoleId())
+                    .orElseThrow(() -> new ExceptMessage("Role not found"));
+            if (role.getLevel() <= callerLevel) {
+                throw new Forbidden("You cannot assign an equal or higher role level");
+            }
+            targetUser.setRoleEntity(role);
         }
 
         User saved = this.userRepository.save(targetUser);

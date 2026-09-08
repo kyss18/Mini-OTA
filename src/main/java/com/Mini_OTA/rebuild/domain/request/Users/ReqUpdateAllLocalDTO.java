@@ -28,4 +28,12 @@ public class ReqUpdateAllLocalDTO {
     // 0 (hotel "Hệ thống") bị UserService.update_All() chặn tường minh, cùng
     // lý do như ReqCreateUserDTO.hotelId.
     private Long hotelId;
+    // Gộp từ endpoint POST /users/{userId}/roles cũ (đã xoá) — 1 request duy
+    // nhất sửa hết profile lẫn role, không còn 2 lời gọi API tách rời cho
+    // cùng 1 hành động "admin sửa user khác" nữa. Cùng quy ước null = giữ
+    // nguyên. UserService.update_All() chặn không cho gán role có level <=
+    // level của người gọi (không tự tạo ra người ngang/mạnh hơn mình) — bảo
+    // mật thật kế thừa từ RoleService, endpoint addRole cũ KHÔNG hề có check
+    // này.
+    private Long roleId;
 }

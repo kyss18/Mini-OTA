@@ -87,7 +87,7 @@ Root package: `com.Mini_OTA.rebuild`.
   `@Autowired`).
 - Endpoint naming is REST-ish plural nouns: `/hotels`, `/bookings`, `/users`,
   with nested scoping paths for role-specific views: `/admin/users/**`,
-  `/owner/bookings`, `/users/{userId}/roles`, `/users/me/**`,
+  `/owner/bookings`, `/users/me/**`,
   `bookings/me` (note: missing leading `/` on this one path literal in
   `BookingController.getAllByUser`).
 - HTTP verbs map fairly conventionally to CRUD, with `PATCH` reserved for a
@@ -230,7 +230,7 @@ Code-level conventions:
   - Request: `Req<Verb><Noun>DTO` is the majority pattern
     (`ReqCreateHotelDTO`, `ReqUpdateRoomDTO`, `ReqCreateUserDTO`), but
     `<Verb><Noun>Request` also appears (`CreateReviewRequest`,
-    `UpdateReviewRequest`, `RoleCreateRequest`, `UserRoleRequest`).
+    `UpdateReviewRequest`, `RoleCreateRequest`).
   - Response: `Res<Noun>DTo`/`Res<Noun>` is the majority pattern
     (`ResHotelDTo`, `ResUser`, `ResHotelPaginate`, `ResUserPagniate` — note
     the misspelling "Pagniate", used consistently as the actual class name),
@@ -248,8 +248,8 @@ Code-level conventions:
 - **Entities are returned directly in multiple places**, bypassing response
   DTOs entirely: `HotelController.create`/`uploadHotelImg` return `Hotel`;
   `BookingController` returns `Booking` from nearly every endpoint;
-  `UserController.addRole` returns `User`; `UserService.update_own` returns
-  `User`. This is inconsistent with the `ResX` DTO pattern used by
+  `UserController.getById`/`UserService.update_own` return `User`. This is
+  inconsistent with the `ResX` DTO pattern used by
   `UserService.fetch_id`/`fetch_all`/`create_user`/`update` — see
   [Inconsistencies](#inconsistencies).
 - Pagination response DTOs share one shape: a `Meta meta` field
@@ -432,7 +432,7 @@ Coding-level rules that affect implementation:
 
 - **Entities returned directly instead of response DTOs**: `HotelController`
   (`create`, `uploadHotelImg`), `BookingController` (almost every endpoint),
-  `UserController.addRole`, `UserService.update_own` return the raw JPA
+  `UserController.getById`, `UserService.update_own` return the raw JPA
   entity (`Hotel`/`Booking`/`User`), while `UserService`'s other methods and
   most other controllers convert to a `ResX` DTO first. This also means
   those entity fields' `@JsonIgnore` annotations are the *only* thing
