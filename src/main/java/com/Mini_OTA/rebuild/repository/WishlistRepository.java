@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.View;
 import com.Mini_OTA.rebuild.domain.Wishlist;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,4 +15,8 @@ public interface WishlistRepository extends JpaRepository<Wishlist, Long> {
 
     List<Wishlist> findAllByUserId(Long userId);
     Optional<Wishlist> findByRoomIdAndUserId(Long roomId, Long userId);
+
+    // Check nhanh "user này đã lưu room này chưa" bằng đúng 1 query, trả boolean.
+    @Query("select (count(w) > 0) from Wishlist w where w.room.id = :roomId and w.user.id = :userId")
+    boolean existsByRoomAndUser(@Param("roomId") Long roomId, @Param("userId") Long userId);
 }

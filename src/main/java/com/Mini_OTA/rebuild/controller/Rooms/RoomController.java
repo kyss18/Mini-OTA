@@ -7,6 +7,7 @@ import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import com.google.api.client.util.SecurityUtils;
@@ -50,7 +51,7 @@ public class RoomController {
     @GetMapping("/rooms/{id}")
     @ResponseBody
     @ApiMessage("Fetch id Room")
-    public ResponseEntity<Room> fetch_room(@PathVariable("id") Long id) throws Exception {
+    public ResponseEntity<ResRoomDTo> fetch_room(@PathVariable("id") Long id) throws Exception {
         return ResponseEntity.ok(this.roomService.fetch_id(id));
     }
     @DeleteMapping("/rooms/{id}")

@@ -6,6 +6,7 @@ import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -31,11 +32,12 @@ public class RoomService {
     private final DiscountRepository discountRepository;
     private final AuthorizeUtil authorizeUtil;
     private final UserRepository userRepository;
+    private final WishlistRepository wishlistRepository;
 
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
                        RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
-                       UserRepository userRepository) {
+                       UserRepository userRepository, WishlistRepository wishlistRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
@@ -46,6 +48,7 @@ public class RoomService {
 
         this.authorizeUtil = authorizeUtil;
         this.userRepository = userRepository;
+        this.wishlistRepository = wishlistRepository;
     }
 //before create room check if hotel exits in this user first
 
@@ -103,14 +106,43 @@ public class RoomService {
         }
         return this.fileService.get_RoomImg_Thumbnail(optionalRoom.get().getHotel().getId(),id);
     }
-    public Room fetch_id(Long id) throws ExceptMessage{
+    public ResRoomDTo fetch_id(Long id) throws ExceptMessage{
         Optional<Room> optionalRoom=this.roomRepository.findById(id);
-        if (optionalRoom.isPresent()){
-            return optionalRoom.get();
-        }
-        else {
+        if (optionalRoom.isEmpty()){
             throw new ExceptMessage("This room is not exist");
         }
+        Room room=optionalRoom.get();
+
+        // Endpoint này công khai (xem SecurityConfig.PUBLIC_GET_ENDPOINTS) nên
+        // request có thể không có token. Chỉ tra wishlist khi thực sự có user
+        // đăng nhập: getCurrentUserLogin() null-safe, getIdUserLogin() thì không.
+        boolean wishlisted=false;
+        if (JwtUtils.getCurrentUserLogin().isPresent()){
+            Long userId= JwtUtils.getIdUserLogin();
+            // đúng 1 query: exists (room_id, user_id) trong bảng wishlists
+            wishlisted=this.wishlistRepository.existsByRoomAndUser(id,userId);
+        }
+
+        ResRoomDTo dto=new ResRoomDTo();
+        dto.setId(room.getId());
+        dto.setName(room.getName());
+        dto.setPrice(room.getPrice());
+        dto.setThumbnail(room.getThumbnail());
+        dto.setCapacity(room.getCapacity());
+        dto.setAllowSmoking(room.getAllowSmoking());
+        dto.setAllowPets(room.getAllowPets());
+        dto.setCancellationPolicy(room.getCancellationPolicy());
+        dto.setDescription(room.getDescription());
+        dto.setCreatedAt(room.getCreatedAt());
+        dto.setUpdatedAt(room.getUpdatedAt());
+        dto.setCreatedBy(room.getCreatedBy());
+        dto.setUpdatedBy(room.getUpdatedBy());
+        dto.setRoomType(room.getRoomType());
+        dto.setAmenities(room.getAmenities());
+        dto.setImages(room.getImages());
+        dto.setDiscountDetails(room.getDiscountDetails());
+        dto.setWishlisted(wishlisted);
+        return dto;
     }
     @Transactional
     public void delete_room(Long room_id) throws Exception,Forbidden {
