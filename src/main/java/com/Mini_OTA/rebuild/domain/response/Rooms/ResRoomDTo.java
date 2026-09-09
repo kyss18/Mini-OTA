@@ -10,6 +10,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 // Response DTO cho GET /api/v1/rooms/{id}.
@@ -45,4 +46,15 @@ public class ResRoomDTo {
     // true nếu room này nằm trong wishlist của user đang gọi (request có bearer
     // token hợp lệ); false nếu khách vãng lai hoặc user chưa lưu phòng này.
     private Boolean wishlisted;
+
+    // Booking window — tính lại mỗi lần fetch room:
+    //   minDate = now + 36h, maxDate = now + 2 tháng.
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private LocalDate minDate;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private LocalDate maxDate;
+
+    // Các khoảng ngày đã có booking, cắt về trong [minDate, maxDate]. Booking
+    // nằm hoàn toàn ngoài window thì không xuất hiện ở đây.
+    private List<ResUnavailableRange> unavailableRanges;
 }

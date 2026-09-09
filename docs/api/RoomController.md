@@ -36,6 +36,18 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
 - **Path param:** `id` (Long)
 - **Response** — `data`: [`ResRoomDTo`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Rooms/ResRoomDTo.java) — an allowlist of public `Room` fields (`id`, `name`, `price`, `thumbnail`, `capacity`, `allowSmoking`, `allowPets`, `cancellationPolicy`, `description`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, `roomType`, `amenities`, `images`, `discountDetails`) plus:
   - `wishlisted` (boolean) — `true` when the request carries a valid bearer token **and** the caller has this room saved in `wishlists`; `false` otherwise (including anonymous callers). The membership check is a single `count > 0` query.
+  - `minDate` / `maxDate` (`yyyy-MM-dd`) — the bookable window, recomputed on every fetch: `minDate` = now + 36 hours, `maxDate` = now + 2 months.
+  - `unavailableRanges` — array of `{ "startDate": "yyyy-MM-dd", "endDate": "yyyy-MM-dd" }`, one per existing booking of this room that overlaps the window (`checkIn < maxDate AND checkOut > minDate`), each clamped to the window (`startDate = max(checkIn, minDate)`, `endDate = min(checkOut, maxDate)`). Bookings entirely outside the window are excluded. Fetched with one query; clamping is in memory. There is no availability table — this is derived from `bookings` each time.
+  ```json
+  {
+    "minDate": "2026-09-11",
+    "maxDate": "2026-11-09",
+    "unavailableRanges": [
+      { "startDate": "2026-09-11", "endDate": "2026-09-12" },
+      { "startDate": "2026-11-05", "endDate": "2026-11-09" }
+    ]
+  }
+  ```
 - Not found → `400` (`ExceptMessage` "This room is not exist").
 
 ## `GET /api/v1/hotel/{id_hotel}/rooms`
@@ -55,6 +67,7 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
   ```
   - `meta.current` is **1-indexed** (`page + 1`); `meta.pageSize` echoes the requested `size`.
   - `wishlisted` per room: `false` for anonymous callers; `true`/`false` per room when a valid bearer token is sent.
+  - `minDate` / `maxDate` / `unavailableRanges` are **only populated by `GET /api/v1/rooms/{id}`**; on this list endpoint they are `null`.
 - **Hotel not found** → `404` (`NotFound` "Hotel not found"). An existing hotel with no rooms → `200` with `result: []`.
 
 ## `DELETE /api/v1/rooms/{id}`

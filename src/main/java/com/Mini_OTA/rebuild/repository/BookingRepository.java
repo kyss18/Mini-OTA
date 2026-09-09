@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,4 +29,19 @@ SELECT b FROM Booking b WHERE b.room.hotel.id = (select u.hotel.id from User u w
 
     @Query("select b from Booking b left join b.user u where b.id = :id and (b.guestEmail = :email or u.email = :email)")
     Optional<Booking> findByIdAndEmail(@Param("id") Long id, @Param("email") String email);
+
+    // Chỉ lấy các booking của room này có GIAO với booking window
+    // [minDate, maxDate) — đúng 1 query. Booking nằm hoàn toàn trước minDate
+    // hoặc hoàn toàn sau maxDate bị loại ngay ở DB, không kéo về rồi lọc.
+    // Điều kiện overlap: checkIn < maxDate AND checkOut > minDate.
+    @Query("""
+select b from Booking b
+where b.room.id = :roomId
+  and b.checkIn < :maxDate
+  and b.checkOut > :minDate
+order by b.checkIn
+""")
+    List<Booking> findOverlappingByRoom(@Param("roomId") Long roomId,
+                                        @Param("minDate") LocalDate minDate,
+                                        @Param("maxDate") LocalDate maxDate);
 }

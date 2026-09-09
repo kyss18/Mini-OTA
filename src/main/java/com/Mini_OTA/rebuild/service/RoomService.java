@@ -8,6 +8,7 @@ import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -19,6 +20,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -38,11 +41,12 @@ public class RoomService {
     private final AuthorizeUtil authorizeUtil;
     private final UserRepository userRepository;
     private final WishlistRepository wishlistRepository;
+    private final BookingRepository bookingRepository;
 
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
                        RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
-                       UserRepository userRepository, WishlistRepository wishlistRepository) {
+                       UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
@@ -54,6 +58,7 @@ public class RoomService {
         this.authorizeUtil = authorizeUtil;
         this.userRepository = userRepository;
         this.wishlistRepository = wishlistRepository;
+        this.bookingRepository = bookingRepository;
     }
 //before create room check if hotel exits in this user first
 
@@ -147,6 +152,24 @@ public class RoomService {
         dto.setImages(room.getImages());
         dto.setDiscountDetails(room.getDiscountDetails());
         dto.setWishlisted(wishlisted);
+
+        // Booking window tính lại mỗi lần fetch: minDate = now + 36h,
+        // maxDate = now + 2 tháng. minDate lấy phần ngày sau khi cộng giờ.
+        LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
+        LocalDate maxDate = LocalDate.now().plusMonths(2);
+
+        // Đúng 1 query: chỉ các booking của room này có giao với window.
+        // Cắt (clamp) từng booking về trong window ngay trong bộ nhớ:
+        //   startDate = MAX(checkIn, minDate), endDate = MIN(checkOut, maxDate).
+        List<ResUnavailableRange> unavailableRanges = new ArrayList<>();
+        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate)) {
+            LocalDate startDate = booking.getCheckIn().isBefore(minDate) ? minDate : booking.getCheckIn();
+            LocalDate endDate = booking.getCheckOut().isAfter(maxDate) ? maxDate : booking.getCheckOut();
+            unavailableRanges.add(new ResUnavailableRange(startDate, endDate));
+        }
+        dto.setMinDate(minDate);
+        dto.setMaxDate(maxDate);
+        dto.setUnavailableRanges(unavailableRanges);
         return dto;
     }
 
