@@ -1,0 +1,25 @@
+package com.Mini_OTA.rebuild.media.dto;
+
+import com.Mini_OTA.rebuild.media.MediaOwnerType;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+@Data
+public class ConfirmRequest {
+    @NotBlank(message = "mediaId is required")
+    private String mediaId;
+
+    @NotNull(message = "ownerType is required")
+    private MediaOwnerType ownerType;
+
+    @NotNull(message = "ownerId is required")
+    private Long ownerId;
+
+    @NotBlank(message = "key is required")
+    private String key;
+
+    // Không bắt buộc — bỏ trống thì MediaService tự xếp vào cuối danh sách
+    // ảnh hiện có của owner này.
+    private Integer sortOrder;
+}

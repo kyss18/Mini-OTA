@@ -40,6 +40,15 @@ dependencies {
 	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
+	// Cloudflare R2 tương thích S3 API — dùng thẳng AWS SDK v2 (xem
+	// media/R2Config.java). apache-client bắt buộc kèm theo vì module 's3'
+	// không tự mang HTTP client nào, thiếu nó S3Client/S3Presigner sẽ ném
+	// SdkClientException lúc khởi động. Nếu Gradle báo không resolve được
+	// version này, cập nhật lên version mới nhất tại mvnrepository.com
+	// (nhóm software.amazon.awssdk).
+	implementation 'software.amazon.awssdk:s3:2.29.52'
+	implementation 'software.amazon.awssdk:apache-client:2.29.52'
+
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'

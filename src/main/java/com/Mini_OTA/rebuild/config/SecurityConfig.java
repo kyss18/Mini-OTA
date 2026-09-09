@@ -75,7 +75,11 @@ public class SecurityConfig {
             "/api/v1/provinces",
             "/api/v1/wards/provinces/*",
             // Tra cứu booking công khai (id + email) — không cần đăng nhập.
-            "/api/v1/bookings/lookup"
+            "/api/v1/bookings/lookup",
+            // Xem ảnh hotel/room không cần đăng nhập, giống hotels/rooms —
+            // GET duy nhất (POST/PUT/DELETE /media/** vẫn cần quyền, xem
+            // MediaController).
+            "/api/v1/media"
     };
 
     // POST duy nhất /bookings public — đặt phòng không cần tài khoản (xem
