@@ -101,8 +101,16 @@ public class RoleService {
         return this.roleRepository.save(role);
     }
     //detele role
+    // user_roles is owned by User.roles — Role.users is only the inverse side,
+    // so Hibernate does NOT clear the join rows when the Role is removed and
+    // MySQL rejects the delete (FK user_roles.role_id -> Roles.RoleID) as long
+    // as any user still holds the role. Drop all links in one bulk statement
+    // first, then delete the Role (Hibernate clears RolePermissions + Roles on
+    // flush).
+    @Transactional
     public void delete_role(Long id) throws NotFound{
         Role role=this.roleRepository.findRoleById(id).orElseThrow(()->new NotFound("Role not found"));
+        this.roleRepository.unlinkRoleFromAllUsers(id);
         this.roleRepository.delete(role);
 
     }

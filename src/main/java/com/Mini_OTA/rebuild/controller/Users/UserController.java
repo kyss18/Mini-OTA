@@ -59,13 +59,13 @@ public class UserController {
         this.userService.delete(id);
         return ResponseEntity.ok().build();
     }
-    @GetMapping("/users")
-    @PreAuthorize("hasAuthority('USER_READ')")
-    @ResponseBody
-    @ApiMessage("Users paginate")
-    public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
-        return ResponseEntity.ok(userService.fetch_all(specification,pageable));
-    }
+//    @GetMapping("/users")
+//    @PreAuthorize("hasAuthority('USER_READ')")
+//    @ResponseBody
+//    @ApiMessage("Users paginate")
+//    public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
+//        return ResponseEntity.ok(userService.fetch_all(specification,pageable));
+//    }
 //Update user
     // Trước đây gọi nhầm userService.update(ReqUpdateUserDTO) — method dùng
     // cho admin sửa user khác (bắt buộc id, không xác thực lại password) —
@@ -114,7 +114,7 @@ public class UserController {
         return ResponseEntity.ok(this.userService.update_All(userId, req));
     }
     //get all user
-    @GetMapping("/admin/users")
+    @GetMapping("/users")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get all user")

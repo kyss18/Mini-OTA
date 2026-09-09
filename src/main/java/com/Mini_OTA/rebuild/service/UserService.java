@@ -136,14 +136,18 @@ public class UserService {
     }
 
 
+    // Same FK class as RoleService.delete_role, other direction: user_roles
+    // (owned by User.roles) isn't cleared by a bare deleteById, so MySQL
+    // rejects "delete from users" (FK user_roles.user_id -> users.id) for any
+    // user that has a role. Load with the roles fetch-joined, clear the owning
+    // side so the join rows go on flush, then delete — bookings/reviews/
+    // wishlist/discounts still cascade via CascadeType.REMOVE on User.
+    @Transactional
     public void delete(Long id) throws ExceptMessage{
-        Optional<User> optionalUser=this.userRepository.findById(id);
-        if (optionalUser.isPresent()){
-            this.userRepository.deleteById(id);
-        }
-        else {
-            throw new ExceptMessage("Id isn't exist");
-        }
+        User user = this.userRepository.updateUserALL(id)
+                .orElseThrow(() -> new ExceptMessage("Id isn't exist"));
+        user.getRoles().clear();
+        this.userRepository.delete(user);
 }
     public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
         Optional<User> optionalUser= this.userRepository.findById(req.getId());
