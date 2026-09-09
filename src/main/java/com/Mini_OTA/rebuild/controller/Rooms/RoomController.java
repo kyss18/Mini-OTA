@@ -8,11 +8,13 @@ import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import com.google.api.client.util.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -53,6 +55,16 @@ public class RoomController {
     @ApiMessage("Fetch id Room")
     public ResponseEntity<ResRoomDTo> fetch_room(@PathVariable("id") Long id) throws Exception {
         return ResponseEntity.ok(this.roomService.fetch_id(id));
+    }
+    // Public — cùng lý do fetch_room / HotelController.getById
+    // (xem SecurityConfig.PUBLIC_GET_ENDPOINTS). Có token thì mỗi phòng kèm cờ
+    // wishlisted, không token thì wishlisted = false.
+    @GetMapping("/hotel/{id_hotel}/rooms")
+    @ResponseBody
+    @ApiMessage("Get all rooms from a hotel")
+    public ResponseEntity<ResRoomPaginate> get_all_room_from_hotel(@PathVariable("id_hotel") Long idHotel,
+                                                                   Pageable pageable) throws Exception {
+        return ResponseEntity.ok(this.roomService.get_rooms_from_hotel(idHotel, pageable));
     }
     @DeleteMapping("/rooms/{id}")
     @PreAuthorize("hasAnyAuthority('ROOM_DELETE_OWN', 'ROOM_DELETE_ALL')")

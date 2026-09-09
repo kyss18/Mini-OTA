@@ -7,16 +7,21 @@ import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -144,6 +149,81 @@ public class RoomService {
         dto.setWishlisted(wishlisted);
         return dto;
     }
+
+    // GET /api/v1/hotel/{id_hotel}/rooms — công khai, có phân trang.
+    // Hotel không tồn tại -> 404. Với mỗi phòng gắn cờ wishlisted (false nếu
+    // request không kèm token hợp lệ, giống fetch_id).
+    // @Transactional: các query đổ collection ở dưới phải chạy chung 1
+    // persistence context với trang phòng thì mới init đúng instance.
+    @Transactional
+    public ResRoomPaginate get_rooms_from_hotel(Long idHotel, Pageable pageable) {
+        // query 1 — chỉ check tồn tại, hotel không có -> 404 (khác list phòng rỗng)
+        if (!this.hotelRepository.existsById(idHotel)) {
+            throw new NotFound("Hotel not found");
+        }
+
+        // query 2 — endpoint công khai nên request có thể không kèm token.
+        // getCurrentUserLogin() null-safe, getIdUserLogin() thì không -> cùng guard
+        // như fetch_id. Chỉ lấy đúng danh sách roomId trong wishlist của user
+        // (1 query, không kéo cả entity Wishlist -> tránh N+1 trên Wishlist.room).
+        Set<Long> wishRoomIds = Collections.emptySet();
+        if (JwtUtils.getCurrentUserLogin().isPresent()) {
+            Long userId = JwtUtils.getIdUserLogin();
+            wishRoomIds = new HashSet<>(this.wishlistRepository.findRoomIdsByUserId(userId));
+        }
+
+        // query 3 (+ count) — trang phòng của hotel
+        int current = pageable.getPageNumber() + 1;
+        int pageSize = pageable.getPageSize();
+        Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, pageable);
+        List<Room> rooms = page.getContent();
+
+        // Đổ sẵn roomType/amenities/discountDetails/images cho cả trang bằng số
+        // query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map bên dưới.
+        if (!rooms.isEmpty()) {
+            List<Long> ids = rooms.stream().map(Room::getId).toList();
+            this.roomRepository.fetchAmenitiesAndType(ids);
+            this.roomRepository.fetchDiscountDetails(ids);
+            this.roomRepository.fetchImages(ids);
+        }
+
+        Meta meta = new Meta();
+        meta.setCurrent(current);
+        meta.setPageSize(pageSize);
+        meta.setTotal(page.getTotalElements());
+        meta.setTotalPages(page.getTotalPages());
+
+        List<ResRoomDTo> result = new ArrayList<>();
+        for (Room room : rooms) {
+            ResRoomDTo dto = new ResRoomDTo();
+            dto.setId(room.getId());
+            dto.setName(room.getName());
+            dto.setPrice(room.getPrice());
+            dto.setThumbnail(room.getThumbnail());
+            dto.setCapacity(room.getCapacity());
+            dto.setAllowSmoking(room.getAllowSmoking());
+            dto.setAllowPets(room.getAllowPets());
+            dto.setCancellationPolicy(room.getCancellationPolicy());
+            dto.setDescription(room.getDescription());
+            dto.setCreatedAt(room.getCreatedAt());
+            dto.setUpdatedAt(room.getUpdatedAt());
+            dto.setCreatedBy(room.getCreatedBy());
+            dto.setUpdatedBy(room.getUpdatedBy());
+            dto.setRoomType(room.getRoomType());
+            dto.setAmenities(room.getAmenities());
+            dto.setImages(room.getImages());
+            dto.setDiscountDetails(room.getDiscountDetails());
+            // set rỗng khi khách vãng lai -> contains() = false (khớp fetch_id)
+            dto.setWishlisted(wishRoomIds.contains(room.getId()));
+            result.add(dto);
+        }
+
+        ResRoomPaginate res = new ResRoomPaginate();
+        res.setMeta(meta);
+        res.setResult(result);
+        return res;
+    }
+
     @Transactional
     public void delete_room(Long room_id) throws Exception,Forbidden {
         Optional<Room> optionalRoom=this.roomRepository.findDetail(room_id);

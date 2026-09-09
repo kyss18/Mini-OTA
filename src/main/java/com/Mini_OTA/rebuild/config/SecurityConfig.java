@@ -71,6 +71,7 @@ public class SecurityConfig {
             "/api/v1/roomtype/*",
             "/api/v1/hotels/*/reviews",
             "/api/v1/rooms/*/reviews",
+            "/api/v1/hotel/*/rooms",
             "/api/v1/reviews/*",
             "/api/v1/provinces",
             "/api/v1/wards/provinces/*",

@@ -10,8 +10,8 @@ All routes below are prefixed as shown. Unless noted as **Public**, every endpoi
 | [RoleController](RoleController.md) | `/api/v1/roles` | Create/list/update/delete roles, assign permissions | — |
 | [PermissionController](PermissionController.md) | `/api/v1/permissions` | Read the permission catalog | — |
 | [UserController](UserController.md) | `/api/v1/users` | Register, read, update, delete users, assign roles | create (register) |
-| [HotelController](HotelController.md) | `/api/v1/hotels` | Hotel CRUD & paginated search | — |
-| [RoomController](RoomController.md) | `/api/v1/rooms` | Room CRUD | — |
+| [HotelController](HotelController.md) | `/api/v1/hotels` | Hotel CRUD & paginated search | `GET /hotels`, `GET /hotels/{id}` |
+| [RoomController](RoomController.md) | `/api/v1/rooms` | Room CRUD, public room browsing | `GET /rooms/{id}`, `GET /hotel/{id_hotel}/rooms` |
 | [RoomImageController](RoomImageController.md) | `/api/v1/room_img` | Room image upload/delete | — |
 | [RoomTypeController](RoomTypeController.md) | `/api/v1/roomtype` | Room type CRUD | — |
 | [AmenityController](AmenityController.md) | `/api/v1/amenity` | Amenity CRUD | — |

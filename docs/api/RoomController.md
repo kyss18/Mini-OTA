@@ -32,9 +32,30 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
 
 ## `GET /api/v1/rooms/{id}`
 
-- **Auth:** `ROOM_READ`
+- **Auth:** Public (`SecurityConfig.PUBLIC_GET_ENDPOINTS`, no `@PreAuthorize`).
 - **Path param:** `id` (Long)
-- **Response** — `data`: the `Room` entity, including `hotel`, `images`, `roomType`, `amenities`, `views`, `discountDetails`.
+- **Response** — `data`: [`ResRoomDTo`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Rooms/ResRoomDTo.java) — an allowlist of public `Room` fields (`id`, `name`, `price`, `thumbnail`, `capacity`, `allowSmoking`, `allowPets`, `cancellationPolicy`, `description`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, `roomType`, `amenities`, `images`, `discountDetails`) plus:
+  - `wishlisted` (boolean) — `true` when the request carries a valid bearer token **and** the caller has this room saved in `wishlists`; `false` otherwise (including anonymous callers). The membership check is a single `count > 0` query.
+- Not found → `400` (`ExceptMessage` "This room is not exist").
+
+## `GET /api/v1/hotel/{id_hotel}/rooms`
+
+- **Auth:** Public (`SecurityConfig.PUBLIC_GET_ENDPOINTS`, no `@PreAuthorize`).
+- **Purpose:** list every room of one hotel, paginated, for catalog browsing.
+- **Path param:** `id_hotel` (Long)
+- **Query params:** standard `Pageable` — `page` (**0-indexed**), `size`, `sort`. No filter param.
+- **Response** — `data`: [`ResRoomPaginate`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Rooms/ResRoomPaginate.java) — `meta` + `result`, where each `result` item is a `ResRoomDTo` (same shape as `GET /api/v1/rooms/{id}`, including `wishlisted`):
+  ```json
+  {
+    "meta": { "current": 1, "pageSize": 10, "totalPages": 1, "total": 2 },
+    "result": [
+      { "id": 1, "name": "Deluxe King Room", "price": 120.00, "...": "...", "wishlisted": false }
+    ]
+  }
+  ```
+  - `meta.current` is **1-indexed** (`page + 1`); `meta.pageSize` echoes the requested `size`.
+  - `wishlisted` per room: `false` for anonymous callers; `true`/`false` per room when a valid bearer token is sent.
+- **Hotel not found** → `404` (`NotFound` "Hotel not found"). An existing hotel with no rooms → `200` with `result: []`.
 
 ## `DELETE /api/v1/rooms/{id}`
 

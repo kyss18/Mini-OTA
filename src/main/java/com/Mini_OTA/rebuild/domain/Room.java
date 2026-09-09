@@ -38,7 +38,7 @@ public class Room {
     private String createdBy;
 
     private String updatedBy;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hotel_id")
     @JsonIgnore
     private Hotel hotel;
@@ -48,7 +48,7 @@ public class Room {
 
     // Trang công khai (xem/lọc phòng theo loại) cần field này — bỏ @JsonIgnore.
     // RoomType chỉ có 2 field (id, roomTypeName) nên không lo phình response.
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_type_id")
     private RoomType roomType;
 
