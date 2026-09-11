@@ -28,8 +28,5 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     )
     Page<User> findAllByEffectiveRoleLevelGreaterThan(@Param("level") Integer level, Pageable pageable);
 
-    @Modifying
-    @Query(value = "DELETE FROM user_roles WHERE user_id = :userId", nativeQuery = true)
-    void deleteLegacyUserRoleLinks(@Param("userId") Long userId);
 }
 

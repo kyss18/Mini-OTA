@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.media.dto;
 
+import com.Mini_OTA.rebuild.media.MediaKind;
 import com.Mini_OTA.rebuild.media.MediaOwnerType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,6 +16,9 @@ public class ConfirmRequest {
 
     @NotNull(message = "ownerId is required")
     private Long ownerId;
+
+    @NotNull(message = "kind is required")
+    private MediaKind kind;
 
     @NotBlank(message = "key is required")
     private String key;

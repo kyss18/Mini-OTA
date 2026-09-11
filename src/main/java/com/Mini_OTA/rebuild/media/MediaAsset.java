@@ -38,7 +38,13 @@ public class MediaAsset {
     @Column(nullable = false)
     private Long ownerId;
 
-    // Đường dẫn object thật trên R2, vd. media/ROOM/12/<uuid>.jpg.
+    // THUMBNAIL (1 ảnh, thay thế khi upload mới) hay PANORAMA (nhiều ảnh,
+    // chỉ ROOM) — xem MediaKind.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private MediaKind kind;
+
+    // Đường dẫn object thật trên R2, vd. hotels/3/rooms/12/panorama/<uuid>.jpg.
     @Column(nullable = false, unique = true)
     private String objectKey;
 

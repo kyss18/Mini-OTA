@@ -153,7 +153,7 @@ public class UserService {
     public void delete(Long id) throws ExceptMessage{
         Optional<User> optionalUser=this.userRepository.findById(id);
         if (optionalUser.isPresent()){
-            this.userRepository.deleteLegacyUserRoleLinks(id);
+
             this.userRepository.deleteById(id);
         }
         else {

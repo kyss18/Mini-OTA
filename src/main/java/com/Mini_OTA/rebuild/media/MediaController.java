@@ -48,10 +48,14 @@ public class MediaController {
 
     // Public — xem ảnh hotel/room không cần đăng nhập, giống GET
     // /hotels/**, /rooms/** (xem SecurityConfig.PUBLIC_GET_ENDPOINTS, đã
-    // thêm "/api/v1/media" vào đó).
+    // thêm "/api/v1/media" vào đó). kind bỏ trống = trả tất cả (thumbnail +
+    // panorama), truyền kind để lọc riêng từng loại.
     @GetMapping
-    public ResponseEntity<List<MediaAsset>> list(@RequestParam MediaOwnerType ownerType, @RequestParam Long ownerId) {
-        return ResponseEntity.ok(mediaService.list(ownerType, ownerId));
+    public ResponseEntity<List<MediaAsset>> list(
+            @RequestParam MediaOwnerType ownerType,
+            @RequestParam Long ownerId,
+            @RequestParam(required = false) MediaKind kind) {
+        return ResponseEntity.ok(mediaService.list(ownerType, ownerId, kind));
     }
 
     @DeleteMapping("/{id}")

@@ -45,14 +45,7 @@ public class UserController {
         return ResponseEntity.ok(this.userService.fetch_id(id));
     }
 
-    @DeleteMapping("/users/{id}")
-    @PreAuthorize("hasAuthority('USER_DELETE')")
-    @ResponseBody
-    @ApiMessage("Delete user by id")
-    public ResponseEntity<Void> delete(@PathVariable Long id) throws ExceptMessage {
-        this.userService.delete(id);
-        return ResponseEntity.ok().build();
-    }
+    
     @GetMapping("/users")
     @PreAuthorize("hasAuthority('USER_READ')")
     @ResponseBody
@@ -119,5 +112,14 @@ public class UserController {
     public ResponseEntity<User> getById(@PathVariable Long userId) throws ExceptMessage {
 
         return ResponseEntity.ok( this.userService.fetch_id_all(userId));
+    }
+
+    @DeleteMapping("/admin/users/{id}")
+    @PreAuthorize("hasAuthority('USER_DELETE')")
+    @ResponseBody
+    @ApiMessage("Delete user by id")
+    public ResponseEntity<Void> delete(@PathVariable Long id) throws ExceptMessage {
+        this.userService.delete(id);
+        return ResponseEntity.ok().build();
     }
 }
