@@ -23,6 +23,8 @@ dependencies {
 
 	testCompileOnly("org.projectlombok:lombok:1.18.46")
 	testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+
 	implementation "com.turkraft.springfilter:jpa:3.1.9"
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
