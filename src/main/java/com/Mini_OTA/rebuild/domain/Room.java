@@ -70,7 +70,7 @@ public class Room {
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
-    private List<Booking> bookings;
+    private List<BookingRoom> bookingRooms;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore

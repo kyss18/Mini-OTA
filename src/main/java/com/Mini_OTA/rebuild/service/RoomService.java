@@ -46,11 +46,13 @@ public class RoomService {
     private final UserRepository userRepository;
     private final WishlistRepository wishlistRepository;
     private final BookingRepository bookingRepository;
+    private final BookingRoomRepository bookingRoomRepository;
 
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
                        RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
-                       UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository) {
+                       UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
+                       BookingRoomRepository bookingRoomRepository) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
@@ -63,6 +65,7 @@ public class RoomService {
         this.userRepository = userRepository;
         this.wishlistRepository = wishlistRepository;
         this.bookingRepository = bookingRepository;
+        this.bookingRoomRepository = bookingRoomRepository;
     }
 //before create room check if hotel exits in this user first
 
@@ -420,13 +423,17 @@ public class RoomService {
             throw new NotFound(error);
         }
 
-        // query 2 — booking đang hiệu lực của tất cả room trong 1 lần gọi
+        // query 2 — booking đang hiệu lực của tất cả room trong 1 lần gọi.
+        // Đi qua BookingRoom (không phải Booking) vì 1 booking giờ có thể
+        // gồm nhiều room — roomId đúng phải lấy từ BookingRoom.room, không
+        // còn Booking.getRoom() (đã bỏ khi 1 booking hỗ trợ nhiều room).
         LocalDate today = LocalDate.now();
-        List<Booking> bookings = this.bookingRepository.findActiveByRoomIdsFromDate(roomIds, today);
+        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today);
 
         Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
-        for (Booking booking : bookings) {
-            Long roomId = booking.getRoom().getId();
+        for (BookingRoom bookingRoom : bookingRooms) {
+            Booking booking = bookingRoom.getBooking();
+            Long roomId = bookingRoom.getRoom().getId();
             LocalDate startDate = booking.getCheckIn().isBefore(today) ? today : booking.getCheckIn();
             LocalDate endDate = booking.getCheckOut();
             rangesByRoom.computeIfAbsent(roomId, k -> new ArrayList<>())

@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.services.Room;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.domain.BookingRoom;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
@@ -60,13 +61,19 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
 
     private Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut) {
         Booking booking = new Booking();
-        booking.setRoom(room);
         booking.setCheckIn(checkIn);
         booking.setCheckOut(checkOut);
         booking.setAmount(new BigDecimal("1000000"));
         booking.setBookingDate(LocalDateTime.now());
         booking.setExpirationTime(LocalDateTime.now().plusHours(1));
         booking.setPaymentStatus(PaymentStatus.Pending);
+
+        BookingRoom bookingRoom = new BookingRoom();
+        bookingRoom.setBooking(booking);
+        bookingRoom.setRoom(room);
+        bookingRoom.setPricePerNight(room.getPrice());
+        booking.setBookingRooms(List.of(bookingRoom));
+
         return bookingRepository.save(booking);
     }
 

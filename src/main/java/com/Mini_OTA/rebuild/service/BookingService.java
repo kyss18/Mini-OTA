@@ -3,10 +3,11 @@ package com.Mini_OTA.rebuild.service;
 import com.Mini_OTA.rebuild.config.CustomUserDetailloading;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDTO;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
-import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.nimbusds.jose.proc.SecurityContext;
@@ -18,56 +19,81 @@ import org.springframework.stereotype.Service;
 
 import javax.management.relation.Role;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class BookingService {
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
-    private final DiscountRepository discountRepository;
-    private final DisCountDetailRepository disCountDetailRepository;
+    private final BookingRoomRepository bookingRoomRepository;
     private final AuthorizeUtil authorizeUtil;
 
     public BookingService(BookingRepository bookingRepository,
-                          RoomRepository roomRepository, UserRepository userRepository, DiscountRepository discountRepository, DisCountDetailRepository disCountDetailRepository, AuthorizeUtil authorizeUtil) {
+                          RoomRepository roomRepository, UserRepository userRepository,
+                          BookingRoomRepository bookingRoomRepository, AuthorizeUtil authorizeUtil) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
-        this.discountRepository = discountRepository;
-        this.disCountDetailRepository = disCountDetailRepository;
+        this.bookingRoomRepository = bookingRoomRepository;
         this.authorizeUtil = authorizeUtil;
     }
-    public Booking create(ReqCreateBookingDTO reqCreateBookingDTO) throws NotFound,ExceptMessage{
-        Optional<Room> optionalRoom=this.roomRepository.findDetailWithDiscount(reqCreateBookingDTO.getRoomId());
-        List<String> error=new ArrayList<>();
-        DiscountDetail booking_discount=null;
-        if (optionalRoom.isEmpty()){
-            error.add("Room not found");
-        }
-        else {
-            if (reqCreateBookingDTO.getDiscountDetailId() != null) {
-                Optional<DiscountDetail> optionalDiscountDetail = disCountDetailRepository.findById(reqCreateBookingDTO.getDiscountDetailId());
-                if (optionalDiscountDetail.isEmpty()) {
-                    error.add("Discount not found");
-                } else {
-                    Room room=optionalRoom.get();
-                    DiscountDetail discountDetailfromDTO=optionalDiscountDetail.get();
-                    List<DiscountDetail> room_discount_detail=room.getDiscountDetails();
-                    if (!room_discount_detail.contains(discountDetailfromDTO)){
-                        error.add("This discount is not valid for this room");
-                    }
+    public ResBookingDTO create(ReqCreateBookingDTO reqCreateBookingDTO) throws NotFound, Confict {
+        List<String> error = new ArrayList<>();
 
-                    else {
-                        booking_discount=discountDetailfromDTO;
-                    }
-                }
+        LocalDate checkIn = reqCreateBookingDTO.getCheckIn();
+        LocalDate checkOut = reqCreateBookingDTO.getCheckOut();
+        LocalDate today = LocalDate.now();
+        if (checkIn.isBefore(today)) {
+            error.add("Check-in cannot be before today");
+        }
+        if (!checkOut.isAfter(checkIn)) {
+            error.add("Check-out must be after check-in");
+        }
+        if (!error.isEmpty()) {
+            throw new NotFound(error);
+        }
+
+        // Dedupe roomId qua Set trước khi tra DB.
+        List<Long> roomIds = new ArrayList<>(new HashSet<>(reqCreateBookingDTO.getRoomIds()));
+        List<Room> rooms = this.roomRepository.findAllById(roomIds);
+        Set<Long> foundRoomIds = new HashSet<>();
+        for (Room room : rooms) {
+            foundRoomIds.add(room.getId());
+        }
+        for (Long roomId : roomIds) {
+            if (!foundRoomIds.contains(roomId)) {
+                error.add("Room not found: " + roomId);
             }
+        }
+        if (!error.isEmpty()) {
+            throw new NotFound(error);
+        }
+
+        Set<Long> hotelIds = new HashSet<>();
+        for (Room room : rooms) {
+            hotelIds.add(room.getHotel().getId());
+        }
+        if (hotelIds.size() > 1) {
+            throw new NotFound("All rooms must belong to the same hotel");
+        }
+
+        // Có booking Pending/Completed nào của các room này giao với
+        // [checkIn, checkOut) không — nếu có, từ chối toàn bộ booking (không
+        // đặt một phần Room còn trống).
+        List<BookingRoom> conflicts = this.bookingRoomRepository.findOverlappingActiveByRoomIds(roomIds, checkIn, checkOut);
+        if (!conflicts.isEmpty()) {
+            List<String> conflictErrors = new ArrayList<>();
+            for (BookingRoom conflict : conflicts) {
+                conflictErrors.add("Room " + conflict.getRoom().getId() + " is not available for the selected dates");
+            }
+            throw new Confict(conflictErrors);
         }
 
         // Đặt phòng KHÔNG cần tài khoản: có JWT hợp lệ thì gắn vào user đó
@@ -95,11 +121,10 @@ public class BookingService {
         if (!error.isEmpty()){
             throw new NotFound(error);
         }
-        Room room=optionalRoom.get();
-        Booking booking=new Booking();
-        booking.setCheckIn(reqCreateBookingDTO.getCheckIn());
-        booking.setCheckOut(reqCreateBookingDTO.getCheckOut());
-        booking.setRoom(room);
+
+        Booking booking = new Booking();
+        booking.setCheckIn(checkIn);
+        booking.setCheckOut(checkOut);
         if (isGuest) {
             booking.setGuestFullName(reqCreateBookingDTO.getGuestFullName());
             booking.setGuestEmail(reqCreateBookingDTO.getGuestEmail());
@@ -107,40 +132,41 @@ public class BookingService {
         } else {
             booking.setUser(optionalUser.get());
         }
-        //logic discount
-
-
         booking.setBookingDate(LocalDateTime.now());
-        if (booking_discount != null) {
-            Discounts discount = booking_discount.getDiscounts();
-            BigDecimal amount = room.getPrice();
-            BigDecimal discountValue = discount.getDiscountValue();
-            BigDecimal discountAmount;
-            if (discount.getUnit() == DiscountUnit.PERCENT) {
-                discountAmount = amount
-                        .multiply(discountValue)
-                        .divide(BigDecimal.valueOf(100));
-                amount = amount.subtract(discountAmount);
-
-            } else {
-                amount = amount.subtract(discountValue);
-                discountAmount = discountValue;
-                //discountAmountSet = discountValue;
-            }
-            discountAmount = discountAmount.setScale(2, RoundingMode.HALF_UP);
-            amount = amount.setScale(2, RoundingMode.HALF_UP);
-            booking.setDiscount(discountAmount);
-            booking.setAmount(amount);
-        }
-        else {
-            booking.setDiscount(null);
-            booking.setAmount(room.getPrice());
-
-        }
         booking.setExpirationTime(LocalDateTime.now().plusDays(30));
         booking.setPaymentStatus(PaymentStatus.Pending);
-        return this.bookingRepository.save(booking);
 
+        List<BookingRoom> bookingRooms = new ArrayList<>();
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (Room room : rooms) {
+            BookingRoom bookingRoom = new BookingRoom();
+            bookingRoom.setBooking(booking);
+            bookingRoom.setRoom(room);
+            bookingRoom.setPricePerNight(room.getPrice());
+            bookingRooms.add(bookingRoom);
+            totalAmount = totalAmount.add(room.getPrice());
+        }
+        booking.setBookingRooms(bookingRooms);
+        booking.setAmount(totalAmount);
+
+        Booking saved = this.bookingRepository.save(booking);
+
+        ResBookingDTO res = new ResBookingDTO();
+        res.setBookingId(saved.getId());
+        res.setCheckIn(saved.getCheckIn());
+        res.setCheckOut(saved.getCheckOut());
+        res.setStatus(saved.getPaymentStatus());
+        res.setTotalAmount(saved.getAmount());
+        List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
+        for (BookingRoom bookingRoom : saved.getBookingRooms()) {
+            ResBookingRoomDTO roomRes = new ResBookingRoomDTO();
+            roomRes.setRoomId(bookingRoom.getRoom().getId());
+            roomRes.setRoomName(bookingRoom.getRoom().getName());
+            roomRes.setPricePerNight(bookingRoom.getPricePerNight());
+            roomsRes.add(roomRes);
+        }
+        res.setRooms(roomsRes);
+        return res;
     }
     public Booking fetch_id(Long id) throws ExceptMessage {
         //need to maintain
@@ -186,8 +212,10 @@ public class BookingService {
             if (authorizeUtil.check_role_all("BOOKING_CANCEL_ROOM")) {
                 // "user này có thuộc hotel của phòng đang đặt không" giờ tra
                 // qua User.hotel (1 user chỉ thuộc đúng 1 hotel), không còn
-                // Hotel.user.
-                Long roomHotelId = booking.getRoom().getHotel().getId();
+                // Hotel.user. 1 booking giờ có thể có nhiều room nhưng tất cả
+                // cùng 1 hotel (ràng buộc lúc tạo booking), nên lấy hotel từ
+                // room đầu tiên là đủ.
+                Long roomHotelId = booking.getBookingRooms().get(0).getRoom().getHotel().getId();
                 User caller = this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
                 if (caller.getHotel() != null && caller.getHotel().getId().equals(roomHotelId)) {
                     booking.setPaymentStatus(PaymentStatus.Cancelled);

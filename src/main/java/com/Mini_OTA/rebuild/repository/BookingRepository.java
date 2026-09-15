@@ -1,11 +1,9 @@
 package com.Mini_OTA.rebuild.repository;
 
-import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.Booking;
-import io.lettuce.core.dynamic.annotation.Param;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -16,13 +14,27 @@ import java.util.Optional;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     // "hotel của user X" giờ tra qua User.hotel (1 user chỉ thuộc đúng 1
     // hotel), không còn Hotel.user (đã xoá, sai bản chất 1-nhiều thật).
+    // 1 booking có thể có nhiều BookingRoom -> distinct để khỏi trùng dòng.
     @Query("""
-SELECT b FROM Booking b WHERE b.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
+select distinct b from Booking b join b.bookingRooms br
+where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
 """)
     List<Booking> findAllByOwnerId(@Param("ownerId") Long ownerId);
-    @Query("select b from Booking b join fetch b.room room join fetch room.hotel hotel where b.id=:id")
+
+    @Query("""
+select distinct b from Booking b
+join fetch b.bookingRooms br
+join fetch br.room room
+join fetch room.hotel hotel
+where b.id = :id
+""")
     Optional<Booking> findBookingByUser_Authorize(Long id);
-    @Query(" SELECT b FROM Booking b WHERE b.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId) AND b.room.id = :roomId")
+
+    @Query("""
+select distinct b from Booking b join b.bookingRooms br
+where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
+  and br.room.id = :roomId
+""")
     List<Booking> findAllByOwnerIdAndRoomId(@Param("ownerId") Long ownerId,
             @Param("roomId") Long roomId
     );
@@ -35,8 +47,8 @@ SELECT b FROM Booking b WHERE b.room.hotel.id = (select u.hotel.id from User u w
     // hoặc hoàn toàn sau maxDate bị loại ngay ở DB, không kéo về rồi lọc.
     // Điều kiện overlap: checkIn < maxDate AND checkOut > minDate.
     @Query("""
-select b from Booking b
-where b.room.id = :roomId
+select distinct b from Booking b join b.bookingRooms br
+where br.room.id = :roomId
   and b.checkIn < :maxDate
   and b.checkOut > :minDate
 order by b.checkIn
@@ -44,17 +56,4 @@ order by b.checkIn
     List<Booking> findOverlappingByRoom(@Param("roomId") Long roomId,
                                         @Param("minDate") LocalDate minDate,
                                         @Param("maxDate") LocalDate maxDate);
-
-    // POST /api/v1/rooms/unavailable-ranges — 1 query cho nhiều room cùng lúc.
-    // checkOut >= :today loại thẳng ở DB các booking đã kết thúc hoàn toàn
-    // trong quá khứ (không cần lọc lại ở service).
-    @Query("""
-select b from Booking b
-where b.room.id in :roomIds
-  and b.paymentStatus <> com.Mini_OTA.rebuild.util.constant.PaymentStatus.Cancelled
-  and b.checkOut >= :today
-order by b.room.id, b.checkIn
-""")
-    List<Booking> findActiveByRoomIdsFromDate(@Param("roomIds") List<Long> roomIds,
-                                              @Param("today") LocalDate today);
 }

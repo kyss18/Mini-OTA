@@ -7,6 +7,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 
 @Entity
@@ -38,12 +39,8 @@ public class Booking {
     @Column(name = "GuestPhone")
     private String guestPhone;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "RoomID", nullable = false)
-    private Room room;
-
-    @Column(name = "Discount")
-    private BigDecimal discount;
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<BookingRoom> bookingRooms;
 
     @Column(name = "CheckIn", nullable = false)
     private LocalDate checkIn;

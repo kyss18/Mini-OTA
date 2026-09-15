@@ -1,9 +1,9 @@
 package com.Mini_OTA.rebuild.controller.Booking;
 
 import com.Mini_OTA.rebuild.domain.Booking;
-import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqREADHOTELDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
@@ -29,7 +29,7 @@ public class BookingController {
     @PostMapping("/bookings")
     @ResponseBody
     @ApiMessage("Create a booking")
-    public ResponseEntity<Booking> create(@Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) throws ExceptionMessageArrayList,Exception {
+    public ResponseEntity<ResBookingDTO> create(@Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.bookingService.create(reqCreateBookingDTO));
     }
     // Public — tra cứu booking bằng chính booking id + email đã đặt (không
