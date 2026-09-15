@@ -6,9 +6,11 @@ import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUnavailableRangesDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomUnavailableRange;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import com.google.api.client.util.SecurityUtils;
@@ -93,5 +95,15 @@ public class RoomController {
     @ApiMessage("Get all room from User")
     public List<Room> get_all_room_by_user() throws Exception {
         return this.roomService.show_available_room();
+    }
+
+    // Public — khách vãng lai cũng cần check phòng trống trước khi đặt
+    // (xem SecurityConfig.PUBLIC_POST_ENDPOINTS).
+    @PostMapping("/rooms/unavailable-ranges")
+    @ResponseBody
+    @ApiMessage("Get unavailable ranges for rooms")
+    public ResponseEntity<List<ResRoomUnavailableRange>> get_unavailable_ranges(
+            @Valid @RequestBody ReqUnavailableRangesDTO reqUnavailableRangesDTO) throws Exception {
+        return ResponseEntity.ok(this.roomService.get_unavailable_ranges(reqUnavailableRangesDTO));
     }
 }

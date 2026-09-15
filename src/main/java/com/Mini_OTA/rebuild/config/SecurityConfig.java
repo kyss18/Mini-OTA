@@ -84,7 +84,8 @@ public class SecurityConfig {
     // PUBLIC_ENDPOINTS vì đó permitAll theo path bất kể method, sẽ lỡ mở
     // luôn GET/PATCH /bookings (list tất cả, huỷ) vốn vẫn phải cần quyền.
     private static final String[] PUBLIC_POST_ENDPOINTS = {
-            "/api/v1/bookings"
+            "/api/v1/bookings",
+            "/api/v1/rooms/unavailable-ranges"
     };
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;

@@ -44,4 +44,17 @@ order by b.checkIn
     List<Booking> findOverlappingByRoom(@Param("roomId") Long roomId,
                                         @Param("minDate") LocalDate minDate,
                                         @Param("maxDate") LocalDate maxDate);
+
+    // POST /api/v1/rooms/unavailable-ranges — 1 query cho nhiều room cùng lúc.
+    // checkOut >= :today loại thẳng ở DB các booking đã kết thúc hoàn toàn
+    // trong quá khứ (không cần lọc lại ở service).
+    @Query("""
+select b from Booking b
+where b.room.id in :roomIds
+  and b.paymentStatus <> com.Mini_OTA.rebuild.util.constant.PaymentStatus.Cancelled
+  and b.checkOut >= :today
+order by b.room.id, b.checkIn
+""")
+    List<Booking> findActiveByRoomIdsFromDate(@Param("roomIds") List<Long> roomIds,
+                                              @Param("today") LocalDate today);
 }

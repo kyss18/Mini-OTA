@@ -4,10 +4,12 @@ import com.Mini_OTA.rebuild.component.HotelStorage;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUnavailableRangesDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomUnavailableRange;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
@@ -24,8 +26,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -392,5 +396,47 @@ public class RoomService {
         Long user_id= JwtUtils.getIdUserLogin();
        return this.roomRepository.findAllRoomByUser(user_id);
 
+    }
+
+    // POST /api/v1/rooms/unavailable-ranges — công khai, không cần token.
+    // Đúng 2 query: 1 check tồn tại tất cả roomIds, 1 lấy booking đang hiệu
+    // lực (chưa cancel, chưa kết thúc) của các room đó. Không loop theo id.
+    public List<ResRoomUnavailableRange> get_unavailable_ranges(ReqUnavailableRangesDTO reqUnavailableRangesDTO) throws NotFound {
+        List<Long> roomIds = new ArrayList<>(new HashSet<>(reqUnavailableRangesDTO.getRoomIds()));
+
+        // query 1 — validate tất cả roomIds cùng lúc
+        List<Room> foundRooms = this.roomRepository.findAllById(roomIds);
+        Set<Long> foundIds = new HashSet<>();
+        for (Room room : foundRooms) {
+            foundIds.add(room.getId());
+        }
+        List<String> error = new ArrayList<>();
+        for (Long roomId : roomIds) {
+            if (!foundIds.contains(roomId)) {
+                error.add("Room not found: " + roomId);
+            }
+        }
+        if (!error.isEmpty()) {
+            throw new NotFound(error);
+        }
+
+        // query 2 — booking đang hiệu lực của tất cả room trong 1 lần gọi
+        LocalDate today = LocalDate.now();
+        List<Booking> bookings = this.bookingRepository.findActiveByRoomIdsFromDate(roomIds, today);
+
+        Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
+        for (Booking booking : bookings) {
+            Long roomId = booking.getRoom().getId();
+            LocalDate startDate = booking.getCheckIn().isBefore(today) ? today : booking.getCheckIn();
+            LocalDate endDate = booking.getCheckOut();
+            rangesByRoom.computeIfAbsent(roomId, k -> new ArrayList<>())
+                    .add(new ResUnavailableRange(startDate, endDate));
+        }
+
+        List<ResRoomUnavailableRange> result = new ArrayList<>();
+        for (Long roomId : roomIds) {
+            result.add(new ResRoomUnavailableRange(roomId, rangesByRoom.getOrDefault(roomId, Collections.emptyList())));
+        }
+        return result;
     }
 }
