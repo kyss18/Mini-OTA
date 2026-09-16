@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.domain.Room;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -23,4 +24,10 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
 
     @Query("select r from Room r join fetch r.hotel hotel where r.id = :room_id and hotel.id = (select u.hotel.id from User u where u.id = :user_id)")
     Optional<Room> findRoomByUser_Authorize(Long user_id,Long room_id);
+
+    // Dùng cho RoomService.recalculateAveragePrice (Hotel.averagePrice) —
+    // JPQL AVG() luôn trả Double bất kể kiểu cột gốc (BigDecimal), null nếu
+    // hotel này chưa có room nào.
+    @Query("select avg(r.price) from Room r where r.hotel.id = :hotelId")
+    Double findAveragePriceByHotelId(@Param("hotelId") Long hotelId);
 }

@@ -111,6 +111,7 @@ public class HotelService {
         resHotelDTo.setWard(hotel.get().getWard());
         resHotelDTo.setImage(hotel.get().getImage());
         resHotelDTo.setRooms(hotel.get().getRooms());
+        resHotelDTo.setAveragePrice(hotel.get().getAveragePrice());
         return resHotelDTo;
     }
     public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
@@ -160,7 +161,7 @@ public class HotelService {
         page.getContent().stream().forEach(t -> {
             ResHotelDTo resUser=new ResHotelDTo(
                     t.getId(),t.getName(),t.getAddress(),t.getImage(),t.getLatitude(),
-                    t.getLongitude(),t.getWard(),t.getRooms()
+                    t.getLongitude(),t.getWard(),t.getRooms(),t.getAveragePrice()
             );
 
             resUserList.add(resUser);

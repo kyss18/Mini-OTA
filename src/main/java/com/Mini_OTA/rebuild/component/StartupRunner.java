@@ -1,7 +1,9 @@
 package com.Mini_OTA.rebuild.component;
 
 import com.Mini_OTA.rebuild.domain.*;
+import com.Mini_OTA.rebuild.media.MediaService;
 import com.Mini_OTA.rebuild.repository.*;
+import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,8 @@ public class StartupRunner implements ApplicationRunner {
     private final AmenityRepository amenityRepository;
     private final ViewRepository viewRepository;
     private final PlatformTransactionManager transactionManager;
+    private final MediaService mediaService;
+    private final RoomService roomService;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
@@ -88,6 +92,19 @@ public class StartupRunner implements ApplicationRunner {
 
         seedHotelsAndRooms();
         seedTestHotelsFromJson();
+
+        // Tự "chữa lành" Hotel.image/Room.thumbnail theo đúng ảnh THUMBNAIL
+        // đang có trong media_assets — cần cho dữ liệu đã confirm TRƯỚC KHI
+        // MediaService.confirm() tự ghi ngược field này (vd. đợt migrate ảnh
+        // picsum hàng loạt lên R2 lúc chưa có bước ghi ngược đó). Rất rẻ sau
+        // lần đầu vì hầu hết đã khớp sẵn — xem
+        // MediaService.syncLegacyThumbnailsFromMediaAssets.
+        mediaService.syncLegacyThumbnailsFromMediaAssets();
+
+        // Backfill Hotel.averagePrice (field mới, 500 hotel seed sẵn đang
+        // NULL cho tới khi chạy hàm này) — xem
+        // RoomService.recalculateAllHotelAveragePrices.
+        roomService.recalculateAllHotelAveragePrices();
     }
 
     // Hotel "hệ thống" id=0 — không phải hotel thật, chỉ để User.hotel của

@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -91,10 +92,32 @@ public class RoomService {
         room.setAmenities(amenities_id);
         room.setViews(viewList);
         Room created= this.roomRepository.save(room);
+        recalculateAveragePrice(hotel.getId());
 
         //this.fileService.upload_room_ThumbImg(file,
                // optionalHotel.get().getId(), created.getId());
         return this.roomRepository.save(created);
+    }
+
+    // Hotel.averagePrice tự tính lại (KHÔNG cho sửa tay) mỗi khi 1 room được
+    // thêm/sửa giá/xoá — gọi ở create_room/update_room/delete_room. Luôn
+    // tính lại từ đầu bằng AVG() thay vì cộng/trừ dần, tránh bug trôi số theo
+    // thời gian; chi phí 1 query aggregate không đáng kể. null nếu hotel hết
+    // room (vd. xoá room cuối cùng) — FE tự ẩn badge giá khi null.
+    private void recalculateAveragePrice(Long hotelId) {
+        Double avg = this.roomRepository.findAveragePriceByHotelId(hotelId);
+        this.hotelRepository.findById(hotelId).ifPresent(hotel -> {
+            hotel.setAveragePrice(avg == null ? null : BigDecimal.valueOf(avg));
+            this.hotelRepository.save(hotel);
+        });
+    }
+
+    // Backfill 1 lần (idempotent) cho dữ liệu ĐÃ có TRƯỚC KHI field này tồn
+    // tại (500 hotel seed sẵn — averagePrice sẽ NULL hết cho tới khi chạy
+    // hàm này) — gọi từ StartupRunner lúc khởi động, giống hệt cách
+    // MediaService.syncLegacyThumbnailsFromMediaAssets tự "chữa lành".
+    public void recalculateAllHotelAveragePrices() {
+        this.hotelRepository.findAll().forEach(hotel -> recalculateAveragePrice(hotel.getId()));
     }
     public ResponseEntity<Resource> get_thumbnail(Long id) throws ExceptMessage {
         Optional<Room> optionalRoom = this.roomRepository.findById(id);
@@ -127,6 +150,7 @@ public class RoomService {
             Room room=optionalRoom.get();
             this.roomRepository.deleteById(room_id);
            // this.fileService.delete_room(room.getHotel().getId(),room.getId());
+            recalculateAveragePrice(roomHotelId);
         }
         else {
             throw new ExceptMessage("This room is not exist");
@@ -212,7 +236,9 @@ public class RoomService {
             room.setAllowPets(reqUpdateRoomDTO.getAllowPets());
             room.setCancellationPolicy(reqUpdateRoomDTO.getCancellationPolicy());
             room.setDescription(reqUpdateRoomDTO.getDescription());
-            return this.roomRepository.save(room);
+            Room saved = this.roomRepository.save(room);
+            recalculateAveragePrice(hotelId);
+            return saved;
         }
         else {
             throw new ExceptMessage("This room is not exist");

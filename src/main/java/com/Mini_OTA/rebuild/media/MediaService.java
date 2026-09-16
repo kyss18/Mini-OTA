@@ -136,7 +136,19 @@ public class MediaService {
         asset.setObjectKey(req.getKey());
         asset.setUrl(publicBaseUrl.replaceAll("/+$", "") + "/" + req.getKey());
         asset.setSortOrder(req.getKind() == MediaKind.PANORAMA ? nextPanoramaSortOrder(req.getOwnerId()) : 0);
-        return mediaAssetRepository.save(asset);
+        MediaAsset saved = mediaAssetRepository.save(asset);
+
+        // Ghi thẳng URL mới vào Hotel.image/Room.thumbnail — bug thật đã tự
+        // vấp: GET /hotels (list) và /map đọc THẲNG field này (không qua
+        // media_assets), nên nếu chỉ lưu ở media_assets thì list/map vẫn hiện
+        // ảnh cũ trong khi trang chi tiết (đọc riêng qua media) lại đúng, gây
+        // lệch dữ liệu giữa các màn hình. media_assets vẫn là nguồn sự thật
+        // (phục vụ xoá/thay thế/panorama), field cũ chỉ là bản sao đọc nhanh
+        // cho các endpoint sẵn có.
+        if (req.getKind() == MediaKind.THUMBNAIL) {
+            writeBackLegacyThumbnail(req.getOwnerType(), req.getOwnerId(), saved.getUrl());
+        }
+        return saved;
     }
 
     public List<MediaAsset> list(MediaOwnerType ownerType, Long ownerId, MediaKind kind) {
@@ -150,6 +162,45 @@ public class MediaService {
                 .orElseThrow(() -> new NotFound("Media not found"));
         assertCanEdit(asset.getOwnerType(), asset.getOwnerId(), "ROOM_IMAGE_DELETE");
         deleteAssetAndObject(asset);
+        // Xoá hẳn (không phải thay thế bằng ảnh mới) thì dọn luôn field cũ,
+        // tránh để lại URL R2 đã chết (404) — xem writeBackLegacyThumbnail.
+        if (asset.getKind() == MediaKind.THUMBNAIL) {
+            writeBackLegacyThumbnail(asset.getOwnerType(), asset.getOwnerId(), "");
+        }
+    }
+
+    // Backfill 1 lần (idempotent, tự bỏ qua phần đã khớp) — đồng bộ lại TOÀN
+    // BỘ Hotel.image/Room.thumbnail theo đúng ảnh THUMBNAIL đang có trong
+    // media_assets. Cần cho dữ liệu đã confirm TRƯỚC KHI có bước ghi ngược ở
+    // confirm()/delete() (vd. đợt migrate hàng loạt ảnh picsum lên R2) — gọi
+    // từ StartupRunner mỗi lần khởi động, rất rẻ sau lần đầu vì hầu hết đã
+    // khớp sẵn.
+    public void syncLegacyThumbnailsFromMediaAssets() {
+        for (MediaAsset asset : mediaAssetRepository.findByKind(MediaKind.THUMBNAIL)) {
+            boolean alreadySynced = asset.getOwnerType() == MediaOwnerType.HOTEL
+                    ? hotelRepository.findById(asset.getOwnerId()).map(h -> asset.getUrl().equals(h.getImage())).orElse(true)
+                    : roomRepository.findById(asset.getOwnerId()).map(r -> asset.getUrl().equals(r.getThumbnail())).orElse(true);
+            if (!alreadySynced) {
+                writeBackLegacyThumbnail(asset.getOwnerType(), asset.getOwnerId(), asset.getUrl());
+            }
+        }
+    }
+
+    // Đồng bộ field đọc nhanh Hotel.image/Room.thumbnail theo đúng ảnh
+    // THUMBNAIL hiện có trong media_assets — gọi lại từ MediaService.confirm/
+    // delete, và từ syncLegacyThumbnailsFromMediaAssets ở trên.
+    private void writeBackLegacyThumbnail(MediaOwnerType ownerType, Long ownerId, String url) {
+        if (ownerType == MediaOwnerType.HOTEL) {
+            hotelRepository.findById(ownerId).ifPresent(h -> {
+                h.setImage(url);
+                hotelRepository.save(h);
+            });
+        } else {
+            roomRepository.findById(ownerId).ifPresent(r -> {
+                r.setThumbnail(url);
+                roomRepository.save(r);
+            });
+        }
     }
 
     // THUMBNAIL luôn đúng 1 ảnh/owner — upload mới thì dọn sạch ảnh cũ (DB +
