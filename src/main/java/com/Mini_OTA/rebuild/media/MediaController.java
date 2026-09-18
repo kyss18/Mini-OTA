@@ -1,0 +1,68 @@
+package com.Mini_OTA.rebuild.media;
+
+import com.Mini_OTA.rebuild.media.dto.ConfirmRequest;
+import com.Mini_OTA.rebuild.media.dto.PresignRequest;
+import com.Mini_OTA.rebuild.media.dto.PresignResponse;
+import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+// Module ảnh (media) độc lập với HotelController/RoomController — chỉ biết
+// ownerType + ownerId, không đụng gì tới domain Hotel/Room. Quyền hạn vẫn
+// tái dùng ĐÚNG permission hiện có của hotel/room (xem
+// MediaService.assertCanEdit) để không mở thêm lỗ hổng bảo mật nào.
+@RestController
+@RequestMapping("/api/v1/media")
+public class MediaController {
+    private final MediaService mediaService;
+
+    public MediaController(MediaService mediaService) {
+        this.mediaService = mediaService;
+    }
+
+    @PostMapping("/presign")
+    @PreAuthorize("hasAnyAuthority('HOTEL_UPDATE_OWN','HOTEL_UPDATE_ALL','ROOM_IMAGE_CREATE')")
+    @ApiMessage("Presign a media upload URL")
+    public ResponseEntity<PresignResponse> presign(@Valid @RequestBody PresignRequest req) throws Exception {
+        return ResponseEntity.ok(mediaService.presign(req));
+    }
+
+    @PostMapping("/confirm")
+    @PreAuthorize("hasAnyAuthority('HOTEL_UPDATE_OWN','HOTEL_UPDATE_ALL','ROOM_IMAGE_CREATE')")
+    @ApiMessage("Confirm a media upload")
+    public ResponseEntity<MediaAsset> confirm(@Valid @RequestBody ConfirmRequest req) throws Exception {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mediaService.confirm(req));
+    }
+
+    // Public — xem ảnh hotel/room không cần đăng nhập, giống GET
+    // /hotels/**, /rooms/** (xem SecurityConfig.PUBLIC_GET_ENDPOINTS, đã
+    // thêm "/api/v1/media" vào đó). kind bỏ trống = trả tất cả (thumbnail +
+    // panorama), truyền kind để lọc riêng từng loại.
+    @GetMapping
+    public ResponseEntity<List<MediaAsset>> list(
+            @RequestParam MediaOwnerType ownerType,
+            @RequestParam Long ownerId,
+            @RequestParam(required = false) MediaKind kind) {
+        return ResponseEntity.ok(mediaService.list(ownerType, ownerId, kind));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('HOTEL_UPDATE_OWN','HOTEL_UPDATE_ALL','ROOM_IMAGE_DELETE')")
+    @ApiMessage("Delete a media asset")
+    public ResponseEntity<Void> delete(@PathVariable("id") String id) throws Exception {
+        mediaService.delete(id);
+        return ResponseEntity.ok().build();
+    }
+}

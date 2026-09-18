@@ -25,14 +25,6 @@ public class User {
     @Column(unique = true)
     private String email;
     private String userName;
-    // Bug thật đã xác nhận: User bị trả thô (không qua DTO) ở nhiều chỗ —
-    // POST /users/{userId}/roles (đã biết từ trước, xem ADMIN.md) và MỚI PHÁT
-    // HIỆN: Review.user KHÔNG @JsonIgnore, nên mọi response review (giờ đã
-    // PUBLIC, không cần đăng nhập — xem ReviewController) lộ thẳng password
-    // (hash bcrypt) + refreshToken (token còn hiệu lực, dùng lại được để mạo
-    // danh) của người viết review cho BẤT KỲ ai gọi API, kể cả chưa đăng
-    // nhập. 2 field này không có lý do gì để lộ ra JSON dù ở bất cứ endpoint
-    // nào, nên @JsonIgnore thẳng ở entity thay vì vá từng chỗ trả về User thô.
     @JsonIgnore
     private String password;
     private String phone;
@@ -63,15 +55,10 @@ public class User {
     @JsonIgnore
     private List<Review> reviews;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "user_roles",joinColumns = @JoinColumn(name = "user_id"),inverseJoinColumns = @JoinColumn(name = "role_id"))
-    Set<Role> roles;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id")
+    private Role roleEntity;
 
-    // 1 hotel có nhiều user (Manager/Staff/Reception/Owner), 1 user chỉ
-    // thuộc đúng 1 hotel — khoá ngoại thật nằm ở đây (cột hotel_id trên
-    // bảng users), KHÔNG còn ở Hotel nữa (trước đây Hotel.user là @OneToOne,
-    // chỉ mô hình được 1-1, sai bản chất quan hệ 1-nhiều thật của nghiệp vụ).
-    // null = không thuộc hotel nào cụ thể (Admin toàn hệ thống / khách hàng).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hotel_id")
     @JsonIgnore

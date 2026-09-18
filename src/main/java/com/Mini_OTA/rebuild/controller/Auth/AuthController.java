@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.controller.Auth;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResCurrentUser;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
@@ -65,6 +66,7 @@ public class AuthController {
 
         com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal resPrincipal = this.jwtUtils.getPrincipal(authentication);
         RestLoginDTO.UserLogin userLogin= new RestLoginDTO.UserLogin(resPrincipal.getId(),resPrincipal.getEmail(),resPrincipal.getName());
+        userLogin.setHotelId(resPrincipal.getHotelId());
         RestLoginDTO restLoginDTO = new RestLoginDTO();
         String access_token=this.jwtUtils.createAccessToken(authentication);
         restLoginDTO.setUser(userLogin);
@@ -95,6 +97,7 @@ public class AuthController {
         }
         RestLoginDTO restLoginDTO=new RestLoginDTO();
         RestLoginDTO.UserLogin user_rest=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
+        user_rest.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
         String access_token=this.jwtUtils.createAccessToken(user);
         restLoginDTO.setAccess_token(access_token);
         restLoginDTO.setUser(user_rest);
@@ -111,6 +114,28 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, springCookie.toString())
                 .body(restLoginDTO);
     }
+    // Danh tính + quyền THẬT (Role/Permission) của chính người đang đăng
+    // nhập — không cần @PreAuthorize riêng, ai đăng nhập cũng xem được QUYỀN
+    // CỦA CHÍNH MÌNH (không phải người khác). Frontend dùng endpoint này để
+    // ẩn/hiện nav + nút hành động theo đúng quyền thật thay vì fail-open như
+    // trước (đã tự kiểm chứng /auth/me chưa tồn tại lúc làm phần đó).
+    @GetMapping("/me")
+    @ResponseBody
+    @ApiMessage("Get my identity and permissions")
+    public ResponseEntity<ResCurrentUser> me() throws ExceptMessage {
+        String email = JwtUtils.getCurrentUserLogin()
+                .orElseThrow(() -> new ExceptMessage("Not authenticated"));
+        User user = this.userservice.findByEmailWithPermissions(email)
+                .orElseThrow(() -> new ExceptMessage("User not found"));
+        ResCurrentUser res = new ResCurrentUser();
+        res.setId(user.getId());
+        res.setEmail(user.getEmail());
+        res.setName(user.getFullName());
+        res.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
+        res.setRole(user.getRoleEntity());
+        return ResponseEntity.ok(res);
+    }
+
     @PostMapping("/logout")
     @ApiMessage("Logout User")
     public ResponseEntity<Void> logoutAccount() throws ExceptMessage{

@@ -27,6 +27,7 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select r from Room r join fetch r.hotel hotel where r.id = :room_id and hotel.id = (select u.hotel.id from User u where u.id = :user_id)")
     Optional<Room> findRoomByUser_Authorize(Long user_id,Long room_id);
 
+
     // Trang phòng của 1 hotel — dùng cho GET /api/v1/hotel/{id_hotel}/rooms.
     // Lọc thẳng theo khoá ngoại hotel_id, không join/load entity Hotel.
     @Query("select r from Room r where r.hotel.id = :hotelId")
@@ -46,4 +47,9 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     List<Room> fetchImages(@Param("ids") List<Long> ids);
     @Query("select distinct r from Room r left join fetch r.views where r.id in :ids")
     List<Room> fetchViews(@Param("ids") List<Long> ids);
+  // Dùng cho RoomService.recalculateAveragePrice (Hotel.averagePrice) —
+    // JPQL AVG() luôn trả Double bất kể kiểu cột gốc (BigDecimal), null nếu
+    // hotel này chưa có room nào.
+    @Query("select avg(r.price) from Room r where r.hotel.id = :hotelId")
+    Double findAveragePriceByHotelId(@Param("hotelId") Long hotelId);
 }

@@ -111,12 +111,46 @@ public class HotelService {
         resHotelDTo.setWard(hotel.get().getWard());
         resHotelDTo.setImage(hotel.get().getImage());
         resHotelDTo.setRooms(hotel.get().getRooms());
+        resHotelDTo.setAveragePrice(hotel.get().getAveragePrice());
         return resHotelDTo;
     }
     public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
-        Page<Hotel> page = this.hotelRepository.findAll(spec, pageable);
+        // Bug thật vừa vấp: hotel "Hệ thống" (id=0, sentinel chỉ để
+        // User.hotel của admin toàn hệ thống trỏ vào — xem seedSystemHotel())
+        // không hề bị lọc ở đây, nên nó lọt vào MỌI danh sách hotel công khai
+        // (kể cả FE admin dùng danh sách này cho dropdown "Khách sạn phụ
+        // trách" khi tạo/sửa user) như một hotel thật, dù ward=null, address
+        // "N/A" — hiển thị ra là 1 dòng rác/gây nhầm "hotel Hệ thống" trông y
+        // hệt 1 lựa chọn hotel thật. Luôn loại id=0 khỏi listing công khai —
+        // nó không phải hotel để quản lý/gán, chỉ tồn tại vì FK users.hotel_id
+        // bắt buộc phải trỏ vào 1 hàng có thật.
+        Specification<Hotel> excludeSystemHotel = (root, query, cb) -> cb.notEqual(root.get("id"), 0L);
+        Specification<Hotel> finalSpec = Specification.where(spec).and(excludeSystemHotel);
+
+        // Bug thật vừa vấp: endpoint này công khai (khách chưa đăng nhập vẫn
+        // gọi được, xem SecurityConfig) nên KHÔNG có @PreAuthorize để chặn
+        // theo permission — nhưng đây cũng chính là API trang "Khách sạn" của
+        // admin panel dùng để liệt kê. Owner/staff (hotelId != 0, != null)
+        // trước đây thấy TOÀN BỘ hotel trong danh sách quản lý, dù
+        // update_hotel/delete_hotel bên dưới đã chặn đúng (chỉ sửa/xoá được
+        // hotel của mình) — thấy được nhưng không thao tác được vẫn là rò rỉ
+        // dữ liệu (tên/địa chỉ hotel khác) + trải nghiệm sai (owner tưởng
+        // mình quản lý được hotel không phải của mình). Chỉ lọc khi caller
+        // THẬT SỰ là owner/staff (có hotel, khác hotel "Hệ thống" id=0) —
+        // admin (hotelId=0) và khách/ẩn danh (hotelId=null hoặc chưa đăng
+        // nhập) vẫn thấy đầy đủ, đúng hành vi tìm kiếm công khai.
+        Optional<String> callerEmail = JwtUtils.getCurrentUserLogin();
+        if (callerEmail.isPresent()) {
+            Optional<User> caller = this.userRepository.findByEmail(callerEmail.get());
+            if (caller.isPresent() && caller.get().getHotel() != null && !caller.get().getHotel().getId().equals(0L)) {
+                Long ownHotelId = caller.get().getHotel().getId();
+                Specification<Hotel> ownHotelOnly = (root, query, cb) -> cb.equal(root.get("id"), ownHotelId);
+                finalSpec = Specification.where(finalSpec).and(ownHotelOnly);
+            }
+        }
+        Page<Hotel> page = this.hotelRepository.findAll(finalSpec, pageable);
         ResHotelPaginate resUserPagniate=new ResHotelPaginate();
         Meta metaGet=new Meta();
         metaGet.setCurrent(current);
@@ -127,7 +161,7 @@ public class HotelService {
         page.getContent().stream().forEach(t -> {
             ResHotelDTo resUser=new ResHotelDTo(
                     t.getId(),t.getName(),t.getAddress(),t.getImage(),t.getLatitude(),
-                    t.getLongitude(),t.getWard(),t.getRooms()
+                    t.getLongitude(),t.getWard(),t.getRooms(),t.getAveragePrice()
             );
 
             resUserList.add(resUser);

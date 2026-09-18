@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -23,6 +24,12 @@ public class Hotel {
     private String image;
     private String latitude;
     private String longitude;
+    // Giá phòng trung bình (VNĐ) — KHÔNG cho sửa tay, RoomService tự tính lại
+    // (AVG price của toàn bộ room thuộc hotel này) mỗi khi 1 room được
+    // thêm/sửa giá/xoá, xem RoomService.recalculateAveragePrice. null nếu
+    // hotel chưa có room nào (vd. 400 "test hotel" seed) — FE tự ẩn badge giá
+    // khi null, không hiện "0 ₫".
+    private BigDecimal averagePrice;
     private String createdBy;
     private Instant createdAt;
     private String updatedBy;

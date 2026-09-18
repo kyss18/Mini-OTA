@@ -54,37 +54,46 @@ Account registration and management. Passwords are BCrypt-hashed server-side.
   }
   ```
 
-## `PUT /api/v1/users`
-
-- **Auth:** `USER_UPDATE`
-- **Body:** same shape as create, plus required `id`:
-  ```json
-  {
-    "id": 5,
-    "fullName": "Jane D.",
-    "username": "janedoe",
-    "email": "jane@example.com",
-    "password": "P@ssw0rd!",
-    "phone": "0912345678",
-    "role": "CUSTOMER"
-  }
-  ```
-  Note: `password` is `@NotBlank`, so the client must resend a password value on every update (the service may choose to leave it unchanged, but the DTO itself requires a non-blank string).
-- **Response** — `data`: updated `ResUser`.
-
 ## `DELETE /api/v1/users/{id}`
 
 - **Auth:** `USER_DELETE`
 - **Path param:** `id` (Long)
 - **Response:** `200`, no body.
 
-## `POST /api/v1/users/{userId}/roles`
+## `PUT /api/v1/admin/users/{userId}`
 
-- **Auth:** `USER_UPDATE`
+- **Auth:** `USER_UPDATE_ALL` — an admin/staff editing another user's profile.
+  Caller may not touch themself, nor a target whose role is at the same or a
+  stronger rank than the caller's own (smaller `Role.level` = stronger).
 - **Path param:** `userId` (Long)
-- **Body:**
+- **Body** — every field optional/partial-update: `null`/blank/absent means
+  "leave this field as-is" (no way to clear a field back to empty through
+  this endpoint):
   ```json
-  { "roleIds": [1, 3] }
+  {
+    "email": "jane@example.com",
+    "password": "NewP@ssw0rd!",
+    "phone": "0912345678",
+    "fullName": "Jane D.",
+    "username": "janedoe",
+    "hotelId": 3,
+    "roleId": 2
+  }
   ```
-  `roleIds` are ids from [`GET /api/v1/roles`](RoleController.md#get-apiv1roles).
-- **Response** — `data`: the updated `User` entity with its `roles` set.
+  - `hotelId`: the real hotel to put this user in charge of. `0` (the
+    internal "Hệ thống" sentinel hotel) is rejected — reserved for the
+    system admin account only.
+  - `roleId`: replaces the user's role outright (ids from
+    [`GET /api/v1/roles`](RoleController.md#get-apiv1roles)). Rejected if the
+    target role's level is at or above the caller's own level — same
+    same-or-stronger-rank rule `RoleController` enforces for role
+    create/update. There used to be a separate
+    `POST /api/v1/users/{userId}/roles` endpoint for this (accepting
+    `{"roleIds": [...]}` against the old User↔Role many-to-many mapping and
+    with no rank check at all) — removed once User↔Role became a real
+    one-to-many (`users.role_id`); role assignment now goes through this
+    same request as every other profile field.
+  - Rejects with `400 "Nothing change"` if nothing in the body actually
+    differs from the stored user.
+- **Response** — `data`: updated `ResUser`, including `roleId`/`roleName` and
+  `hotelId`.

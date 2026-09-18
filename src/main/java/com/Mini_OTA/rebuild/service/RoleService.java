@@ -79,8 +79,10 @@ public class RoleService {
             throw new NotFound("Role not found");
         }
         Role role=optionalRole.get();
-            Set<Role> roles=user.getRoles();
-            Integer level_user =roles.stream().mapToInt(Role::getLevel).min().orElse(0);
+            // User↔Role giờ là ManyToOne thật (1 user 1 role) — không còn
+            // Set<Role> để .stream().min() nữa, đọc thẳng roleEntity.
+            Role callerRole = user.getRoleEntity();
+            Integer level_user = callerRole != null ? callerRole.getLevel() : 0;
             Integer level_exist=role.getLevel();
             if (level_user>=level_exist){
                 throw new Forbidden("You don't have permission to update role at this level");}

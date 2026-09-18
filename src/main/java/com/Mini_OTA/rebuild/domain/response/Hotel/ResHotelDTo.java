@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -28,4 +29,7 @@ public class ResHotelDTo{
     private Ward ward;
 
     private List<Room> rooms;
+
+    // Xem Hotel.averagePrice — null nếu hotel chưa có room nào.
+    private BigDecimal averagePrice;
 }

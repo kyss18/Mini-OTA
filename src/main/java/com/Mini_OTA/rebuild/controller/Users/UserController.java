@@ -1,14 +1,12 @@
 package com.Mini_OTA.rebuild.controller.Users;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateAllLocalDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
-import com.Mini_OTA.rebuild.domain.request.Users.UserRoleRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.service.UserService;
@@ -37,11 +35,7 @@ public class UserController {
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
     }
-    // Get me — id lấy thẳng từ JWT của người gọi, không nhận id từ request
-    // (trước đây có @PathVariable Long id nhưng path "/users/me" không có
-    // {id} nào cả — Long id luôn null, chưa từng chạy đúng, bug thật vừa
-    // sửa). Đã tự chỉ đọc hồ sơ CHÍNH MÌNH nên không cần check quyền
-    // USER_READ nữa — chỉ cần đăng nhập (USER_READ_OWN) là đủ.
+   
     @GetMapping("/users/me")
     @PreAuthorize("hasAuthority('USER_READ_OWN')")
     @ResponseBody
@@ -51,27 +45,18 @@ public class UserController {
         return ResponseEntity.ok(this.userService.fetch_id(id));
     }
 
-    @DeleteMapping("/users/{id}")
-    @PreAuthorize("hasAuthority('USER_DELETE')")
+
+    
+    @GetMapping("/users")
+    @PreAuthorize("hasAuthority('USER_READ')")
     @ResponseBody
-    @ApiMessage("Delete user by id")
-    public ResponseEntity<Void> delete(@PathVariable Long id) throws ExceptMessage {
-        this.userService.delete(id);
-        return ResponseEntity.ok().build();
+    @ApiMessage("Users paginate")
+    public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
+        return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
-//    @GetMapping("/users")
-//    @PreAuthorize("hasAuthority('USER_READ')")
-//    @ResponseBody
-//    @ApiMessage("Users paginate")
-//    public  ResponseEntity<ResUserPagniate> users(@Filter Specification<User> specification, Pageable pageable) {
-//        return ResponseEntity.ok(userService.fetch_all(specification,pageable));
-//    }
+
 //Update user
-    // Trước đây gọi nhầm userService.update(ReqUpdateUserDTO) — method dùng
-    // cho admin sửa user khác (bắt buộc id, không xác thực lại password) —
-    // đổi đúng sang update_own(ReqUpdateMeLocal): id tự lấy từ JWT (không
-    // nhận id từ client), bắt buộc gửi đúng password HIỆN TẠI để xác thực
-    // lại trước khi cho sửa, field nào để trống thì giữ nguyên.
+   
     @PutMapping("/users/me/local")
     @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
@@ -114,28 +99,29 @@ public class UserController {
         return ResponseEntity.ok(this.userService.update_All(userId, req));
     }
     //get all user
-    @GetMapping("/users")
+    @GetMapping("/admin/users")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get all user")
     public ResponseEntity<ResUserPagniate> getUserAllPermission(Pageable pageable) throws NotFound {
         return ResponseEntity.ok(userService.fetch_all_permission(pageable));
     }
-    //get user by id
+
     @GetMapping("/admin/users/{userId}")
-    //@PreAuthorize("hasAuthority('USER_READ_ALL')")
+    @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
     @ApiMessage("get user by id")
     public ResponseEntity<User> getById(@PathVariable Long userId) throws ExceptMessage {
 
         return ResponseEntity.ok( this.userService.fetch_id_all(userId));
     }
-    @PostMapping("/users/{userId}/roles")
-    //@PreAuthorize("hasAuthority('USER_UPDATE')")
+
+    @DeleteMapping("/admin/users/{id}")
+    @PreAuthorize("hasAuthority('USER_DELETE')")
     @ResponseBody
-    @ApiMessage("add role for user")
-    public ResponseEntity<User> addRole(@Valid @PathVariable Long userId,
-                                        @RequestBody UserRoleRequest userRoleRequest) throws Exception {
-        return ResponseEntity.ok(this.userService.addroles(userId,userRoleRequest));
+    @ApiMessage("Delete user by id")
+    public ResponseEntity<Void> delete(@PathVariable Long id) throws ExceptMessage {
+        this.userService.delete(id);
+        return ResponseEntity.ok().build();
     }
 }

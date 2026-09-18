@@ -322,13 +322,17 @@ There is no separate `RefreshToken` entity or table.
   in-code comment on `User` records that this was a deliberate fix after a
   confirmed leak: `Review.user` previously serialized the full `User` object
   (including password hash and refresh token) in public review responses.
-- `User.role` (legacy `RoleEnum`) and `User.roles` (the `Role`/`Permission`
-  graph) are **not** excluded from serialization. `Role.permissions` and
-  `Permission` fields are also not excluded (only their inverse `mappedBy`
-  sides — `Role.users`, `Permission.roles` — carry `@JsonIgnore`). Concretely,
-  `UserController.addRole` (`POST /users/{userId}/roles`) returns the raw
-  `User` entity, which serializes that user's full role and permission graph
-  in the response body.
+- `User.role` (legacy `RoleEnum`) and `User.roleEntity` (the `Role`/
+  `Permission` graph — `User↔Role` is now a real one-to-many, not the old
+  many-to-many `roles` collection) are **not** excluded from serialization.
+  `Role.permissions` and `Permission` fields are also not excluded (only
+  their inverse `mappedBy` sides — `Role.users`, `Permission.roles` — carry
+  `@JsonIgnore`). Concretely, `UserController.getById`
+  (`GET /admin/users/{userId}`) and `fetch_id_all` return the raw `User`
+  entity, which serializes that user's full role and permission graph in the
+  response body. (The former example here, `addRole`/
+  `POST /users/{userId}/roles`, no longer exists — role assignment was folded
+  into `PUT /admin/users/{userId}`, see [UserController.md](../../api/UserController.md).)
 
 ## Security Risks / Inconsistencies
 

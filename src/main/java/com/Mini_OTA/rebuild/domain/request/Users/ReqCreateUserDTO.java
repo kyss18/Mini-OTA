@@ -24,4 +24,10 @@ public class ReqCreateUserDTO {
     @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Phone number is invalid")
     private String phone;
     private RoleEnum role;
+    // null = không gán khách sạn (customer, mặc định). 0 (hotel "Hệ thống",
+    // sentinel admin toàn hệ thống — xem StartupRunner.seedSystemHotel()) bị
+    // UserService.create_user() chặn tường minh, không cho gán qua API tạo
+    // user thường — hotelId=0 chỉ dành cho tài khoản admin gốc do seed sinh
+    // ra, không phải thứ tạo tuỳ ý qua form được.
+    private Long hotelId;
 }
