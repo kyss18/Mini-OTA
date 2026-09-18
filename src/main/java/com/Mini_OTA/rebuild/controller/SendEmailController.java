@@ -14,6 +14,6 @@ public class SendEmailController {
     private final EmailService emailService;
     @GetMapping("/send-email")
     public void sendmail() throws MessagingException {
-        this.emailService.sendSimpleEmail("utkim112@gmail.com","Test","Hello");
+        this.emailService.sendSimpleEmail("tranhoangthong345@gmail.com","Test","Hello");
     }
 }
