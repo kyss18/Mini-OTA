@@ -15,6 +15,8 @@ import java.util.Optional;
 @Repository
 public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificationExecutor<Room> {
 
+    List<Room> findByHotel_Id(Long hotelId);
+
     @Query("select distinct r from Room r left " +
             "join fetch r.amenities ra join fetch r.hotel hotel where r.id=:id")
     Optional<Room> findDetail(Long id);

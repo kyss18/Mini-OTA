@@ -61,8 +61,11 @@ public class MediaController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('HOTEL_UPDATE_OWN','HOTEL_UPDATE_ALL','ROOM_IMAGE_DELETE')")
     @ApiMessage("Delete a media asset")
-    public ResponseEntity<Void> delete(@PathVariable("id") String id) throws Exception {
-        mediaService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable("id") String id,
+                                       @RequestParam(defaultValue = "false") boolean cascade) throws Exception {
+        // cascade=false + ảnh đang được dùng (vd. hotspot trỏ tới) -> 409 kèm
+        // danh sách; cascade=true -> xoá luôn phần phụ thuộc. Xem MediaService.delete.
+        mediaService.delete(id, cascade);
         return ResponseEntity.ok().build();
     }
 }

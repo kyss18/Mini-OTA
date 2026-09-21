@@ -80,7 +80,10 @@ public class SecurityConfig {
             // Xem ảnh hotel/room không cần đăng nhập, giống hotels/rooms —
             // GET duy nhất (POST/PUT/DELETE /media/** vẫn cần quyền, xem
             // MediaController).
-            "/api/v1/media"
+            "/api/v1/media",
+            // Xem tour 360° công khai — chỉ đúng 1 segment (/tours/hotels/{id});
+            // /unused-panoramas và mọi thao tác sửa vẫn cần đăng nhập.
+            "/api/v1/tours/hotels/*"
     };
 
     // POST duy nhất /bookings public — đặt phòng không cần tài khoản (xem

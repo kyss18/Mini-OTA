@@ -41,6 +41,7 @@ public class StartupRunner implements ApplicationRunner {
     private final PlatformTransactionManager transactionManager;
     private final MediaService mediaService;
     private final RoomService roomService;
+    private final com.Mini_OTA.rebuild.tour.TourService tourService;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
@@ -93,34 +94,15 @@ public class StartupRunner implements ApplicationRunner {
         seedHotelsAndRooms();
         seedTestHotelsFromJson();
 
-        // Tự "chữa lành" Hotel.image/Room.thumbnail theo đúng ảnh THUMBNAIL
-        // đang có trong media_assets — cần cho dữ liệu đã confirm TRƯỚC KHI
-        // MediaService.confirm() tự ghi ngược field này (vd. đợt migrate ảnh
-        // picsum hàng loạt lên R2 lúc chưa có bước ghi ngược đó). Rất rẻ sau
-        // lần đầu vì hầu hết đã khớp sẵn — xem
-        // MediaService.syncLegacyThumbnailsFromMediaAssets.
         mediaService.syncLegacyThumbnailsFromMediaAssets();
 
-        // Backfill Hotel.averagePrice (field mới, 500 hotel seed sẵn đang
-        // NULL cho tới khi chạy hàm này) — xem
-        // RoomService.recalculateAllHotelAveragePrices.
-        roomService.recalculateAllHotelAveragePrices();
+      roomService.recalculateAllHotelAveragePrices();
+
+        // Mỗi ảnh PANORAMA đều phải có scene tương ứng trong tour (ảnh upload từ
+        // trước khi có cơ chế tự sinh) — xem TourService.ensureAllScenes.
+        tourService.ensureAllScenes();
     }
 
-    // Hotel "hệ thống" id=0 — không phải hotel thật, chỉ để User.hotel của
-    // admin toàn quyền trỏ vào (FK users.hotel_id -> hotels.id là bắt buộc,
-    // không thể gán "0" nếu không có hàng thật id=0). Vô hình với khách
-    // (findByMe dùng JOIN FETCH h.ward — inner join, hotel này ward=null nên
-    // tự động không xuất hiện trong danh sách hotel công khai/admin thường).
-    // 2 lệnh insert PHẢI cùng 1 transaction (cùng connection) — sql_mode
-    // NO_AUTO_VALUE_ON_ZERO chỉ có tác dụng cho session vừa SET, xem
-    // HotelRepository. Dùng TransactionTemplate thay vì @Transactional trên
-    // method này — @Transactional là AOP proxy-based, mà method này bị gọi
-    // kiểu self-invocation (this.seedSystemHotel() từ trong run() của CHÍNH
-    // class này) nên proxy không chặn được, annotation bị bỏ qua hoàn toàn
-    // (đã tự vấp lỗi thật "No active transaction for update or delete query"
-    // lúc chạy). TransactionTemplate tự quản lý transaction thủ công, không
-    // phụ thuộc AOP nên không bị lỗi tương tự.
     public void seedSystemHotel() {
         if (hotelRepository.existsById(0L)) return;
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
@@ -140,24 +122,6 @@ public class StartupRunner implements ApplicationRunner {
             role.setPermissions(permissionSet);
             roleRepository.save(role);
         } else {
-            // Bug thật vừa vấp phải: permissions của ROLE_ADMIN chỉ được gán
-            // ĐÚNG 1 LẦN lúc role này được tạo lần đầu — mọi permission thêm
-            // mới sau đó (vd. USER_READ_OWN/USER_UPDATE_OWN cho tính năng
-            // /users/me) không bao giờ tự động có mặt trong ROLE_ADMIN, dù
-            // admin lẽ ra phải luôn có TOÀN BỘ quyền. Tự test bằng cách gọi
-            // GET /users/me với tài khoản admin@gmail.com thật → 403, dù
-            // @PreAuthorize đúng và permission đã tồn tại trong bảng — chỉ vì
-            // chưa được gán vào ROLE_ADMIN. Từ giờ luôn UNION thêm (không xoá
-            // bớt) — tự "chữa lành" mỗi lần khởi động, không cần biết trước
-            // tên permission mới nào sẽ xuất hiện trong tương lai.
-            //
-            // Dùng findAllRoles() (JOIN FETCH r.permissions) thay vì
-            // findByRoleName() thường — findByRoleName trả về permissions
-            // dạng lazy, mà seedRoles() chạy trong ApplicationRunner.run()
-            // (không có Hibernate session mở sẵn như request HTTP thường có
-            // nhờ open-in-view) nên đọc lazy collection ném thẳng
-            // LazyInitializationException, sập cả app lúc khởi động — đã tự
-            // vấp lỗi này khi viết.
             roleRepository.findAllRoles().stream()
                     .filter(r -> "ROLE_ADMIN".equals(r.getRoleName()))
                     .findFirst()
