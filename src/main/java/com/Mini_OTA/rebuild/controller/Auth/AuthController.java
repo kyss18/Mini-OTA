@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.controller.Auth;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqLoginOtpDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqOtpEmailDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqRegisterDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResCurrentUser;
@@ -190,7 +191,7 @@ public class AuthController {
     @PostMapping("/register/send-otp-register")
     @ResponseBody
     @ApiMessage("OTP sent to email")
-    public ResponseEntity<ResOtpSession> sendOtpRegister(@Valid @RequestBody ReqOtpEmailDTO req) throws ExceptMessage, MessagingException {
+    public ResponseEntity<ResOtpSession> sendOtpRegister(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
         return ResponseEntity.ok(this.authService.sendOtpRegister(req.getEmail()));
     }
 
@@ -199,5 +200,19 @@ public class AuthController {
     @ApiMessage("Register successful")
     public ResponseEntity<RestLoginDTO> register(@Valid @RequestBody ReqRegisterDTO req) throws ExceptMessage {
         return this.authService.register(req);
+    }
+
+    @PostMapping("/login/send-otp-login")
+    @ResponseBody
+    @ApiMessage("OTP sent to email")
+    public ResponseEntity<ResOtpSession> sendOtpLogin(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
+        return ResponseEntity.ok(this.authService.sendOtpLogin(req.getEmail()));
+    }
+
+    @PostMapping("/login-mail")
+    @ResponseBody
+    @ApiMessage("Login successful")
+    public ResponseEntity<RestLoginDTO> loginByOtp(@Valid @RequestBody ReqLoginOtpDTO req) throws ExceptMessage {
+        return this.authService.loginByOtp(req);
     }
 }

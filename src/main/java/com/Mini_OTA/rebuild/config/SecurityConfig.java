@@ -55,6 +55,8 @@ public class SecurityConfig {
             "/api/v1/auth/session/**",
             "/api/v1/auth/register",
             "/api/v1/auth/register/send-otp-register",
+            "/api/v1/auth/login/send-otp-login",
+            "/api/v1/auth/login-mail",
             "/api/v1/hotels/*/thumbnail",
             "/api/v1/rooms/*/thumbnail",
             "/oauth2/**",
