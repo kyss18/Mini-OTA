@@ -1,16 +1,24 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.TooManyRequest;
+import com.Mini_OTA.rebuild.domain.redis.OtpRegisterSession;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqRegisterDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResOtpSession;
 import com.Mini_OTA.rebuild.domain.User;
 
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.Mini_OTA.rebuild.util.constant.StatusAccount;
+import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +29,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -29,6 +38,10 @@ import java.util.UUID;
 
 @Service
 public class AuthService {
+    private static final String OTP_REGISTER_PREFIX = "session_mail_OTP:";
+    private static final SecureRandom OTP_RANDOM = new SecureRandom();
+    private static final Duration OTP_VALIDITY = Duration.ofMinutes(1);
+
     private final RedisTemplate<String, Object> redisTemplate;
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -37,12 +50,14 @@ public class AuthService {
     private final UserRepository userRepository;
     @Autowired
     private AuthenticationManager authenticationManager;
+    private final EmailService emailService;
 
-    public AuthService(RedisTemplate<String, Object> redisTemplate, JwtUtils jwtUtils, UserService userService, UserRepository userRepository) {
+    public AuthService(RedisTemplate<String, Object> redisTemplate, JwtUtils jwtUtils, UserService userService, UserRepository userRepository, EmailService emailService) {
         this.redisTemplate = redisTemplate;
         this.jwtUtils = jwtUtils;
         this.userService = userService;
         this.userRepository = userRepository;
+        this.emailService = emailService;
     }
     public Boolean validateUser(LoginDTO loginDTO){
         Optional<User> optionalUser=this.userService.findByEmail(loginDTO.getEmail());
@@ -140,5 +155,47 @@ public class AuthService {
                 .ok()
                 .header(HttpHeaders.SET_COOKIE, springCookie.toString())
                 .body(restLoginDTO);
+    }
+
+    private ResOtpSession generateAndStoreOtp(String email) throws MessagingException {
+        String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
+        OtpRegisterSession session = new OtpRegisterSession(passwordEncoder.encode(otp));
+        redisTemplate.opsForValue().set(
+                OTP_REGISTER_PREFIX + email,
+                session,
+                OTP_VALIDITY
+        );
+        this.emailService.sendOtpEmail(email, otp, OTP_VALIDITY.toMinutes());
+        return new ResOtpSession(OTP_VALIDITY.getSeconds());
+    }
+
+    public ResOtpSession sendOtpRegister(String email) throws ExceptMessage, MessagingException {
+        if (this.userRepository.existsByEmail(email)) {
+            throw new ExceptMessage("Email already exists");
+        }
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(OTP_REGISTER_PREFIX + email))) {
+            throw new TooManyRequest("Please wait before requesting a new OTP");
+        }
+        return generateAndStoreOtp(email);
+    }
+
+    public ResUser register(ReqRegisterDTO req) throws ExceptMessage {
+        String key = OTP_REGISTER_PREFIX + req.getEmail();
+        OtpRegisterSession session = (OtpRegisterSession) redisTemplate.opsForValue().get(key);
+        if (session == null || !passwordEncoder.matches(req.getOtp(), session.getOtpHash())) {
+            throw new ExceptMessage("Otp is not valid");
+        }
+
+        ReqCreateUserDTO createUserDTO = new ReqCreateUserDTO();
+        createUserDTO.setFullName(req.getFullName());
+        createUserDTO.setUsername(req.getUsername());
+        createUserDTO.setEmail(req.getEmail());
+        createUserDTO.setPassword(req.getPassword());
+        createUserDTO.setPhone(req.getPhone());
+        createUserDTO.setRole(RoleEnum.CUSTOMER);
+
+        ResUser created = this.userService.create_user(createUserDTO);
+        redisTemplate.delete(key);
+        return created;
     }
 }

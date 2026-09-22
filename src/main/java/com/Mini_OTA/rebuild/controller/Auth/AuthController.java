@@ -3,17 +3,22 @@ package com.Mini_OTA.rebuild.controller.Auth;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqOtpEmailDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqRegisterDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResCurrentUser;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResOtpSession;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.interFace.implement.GoogleLoginProvider;
 import com.Mini_OTA.rebuild.service.AuthService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
@@ -181,5 +186,19 @@ public class AuthController {
 
         redisTemplate.delete("social:" + reqCreateAccountFromProviderDTO.getSessionId());
         return this.authService.createAccountFromProvider(reqCreateAccountFromProviderDTO,dto);
+    }
+
+    @PostMapping("/register/send-otp-register")
+    @ResponseBody
+    @ApiMessage("OTP sent to email")
+    public ResponseEntity<ResOtpSession> sendOtpRegister(@Valid @RequestBody ReqOtpEmailDTO req) throws ExceptMessage, MessagingException {
+        return ResponseEntity.ok(this.authService.sendOtpRegister(req.getEmail()));
+    }
+
+    @PostMapping("/register")
+    @ResponseBody
+    @ApiMessage("Register successful")
+    public ResponseEntity<ResUser> register(@Valid @RequestBody ReqRegisterDTO req) throws ExceptMessage {
+        return ResponseEntity.ok(this.authService.register(req));
     }
 }

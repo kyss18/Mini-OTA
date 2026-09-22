@@ -53,4 +53,37 @@ public class EmailService {
 
     }
 
+    @Async
+    public void sendOtpEmail(String to, String otp, long expireInMinutes) throws MessagingException {
+
+        Context context = new Context();
+
+        context.setVariable("otp", otp);
+
+        context.setVariable("expireInMinutes", expireInMinutes);
+
+        String html = templateEngine.process(
+
+                "otp-register",
+
+                context
+
+        );
+
+        MimeMessage message = mailSender.createMimeMessage();
+
+        MimeMessageHelper helper =
+
+                new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(to);
+
+        helper.setSubject("Your Mini OTA verification code");
+
+        helper.setText(html, true);
+
+        mailSender.send(message);
+
+    }
+
 }

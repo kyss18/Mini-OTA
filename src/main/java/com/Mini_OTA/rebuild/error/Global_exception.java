@@ -57,6 +57,15 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.FORBIDDEN.value());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(res);
     }
+    @ExceptionHandler(value = {TooManyRequest.class})
+    public ResponseEntity<RestResponse<Object>> too_many_request(TooManyRequest ExceptMessage){
+        String messages = ExceptMessage.getMessage();
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError(messages);
+        res.setMessage("Call API failed");
+        res.setStatuscode(HttpStatus.TOO_MANY_REQUESTS.value());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(res);
+    }
     @ExceptionHandler(value = {AuthorizationDeniedException.class})
     public ResponseEntity<RestResponse<Object>> access_denied(AuthorizationDeniedException ExceptMessage){
         String messages = ExceptMessage.getMessage();
