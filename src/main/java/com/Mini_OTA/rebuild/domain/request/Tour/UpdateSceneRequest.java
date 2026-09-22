@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.tour.dto;
+package com.Mini_OTA.rebuild.domain.request.Tour;
 
 import jakarta.validation.constraints.NotBlank;
 

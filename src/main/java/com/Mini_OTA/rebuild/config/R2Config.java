@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.media;
+package com.Mini_OTA.rebuild.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

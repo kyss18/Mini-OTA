@@ -1,10 +1,11 @@
 package com.Mini_OTA.rebuild.component;
 
 import com.Mini_OTA.rebuild.domain.*;
-import com.Mini_OTA.rebuild.media.MediaOwnerType;
-import com.Mini_OTA.rebuild.media.MediaService;
 import com.Mini_OTA.rebuild.repository.*;
+import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.service.RoomService;
+import com.Mini_OTA.rebuild.service.TourService;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,7 @@ public class StartupRunner implements ApplicationRunner {
     private final PlatformTransactionManager transactionManager;
     private final MediaService mediaService;
     private final RoomService roomService;
-    private final com.Mini_OTA.rebuild.tour.TourService tourService;
+    private final TourService tourService;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {

@@ -1,6 +1,6 @@
-package com.Mini_OTA.rebuild.tour.dto;
+package com.Mini_OTA.rebuild.domain.response.Tour;
 
-import com.Mini_OTA.rebuild.tour.HotspotType;
+import com.Mini_OTA.rebuild.util.constant.HotspotType;
 
 import java.util.List;
 

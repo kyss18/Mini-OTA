@@ -1,9 +1,12 @@
-package com.Mini_OTA.rebuild.tour;
+package com.Mini_OTA.rebuild.component;
 
-import com.Mini_OTA.rebuild.media.MediaAsset;
-import com.Mini_OTA.rebuild.media.MediaDeleteHook;
-import com.Mini_OTA.rebuild.media.MediaKind;
-import com.Mini_OTA.rebuild.media.MediaOwnerType;
+import com.Mini_OTA.rebuild.domain.MediaAsset;
+import com.Mini_OTA.rebuild.repository.PanoramaHotspotRepository;
+import com.Mini_OTA.rebuild.repository.PanoramaSceneRepository;
+import com.Mini_OTA.rebuild.service.MediaDeleteHook;
+import com.Mini_OTA.rebuild.service.TourService;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

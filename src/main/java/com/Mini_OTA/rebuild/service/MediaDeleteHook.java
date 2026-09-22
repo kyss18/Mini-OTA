@@ -1,4 +1,7 @@
-package com.Mini_OTA.rebuild.media;
+package com.Mini_OTA.rebuild.service;
+
+import com.Mini_OTA.rebuild.domain.MediaAsset;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 
 import java.util.List;
 

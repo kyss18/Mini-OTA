@@ -1,5 +1,6 @@
-package com.Mini_OTA.rebuild.tour;
+package com.Mini_OTA.rebuild.repository;
 
+import com.Mini_OTA.rebuild.domain.PanoramaScene;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

@@ -1,10 +1,11 @@
-package com.Mini_OTA.rebuild.tour;
+package com.Mini_OTA.rebuild.controller.Tour;
 
-import com.Mini_OTA.rebuild.tour.dto.SaveHotspotsRequest;
-import com.Mini_OTA.rebuild.tour.dto.TourResponse;
-import com.Mini_OTA.rebuild.tour.dto.TourResponse.HotspotDto;
-import com.Mini_OTA.rebuild.tour.dto.TourResponse.SceneDto;
-import com.Mini_OTA.rebuild.tour.dto.UpdateSceneRequest;
+import com.Mini_OTA.rebuild.domain.request.Tour.SaveHotspotsRequest;
+import com.Mini_OTA.rebuild.domain.request.Tour.UpdateSceneRequest;
+import com.Mini_OTA.rebuild.domain.response.Tour.TourResponse;
+import com.Mini_OTA.rebuild.domain.response.Tour.TourResponse.HotspotDto;
+import com.Mini_OTA.rebuild.domain.response.Tour.TourResponse.SceneDto;
+import com.Mini_OTA.rebuild.service.TourService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;

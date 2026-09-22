@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.media.dto;
+package com.Mini_OTA.rebuild.domain.response.Media;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

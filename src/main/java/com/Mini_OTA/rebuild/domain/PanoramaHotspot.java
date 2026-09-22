@@ -1,5 +1,6 @@
-package com.Mini_OTA.rebuild.tour;
+package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.constant.HotspotType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

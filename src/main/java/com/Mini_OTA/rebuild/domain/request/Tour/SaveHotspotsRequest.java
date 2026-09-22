@@ -1,6 +1,6 @@
-package com.Mini_OTA.rebuild.tour.dto;
+package com.Mini_OTA.rebuild.domain.request.Tour;
 
-import com.Mini_OTA.rebuild.tour.HotspotType;
+import com.Mini_OTA.rebuild.util.constant.HotspotType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

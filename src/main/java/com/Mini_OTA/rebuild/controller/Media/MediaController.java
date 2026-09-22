@@ -1,9 +1,13 @@
-package com.Mini_OTA.rebuild.media;
+package com.Mini_OTA.rebuild.controller.Media;
 
-import com.Mini_OTA.rebuild.media.dto.ConfirmRequest;
-import com.Mini_OTA.rebuild.media.dto.PresignRequest;
-import com.Mini_OTA.rebuild.media.dto.PresignResponse;
+import com.Mini_OTA.rebuild.domain.MediaAsset;
+import com.Mini_OTA.rebuild.domain.request.Media.ConfirmRequest;
+import com.Mini_OTA.rebuild.domain.request.Media.PresignRequest;
+import com.Mini_OTA.rebuild.domain.response.Media.PresignResponse;
+import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

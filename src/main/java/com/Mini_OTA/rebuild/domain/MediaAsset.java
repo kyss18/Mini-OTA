@@ -1,6 +1,8 @@
-package com.Mini_OTA.rebuild.media;
+package com.Mini_OTA.rebuild.domain;
 
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

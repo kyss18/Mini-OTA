@@ -1,8 +1,5 @@
-package com.Mini_OTA.rebuild.tour;
+package com.Mini_OTA.rebuild.domain;
 
-import com.Mini_OTA.rebuild.domain.Hotel;
-import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.media.MediaAsset;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

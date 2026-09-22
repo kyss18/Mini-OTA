@@ -1,5 +1,8 @@
-package com.Mini_OTA.rebuild.media;
+package com.Mini_OTA.rebuild.repository;
 
+import com.Mini_OTA.rebuild.domain.MediaAsset;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -23,11 +26,11 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, String> 
 
     // Ảnh MỒ CÔI: chủ đã bị xoá. Bảng này cố ý không có khoá ngoại tới hotels/rooms
     // (xem MediaAsset) nên phải tự đối chiếu. Xem MediaService.findOrphans.
-    @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.media.MediaOwnerType.HOTEL "
+    @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.util.constant.MediaOwnerType.HOTEL "
             + "and not exists (select 1 from Hotel h where h.id = m.ownerId)")
     List<MediaAsset> findOrphansOfHotels();
 
-    @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.media.MediaOwnerType.ROOM "
+    @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.util.constant.MediaOwnerType.ROOM "
             + "and not exists (select 1 from Room r where r.id = m.ownerId)")
     List<MediaAsset> findOrphansOfRooms();
 }

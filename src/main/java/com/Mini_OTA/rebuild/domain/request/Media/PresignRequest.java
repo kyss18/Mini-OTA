@@ -1,7 +1,7 @@
-package com.Mini_OTA.rebuild.media.dto;
+package com.Mini_OTA.rebuild.domain.request.Media;
 
-import com.Mini_OTA.rebuild.media.MediaKind;
-import com.Mini_OTA.rebuild.media.MediaOwnerType;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
