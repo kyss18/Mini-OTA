@@ -2,6 +2,11 @@ package com.Mini_OTA.rebuild.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.util.Base64;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -51,7 +56,8 @@ public class SecurityConfig {
             "/api/v1/hotels/*/thumbnail",
             "/api/v1/rooms/*/thumbnail",
             "/oauth2/**",
-            "/login/oauth2/**"
+            "/login/oauth2/**",
+            "/api/v1/payment/**"
     };
 
     // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
@@ -80,7 +86,9 @@ public class SecurityConfig {
             // Xem ảnh hotel/room không cần đăng nhập, giống hotels/rooms —
             // GET duy nhất (POST/PUT/DELETE /media/** vẫn cần quyền, xem
             // MediaController).
-            "/api/v1/media"
+            "/api/v1/media",
+            "/api/v1/payment/*"
+
     };
 
     // POST duy nhất /bookings public — đặt phòng không cần tài khoản (xem
@@ -89,7 +97,10 @@ public class SecurityConfig {
     // luôn GET/PATCH /bookings (list tất cả, huỷ) vốn vẫn phải cần quyền.
     private static final String[] PUBLIC_POST_ENDPOINTS = {
             "/api/v1/bookings",
-            "/api/v1/rooms/unavailable-ranges"
+            "/api/v1/rooms/unavailable-ranges",
+            "/api/v1/payment/webhook",
+
+
     };
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;
@@ -133,13 +144,36 @@ public class SecurityConfig {
         };
     }
     @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:5173"
+        ));
+
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
+        ));
+
+        configuration.setAllowedHeaders(List.of("*"));
+
+        CorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        ((UrlBasedCorsConfigurationSource) source)
+                .registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,CustomAuthenticationEntryPoint customAuthenticationEntryPoint,
                                            CustomJwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(
-                        authz -> authz.requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
+                        authz -> authz
+                                .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
                                 .authenticated())
