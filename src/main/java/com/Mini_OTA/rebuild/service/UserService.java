@@ -8,6 +8,7 @@ import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import jakarta.transaction.Transactional;
@@ -80,8 +81,10 @@ public class UserService {
         resUserCreate.setRoleName(save_user.getRoleEntity() != null ? save_user.getRoleEntity().getRoleName() : null);
         return resUserCreate;
     }
+    // Refresh token is stored as its SHA-256 hash (see AuthService.save_ref)
+    // — hash the incoming token the same way before querying.
     public User findByRefreshTokenAndEmail(String ref, String email) {
-        Optional<User> user_Optional = this.userRepository.findByRefreshTokenAndEmail(ref, email);
+        Optional<User> user_Optional = this.userRepository.findByRefreshTokenAndEmail(HashUtils.sha256Hex(ref), email);
 
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }

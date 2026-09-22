@@ -11,7 +11,6 @@ import com.Mini_OTA.rebuild.domain.response.Auth.ResOtpSession;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.interFace.implement.GoogleLoginProvider;
 import com.Mini_OTA.rebuild.service.AuthService;
@@ -198,7 +197,7 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseBody
     @ApiMessage("Register successful")
-    public ResponseEntity<ResUser> register(@Valid @RequestBody ReqRegisterDTO req) throws ExceptMessage {
-        return ResponseEntity.ok(this.authService.register(req));
+    public ResponseEntity<RestLoginDTO> register(@Valid @RequestBody ReqRegisterDTO req) throws ExceptMessage {
+        return this.authService.register(req);
     }
 }

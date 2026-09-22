@@ -12,9 +12,9 @@ import com.Mini_OTA.rebuild.domain.User;
 
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.Mini_OTA.rebuild.util.constant.StatusAccount;
@@ -74,7 +74,7 @@ public class AuthService {
         Optional<User> optionalUser=this.userService.findByEmail(email);
         if(optionalUser.isPresent()){
             User user =optionalUser.get();
-            user.setRefreshToken(refToken);
+            user.setRefreshToken(HashUtils.sha256Hex(refToken));
             this.userRepository.save(user);
         }
     }
@@ -179,7 +179,7 @@ public class AuthService {
         return generateAndStoreOtp(email);
     }
 
-    public ResUser register(ReqRegisterDTO req) throws ExceptMessage {
+    public ResponseEntity<RestLoginDTO> register(ReqRegisterDTO req) throws ExceptMessage {
         String key = OTP_REGISTER_PREFIX + req.getEmail();
         OtpRegisterSession session = (OtpRegisterSession) redisTemplate.opsForValue().get(key);
         if (session == null || !passwordEncoder.matches(req.getOtp(), session.getOtpHash())) {
@@ -194,8 +194,29 @@ public class AuthService {
         createUserDTO.setPhone(req.getPhone());
         createUserDTO.setRole(RoleEnum.CUSTOMER);
 
-        ResUser created = this.userService.create_user(createUserDTO);
+        this.userService.create_user(createUserDTO);
         redisTemplate.delete(key);
-        return created;
+
+        User user = this.userService.getUser_by_email(req.getEmail());
+        String access_token = this.jwtUtils.createAccessToken(user);
+        String ref_token = this.jwtUtils.createRefToken(user);
+        this.save_ref(ref_token, user.getEmail());
+
+        RestLoginDTO.UserLogin userLogin = new RestLoginDTO.UserLogin(user.getId(), user.getEmail(), user.getUserName());
+        userLogin.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
+        RestLoginDTO restLoginDTO = new RestLoginDTO();
+        restLoginDTO.setUser(userLogin);
+        restLoginDTO.setAccess_token(access_token);
+
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", ref_token)
+                .maxAge(8640000)
+                .path("/api/v1")
+                .build();
+
+        return ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                .body(restLoginDTO);
     }
 }
