@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.component;
 
 import com.Mini_OTA.rebuild.domain.*;
+import com.Mini_OTA.rebuild.media.MediaOwnerType;
 import com.Mini_OTA.rebuild.media.MediaService;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.service.RoomService;
@@ -549,7 +550,14 @@ public class StartupRunner implements ApplicationRunner {
             return; // đã seed đúng bộ 400 hotel test này rồi
         }
         if (existing > 0) {
-            hotelRepository.deleteAll(hotelRepository.findByImageStartingWith(TEST_HOTEL_IMAGE_PREFIX));
+            // Xoá cả ảnh đã upload của các hotel test cũ (thumbnail trên R2) cùng
+            // transaction với việc xoá hotel — nếu không, mỗi lần seed lại sẽ để lại
+            // dòng media + file R2 mồ côi (357 cái đã tồn tại vì lý do này).
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                List<Hotel> old = hotelRepository.findByImageStartingWith(TEST_HOTEL_IMAGE_PREFIX);
+                old.forEach(h -> mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, h.getId()));
+                hotelRepository.deleteAll(old);
+            });
         }
 
         // Cùng khoá tra cứu (tên tỉnh, tên ward) như seedHotelsAndRooms —

@@ -72,8 +72,11 @@ public class RoomController {
     @PreAuthorize("hasAnyAuthority('ROOM_DELETE_OWN', 'ROOM_DELETE_ALL')")
     @ResponseBody
     @ApiMessage("Delete a room")
-    public ResponseEntity<Void> delete_room(@PathVariable("id") Long id) throws Exception {
-        this.roomService.delete_room(id);
+    public ResponseEntity<Void> delete_room(@PathVariable("id") Long id,
+                                            @RequestParam(defaultValue = "false") boolean cascade) throws Exception {
+        // cascade=false + panorama của phòng đang được hotspot ngoài phòng trỏ tới -> 409
+        // kèm danh sách; cascade=true -> xoá luôn. Xem RoomService.delete_room.
+        this.roomService.delete_room(id, cascade);
         return ResponseEntity.ok().build();
     }
     @PutMapping("/rooms")

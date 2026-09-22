@@ -82,7 +82,7 @@ public class SecurityConfig {
             // MediaController).
             "/api/v1/media",
             // Xem tour 360° công khai — chỉ đúng 1 segment (/tours/hotels/{id});
-            // /unused-panoramas và mọi thao tác sửa vẫn cần đăng nhập.
+            // /sync và mọi thao tác sửa (đổi tên, hotspot) vẫn cần đăng nhập.
             "/api/v1/tours/hotels/*"
     };
 

@@ -72,9 +72,12 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
 
 ## `DELETE /api/v1/rooms/{id}`
 
-- **Auth:** `ROOM_DELETE`
+- **Auth:** `ROOM_DELETE_OWN` (own hotel's rooms only) or `ROOM_DELETE_ALL`
 - **Path param:** `id` (Long)
+- **Query param:** `cascade` (boolean, default `false`) — see `409` below.
+- **Also deletes** every image of the room (`media_assets`: thumbnail + 360° panoramas — the R2 objects are removed once the transaction commits) and the room's tour scenes/hotspots (DB `ON DELETE CASCADE`). Everything runs in one transaction: if the delete fails, nothing is removed.
 - **Response:** `200`, no body.
+- **`409 Conflict`** — when `cascade=false` and a hotspot of a panorama *outside* the room (typically the hallway "enter room" hotspot) points at one of the room's panoramas. `error` is an array of lines like `«Panorama 1» (Hành lang / khách sạn) › hotspot «Vào phòng»`. Repeat the call with `cascade=true` to delete anyway; those hotspots are removed with the room, other hotspots are untouched. Hotspots between panoramas of the same room don't count (they disappear together).
 
 ## `PUT /api/v1/rooms`
 

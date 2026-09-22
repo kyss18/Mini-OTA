@@ -3,18 +3,22 @@ package com.Mini_OTA.rebuild.tour;
 import com.Mini_OTA.rebuild.media.MediaAsset;
 import com.Mini_OTA.rebuild.media.MediaDeleteHook;
 import com.Mini_OTA.rebuild.media.MediaKind;
+import com.Mini_OTA.rebuild.media.MediaOwnerType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// Phần của module tour trong việc xoá ảnh (xem MediaService.delete):
+// Phần của module tour trong việc xoá ảnh (xem MediaService.delete và
+// MediaService.deleteAllOfOwner):
 //  - chặn xoá (409) khi panorama đang là ĐÍCH của hotspot thuộc panorama KHÁC,
 //    kèm danh sách để người dùng thấy sẽ mất những hotspot nào;
-//  - sau khi xoá, giữ đúng 1 scene bắt đầu cho phạm vi của ảnh vừa xoá.
+//  - sau khi xoá 1 ảnh, giữ đúng 1 scene bắt đầu cho phạm vi của ảnh vừa xoá.
 // Hotspot xuất phát TỪ chính panorama bị xoá đi theo nó (không tính là chặn);
 // hotspot của các panorama khác không trỏ tới nó thì không hề bị ảnh hưởng.
 @Component
 public class TourMediaDeleteHook implements MediaDeleteHook {
+    private static final String HOTEL_SCOPE = "Hành lang / khách sạn";
+
     private final PanoramaSceneRepository sceneRepository;
     private final PanoramaHotspotRepository hotspotRepository;
     private final TourService tourService;
@@ -31,8 +35,8 @@ public class TourMediaDeleteHook implements MediaDeleteHook {
         if (asset.getKind() != MediaKind.PANORAMA) return List.of();
         return sceneRepository.findIdByMediaId(asset.getId())
                 .map(sceneId -> hotspotRepository.findIncoming(sceneId).stream()
-                        .map(h -> "«" + h.getScene().getNameVi() + "» (" + scopeLabel(h.getScene()) + ") › hotspot «"
-                                + h.getNameVi() + "»")
+                        .map(h -> describe(h.getScene().getNameVi(),
+                                h.getScene().getRoom() == null ? null : h.getScene().getRoom().getName(), h.getNameVi()))
                         .toList())
                 .orElse(List.of());
     }
@@ -42,7 +46,18 @@ public class TourMediaDeleteHook implements MediaDeleteHook {
         tourService.afterPanoramaDeleted(asset);
     }
 
-    private static String scopeLabel(PanoramaScene scene) {
-        return scene.getRoom() == null ? "Hành lang / khách sạn" : scene.getRoom().getName();
+    // Xoá phòng: hotspot của scene NGOÀI phòng đang trỏ vào panorama của phòng (thường
+    // là hotspot "vào phòng" ở hành lang). Xoá cả khách sạn thì không cần hỏi: hotspot
+    // chỉ nối trong cùng khách sạn (TourService.assertLinkAllowed) nên không có gì ở ngoài.
+    @Override
+    public List<String> findOwnerBlockers(MediaOwnerType ownerType, Long ownerId) {
+        if (ownerType != MediaOwnerType.ROOM) return List.of();
+        return hotspotRepository.findIncomingToRoom(ownerId).stream()
+                .map(l -> describe(l.getSceneName(), l.getScopeName(), l.getHotspotName()))
+                .toList();
+    }
+
+    private static String describe(String sceneName, String roomName, String hotspotName) {
+        return "«" + sceneName + "» (" + (roomName == null ? HOTEL_SCOPE : roomName) + ") › hotspot «" + hotspotName + "»";
     }
 }

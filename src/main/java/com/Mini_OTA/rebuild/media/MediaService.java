@@ -25,13 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -211,6 +216,56 @@ public class MediaService {
         deleteObjectAfterCommit(asset.getObjectKey());
     }
 
+    // Phụ thuộc từ BÊN NGOÀI vào ảnh của một chủ sắp bị xoá hẳn (vd. hotspot ở hành
+    // lang trỏ vào panorama của phòng sắp xoá) — để hỏi người dùng trước khi xoá
+    // phòng. Rỗng = xoá thoải mái.
+    public List<String> findOwnerBlockers(MediaOwnerType ownerType, Long ownerId) {
+        return deleteHooks.stream().flatMap(h -> h.findOwnerBlockers(ownerType, ownerId).stream()).toList();
+    }
+
+    // Xoá TOÀN BỘ ảnh (thumbnail + panorama) của một chủ sắp bị xoá: phòng hoặc khách
+    // sạn. Bảng media_assets cố ý không có khoá ngoại tới hotels/rooms (xem
+    // MediaAsset) nên nếu không gọi hàm này lúc xoá chủ thì dòng ảnh + file R2 ở lại
+    // mồ côi mãi mãi.
+    //
+    // Gọi TRONG transaction xoá chủ (RoomService/HotelService): lỗi ở bước nào cũng
+    // rollback cả hai, còn file R2 chỉ bị xoá SAU khi commit nên rollback không làm
+    // mất file. Không kiểm quyền sửa ảnh — người gọi đã được kiểm quyền xoá chủ.
+    // Scene/hotspot của tour đi theo bằng khoá ngoại ON DELETE CASCADE; không có
+    // onDeleted vì cả phạm vi của chủ biến mất; không dọn Hotel.image/Room.thumbnail
+    // vì chính chủ cũng sắp bị xoá.
+    @Transactional
+    public void deleteAllOfOwner(MediaOwnerType ownerType, Long ownerId) {
+        List<MediaAsset> assets = mediaAssetRepository.findByOwnerTypeAndOwnerIdOrderBySortOrderAsc(ownerType, ownerId);
+        if (assets.isEmpty()) {
+            return;
+        }
+        mediaAssetRepository.deleteAll(assets);
+        mediaAssetRepository.flush();
+        deleteObjectsAfterCommit(assets.stream().map(MediaAsset::getObjectKey).toList());
+    }
+
+    // Ảnh MỒ CÔI: chủ (hotel/room) đã bị xoá nhưng dòng media + file R2 còn lại — hậu
+    // quả của các lần xoá TRƯỚC KHI có deleteAllOfOwner (kể cả seed dữ liệu test xoá
+    // hàng loạt hotel). findOrphans chỉ liệt kê; purgeOrphans mới xoá thật.
+    public List<MediaAsset> findOrphans() {
+        List<MediaAsset> orphans = new ArrayList<>(mediaAssetRepository.findOrphansOfHotels());
+        orphans.addAll(mediaAssetRepository.findOrphansOfRooms());
+        return orphans;
+    }
+
+    @Transactional
+    public int purgeOrphans() {
+        List<MediaAsset> orphans = findOrphans();
+        if (orphans.isEmpty()) {
+            return 0;
+        }
+        mediaAssetRepository.deleteAll(orphans);
+        mediaAssetRepository.flush();
+        deleteObjectsAfterCommit(orphans.stream().map(MediaAsset::getObjectKey).toList());
+        return orphans.size();
+    }
+
     // Backfill 1 lần (idempotent, tự bỏ qua phần đã khớp) — đồng bộ lại TOÀN
     // BỘ Hotel.image/Room.thumbnail theo đúng ảnh THUMBNAIL đang có trong
     // media_assets. Cần cho dữ liệu đã confirm TRƯỚC KHI có bước ghi ngược ở
@@ -272,13 +327,46 @@ public class MediaService {
     // thì xoá ngay). Lỗi R2 chỉ log — dòng DB đã xoá nên tệ nhất là 1 file mồ côi
     // trên R2 (dọn được), tốt hơn nhiều so với dòng DB trỏ tới file đã mất.
     private void deleteObjectAfterCommit(String key) {
-        Runnable task = () -> {
-            try {
-                s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
-            } catch (Exception e) {
-                log.warn("Không xoá được object R2 {}: {}", key, e.getMessage());
+        runAfterCommit(() -> deleteObjectQuietly(key));
+    }
+
+    private void deleteObjectQuietly(String key) {
+        try {
+            s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
+        } catch (Exception e) {
+            log.warn("Không xoá được object R2 {}: {}", key, e.getMessage());
+        }
+    }
+
+    // Xoá nhiều object bằng DeleteObjects (tối đa 1000 key/lần) thay vì từng object —
+    // xoá cả khách sạn hay dọn hàng trăm ảnh mồ côi sẽ không phải chờ hàng trăm lượt gọi
+    // R2 nối đuôi nhau. Cùng nguyên tắc: sau commit, chỉ log lỗi; nếu lệnh hàng loạt
+    // hỏng hẳn thì lùi về xoá từng object.
+    private void deleteObjectsAfterCommit(Collection<String> keys) {
+        if (keys.isEmpty()) {
+            return;
+        }
+        List<String> all = List.copyOf(keys);
+        runAfterCommit(() -> {
+            for (int from = 0; from < all.size(); from += 1000) {
+                List<String> chunk = all.subList(from, Math.min(from + 1000, all.size()));
+                try {
+                    Delete delete = Delete.builder()
+                            .objects(chunk.stream().map(k -> ObjectIdentifier.builder().key(k).build()).toList())
+                            .quiet(true)
+                            .build();
+                    s3Client.deleteObjects(DeleteObjectsRequest.builder().bucket(bucket).delete(delete).build())
+                            .errors()
+                            .forEach(err -> log.warn("Không xoá được object R2 {}: {}", err.key(), err.message()));
+                } catch (Exception e) {
+                    log.warn("Xoá hàng loạt {} object R2 lỗi ({}), thử từng object", chunk.size(), e.getMessage());
+                    chunk.forEach(this::deleteObjectQuietly);
+                }
             }
-        };
+        });
+    }
+
+    private void runAfterCommit(Runnable task) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
