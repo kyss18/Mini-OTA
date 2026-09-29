@@ -15,6 +15,7 @@ import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
+import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -55,13 +56,15 @@ public class AuthService {
     @Autowired
     private AuthenticationManager authenticationManager;
     private final EmailService emailService;
+    private final RoleRepository roleRepository;
 
-    public AuthService(RedisTemplate<String, Object> redisTemplate, JwtUtils jwtUtils, UserService userService, UserRepository userRepository, EmailService emailService) {
+    public AuthService(RedisTemplate<String, Object> redisTemplate, JwtUtils jwtUtils, UserService userService, UserRepository userRepository, EmailService emailService, RoleRepository roleRepository) {
         this.redisTemplate = redisTemplate;
         this.jwtUtils = jwtUtils;
         this.userService = userService;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.roleRepository = roleRepository;
     }
     public Boolean validateUser(LoginDTO loginDTO){
         Optional<User> optionalUser=this.userService.findByEmail(loginDTO.getEmail());
@@ -81,6 +84,27 @@ public class AuthService {
             user.setRefreshToken(HashUtils.sha256Hex(refToken));
             this.userRepository.save(user);
         }
+    }
+    // Used by OAuth2SuccessHandler (server-side /oauth2/authorization/google
+    // flow): find or create the user from Google's email + name, then issue a
+    // refresh token. Only its SHA-256 hash is stored (save_ref); the raw token
+    // is returned so the handler can put it in the HttpOnly cookie.
+    @Transactional
+    public String loginByGoogleOAuth(String email, String name) {
+        User user = this.userRepository.findByEmail(email).orElseGet(() -> {
+            User newUser = new User();
+            newUser.setEmail(email);
+            newUser.setPassword(null);
+            newUser.setRole(RoleEnum.CUSTOMER);
+            newUser.setFullName(name);
+            newUser.setUserName(name);
+            this.roleRepository.findByRoleName("CUSTOMER")
+                    .ifPresent(newUser::setRoleEntity);
+            return this.userService.save_user(newUser);
+        });
+        String ref_token = this.jwtUtils.createRefToken(user);
+        this.save_ref(ref_token, user.getEmail());
+        return ref_token;
     }
     public ResponseEntity<ResLoginAuth> loginByGoogle(AuthenticationProvider authenticationProvider) throws Exception{
         Map<String,Object> stringObjectMap= (Map<String, Object>) authenticationProvider.authenticate();

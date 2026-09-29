@@ -89,7 +89,7 @@ public class AuthController {
                 .body(restLoginDTO);
     }
 
-    @GetMapping("/refresh")
+    @RequestMapping(value = "/refresh", method = {RequestMethod.GET, RequestMethod.POST})
     @ResponseBody
     @ApiMessage("Renew Reftoken")
     public ResponseEntity<RestLoginDTO> ref_Token(@CookieValue(name = "refresh-token-Mini") String
@@ -112,6 +112,7 @@ public class AuthController {
         ResponseCookie springCookie = ResponseCookie
                 .from("refresh-token-Mini", ref_Token)
                 .maxAge(8640000)
+                .httpOnly(true)
                 .path("/api/v1")
                 .build();
         return  ResponseEntity
