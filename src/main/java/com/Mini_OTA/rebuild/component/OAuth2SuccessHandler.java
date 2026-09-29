@@ -1,0 +1,47 @@
+package com.Mini_OTA.rebuild.component;
+
+import com.Mini_OTA.rebuild.service.AuthService;
+import com.google.api.client.util.Value;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+
+@Component
+public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
+    @Value("${app.frontend.url}")
+    private String frontendUrl;
+
+    private final AuthService authService;
+
+    public OAuth2SuccessHandler(AuthService authService) {
+        this.authService = authService;
+    }
+
+    @Override
+    public void onAuthenticationSuccess(HttpServletRequest req, HttpServletResponse res, Authentication authentication) throws IOException, ServletException {
+        OidcUser googleUser = (OidcUser) authentication.getPrincipal();
+        // Read from the ID token claims — getUserInfo() can be null.
+        String email = googleUser.getEmail();
+        String name = googleUser.getFullName();
+
+        String ref_token = this.authService.loginByGoogleOAuth(email, name);
+
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", ref_token)
+                .maxAge(8640000)
+                .httpOnly(true)
+                .path("/")
+                .build();
+        res.addHeader(HttpHeaders.SET_COOKIE, springCookie.toString());
+        res.sendRedirect(frontendUrl);
+
+    }
+}

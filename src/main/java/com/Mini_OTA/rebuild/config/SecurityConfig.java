@@ -59,6 +59,8 @@ public class SecurityConfig {
             "/api/v1/auth/register/send-otp-register",
             "/api/v1/auth/login/send-otp-login",
             "/api/v1/auth/login-mail",
+            "/api/v1/auth/password-reset/verify",
+            "/api/v1/auth/forgot-password",
             // Authenticated by the refresh-token cookie, not a Bearer token —
             // after the Google OAuth2 redirect the FE has no access token yet.
             "/api/v1/auth/refresh",

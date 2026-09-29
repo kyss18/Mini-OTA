@@ -2,16 +2,21 @@ package com.Mini_OTA.rebuild.controller.Users;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.NotFound;
+import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqPasswordChangeDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateAllLocalDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.service.PasswordResetService;
+import com.Mini_OTA.rebuild.service.PermissionService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -21,12 +26,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import com.turkraft.springfilter.boot.Filter;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1")
 public class UserController {
     private final UserService userService;
-    public UserController(UserService userService) {
+    private final PasswordResetService passwordResetService;
+    private final PermissionService permissionService;
+    public UserController(UserService userService, PasswordResetService passwordResetService, PermissionService permissionService) {
         this.userService = userService;
+        this.passwordResetService = passwordResetService;
+        this.permissionService = permissionService;
     }
 
     @PostMapping("/users")
@@ -43,6 +54,17 @@ public class UserController {
     public ResponseEntity<ResUser> getMe() throws ExceptMessage {
         Long id = JwtUtils.getIdUserLogin();
         return ResponseEntity.ok(this.userService.fetch_id(id));
+    }
+
+    // /api/v1/users/** is public in SecurityConfig, so isAuthenticated() is what
+    // enforces the Bearer token here.
+    @GetMapping("/users/me/permissions")
+    @PreAuthorize("isAuthenticated()")
+    @ResponseBody
+    @ApiMessage("Get my permissions")
+    public ResponseEntity<List<Permission>> getMyPermissions() {
+        Long id = JwtUtils.getIdUserLogin();
+        return ResponseEntity.ok(this.permissionService.getPermissionsByUser(id));
     }
 
 
@@ -79,6 +101,25 @@ public class UserController {
     @ApiMessage("update a user password")
     public ResponseEntity<ResUser> updatePassword(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
         return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+    }
+
+    @PostMapping("/users/me/password-change-request")
+    //@PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
+    @ResponseBody
+    @ApiMessage("Please check your email to change password")
+    public ResponseEntity<Void> passwordChangeRequest() throws MessagingException {
+        this.passwordResetService.requestPasswordChange();
+        return ResponseEntity.ok().build();
+    }
+
+    // Authenticated by the reset token from the email link, not a Bearer token
+    // (/api/v1/users/** is in SecurityConfig.PUBLIC_ENDPOINTS).
+    @PostMapping("/users/me/password-change")
+    @ResponseBody
+    @ApiMessage("Password changed successfully")
+    public ResponseEntity<Void> passwordChange(@Valid @RequestBody ReqPasswordChangeDTO req) throws ExceptMessage, MessagingException {
+        this.passwordResetService.changePassword(req);
+        return ResponseEntity.ok().build();
     }
 
     //Admin
