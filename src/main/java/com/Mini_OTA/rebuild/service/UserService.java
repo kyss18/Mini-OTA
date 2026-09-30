@@ -493,5 +493,37 @@ public class UserService {
         resUser.setRoleName(saved.getRoleEntity() != null ? saved.getRoleEntity().getRoleName() : null);
         return resUser;
     }
+
+    // Admin forces one or more users to change their password — UserController.requirePasswordChange.
+    // All-or-nothing: every id must exist and rank strictly below the caller, otherwise nothing is updated.
+    @Transactional
+    public void require_password_change(ReqPasswordChangeRequirementDTO req) throws NotFound, Forbidden {
+        Set<Long> userIds = new HashSet<>(req.getUserIds());
+        List<User> targets = this.userRepository.findAllWithRoleByIdIn(userIds);
+        if (targets.size() != userIds.size()) {
+            Set<Long> foundIds = targets.stream().map(User::getId).collect(Collectors.toSet());
+            List<String> errors = userIds.stream()
+                    .filter(id -> !foundIds.contains(id))
+                    .map(id -> "User not found: " + id)
+                    .toList();
+            throw new NotFound(errors);
+        }
+
+        // Caller level comes from the JWT user, never the request. Same level rules as update_All:
+        // smaller level = higher rank, a user without a role is the lowest rank.
+        Long callerId = JwtUtils.getIdUserLogin();
+        User caller = this.userRepository.updateUserALL(callerId)
+                .orElseThrow(() -> new NotFound("User not found"));
+        int callerLevel = caller.getRoleEntity() != null ? caller.getRoleEntity().getLevel() : 0;
+        for (User target : targets) {
+            int targetLevel = target.getRoleEntity() != null ? target.getRoleEntity().getLevel() : Integer.MAX_VALUE;
+            if (targetLevel <= callerLevel) {
+                throw new Forbidden("You don't have permission to require a password change for user " + target.getId());
+            }
+        }
+
+        targets.forEach(target -> target.setRequirePasswordChange(true));
+        this.userRepository.saveAll(targets);
+    }
 }
 

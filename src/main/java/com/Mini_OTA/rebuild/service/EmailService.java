@@ -86,4 +86,68 @@ public class EmailService {
 
     }
 
+    @Async
+    public void sendPasswordResetEmail(String to, String resetLink, long expireInMinutes) throws MessagingException {
+
+        Context context = new Context();
+
+        context.setVariable("resetLink", resetLink);
+
+        context.setVariable("expireInMinutes", expireInMinutes);
+
+        String html = templateEngine.process(
+
+                "password-reset",
+
+                context
+
+        );
+
+        MimeMessage message = mailSender.createMimeMessage();
+
+        MimeMessageHelper helper =
+
+                new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(to);
+
+        helper.setSubject("Reset your Mini OTA password");
+
+        helper.setText(html, true);
+
+        mailSender.send(message);
+
+    }
+
+    @Async
+    public void sendPasswordChangedEmail(String to, String changedAt) throws MessagingException {
+
+        Context context = new Context();
+
+        context.setVariable("changedAt", changedAt);
+
+        String html = templateEngine.process(
+
+                "password-changed",
+
+                context
+
+        );
+
+        MimeMessage message = mailSender.createMimeMessage();
+
+        MimeMessageHelper helper =
+
+                new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(to);
+
+        helper.setSubject("Your Mini OTA password was changed");
+
+        helper.setText(html, true);
+
+        mailSender.send(message);
+
+    }
+
 }
