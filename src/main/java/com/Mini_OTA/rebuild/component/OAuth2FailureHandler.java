@@ -1,6 +1,6 @@
 package com.Mini_OTA.rebuild.component;
 
-import com.google.api.client.util.Value;
+import org.springframework.beans.factory.annotation.Value;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

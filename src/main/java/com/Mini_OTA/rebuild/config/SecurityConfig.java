@@ -168,6 +168,9 @@ public class SecurityConfig {
 
         configuration.setAllowedHeaders(List.of("*"));
 
+        // Needed so the FE can send the refresh-token cookie (credentials: 'include').
+        configuration.setAllowCredentials(true);
+
         CorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
