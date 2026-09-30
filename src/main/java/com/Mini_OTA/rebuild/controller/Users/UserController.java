@@ -5,10 +5,13 @@ import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqForcedPasswordChangeDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqPasswordChangeDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqPasswordChangeRequirementDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateAllLocalDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResPasswordChangeSession;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
 import com.Mini_OTA.rebuild.service.PasswordResetService;
@@ -112,6 +115,16 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+    // Admin-forced flow: the user (still logged in, blocked by PasswordChangeRequiredFilter) opens a
+    // one-time session here. /api/v1/users/** is public, so isAuthenticated() enforces the Bearer token.
+    @PostMapping("/users/me/password-change-session")
+    @PreAuthorize("isAuthenticated()")
+    @ResponseBody
+    @ApiMessage("Password change session created")
+    public ResponseEntity<ResPasswordChangeSession> passwordChangeSession() {
+        return ResponseEntity.ok(this.passwordResetService.createForcedChangeSession());
+    }
+
     // Authenticated by the reset token from the email link, not a Bearer token
     // (/api/v1/users/** is in SecurityConfig.PUBLIC_ENDPOINTS).
     @PostMapping("/users/me/password-change")
@@ -122,7 +135,25 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
+    // Admin-forced change, authenticated by the one-time sessionId from /users/me/password-change-session.
+    @PostMapping("/users/me/password-change-forced")
+    @ResponseBody
+    @ApiMessage("Password changed successfully")
+    public ResponseEntity<Void> passwordChangeForced(@Valid @RequestBody ReqForcedPasswordChangeDTO req) throws ExceptMessage, MessagingException {
+        this.passwordResetService.changeForcedPassword(req);
+        return ResponseEntity.ok().build();
+    }
+
     //Admin
+    // force selected users to change their password
+    @PostMapping("/users/password-change-requirement")
+    @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
+    @ResponseBody
+    @ApiMessage("Users are required to change their password")
+    public ResponseEntity<Void> requirePasswordChange(@Valid @RequestBody ReqPasswordChangeRequirementDTO req) throws NotFound {
+        this.userService.require_password_change(req);
+        return ResponseEntity.ok().build();
+    }
     // reset password user
     @PutMapping("/admin/users/{userId}/password")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")

@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.config;
 
 import com.Mini_OTA.rebuild.component.OAuth2FailureHandler;
 import com.Mini_OTA.rebuild.component.OAuth2SuccessHandler;
+import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.util.Base64;
 import org.springframework.web.cors.CorsConfiguration;
@@ -31,12 +32,15 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.oauth2.server.resource.web.OAuth2ProtectedResourceMetadataFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
+
+import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -183,7 +187,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http,CustomAuthenticationEntryPoint customAuthenticationEntryPoint,
                                            CustomJwtAuthenticationConverter jwtAuthenticationConverter,
                                            OAuth2SuccessHandler oAuth2SuccessHandler,
-                                           OAuth2FailureHandler oAuth2FailureHandler) throws Exception {
+                                           OAuth2FailureHandler oAuth2FailureHandler,
+                                           UserRepository userRepository,
+                                           ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -201,6 +207,8 @@ public class SecurityConfig {
                                 jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 .authenticationEntryPoint(customAuthenticationEntryPoint))
                 .addFilterAfter(TestFilter, WebAsyncManagerIntegrationFilter.class)
+                // Admin-forced password change: blocks flagged users once their JWT is verified.
+                .addFilterAfter(new PasswordChangeRequiredFilter(userRepository, objectMapper), BearerTokenAuthenticationFilter.class)
                 // exceptions -> exceptions
                 // .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()) //401
                 // .accessDeniedHandler(new BearerTokenAccessDeniedHandler())) //403

@@ -10,7 +10,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
@@ -27,6 +29,11 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             countQuery = "select count(u) from User u join u.roleEntity r where r.level > :level"
     )
     Page<User> findAllByEffectiveRoleLevelGreaterThan(@Param("level") Integer level, Pageable pageable);
+
+    @Query("select u from User u left join fetch u.roleEntity where u.id in :ids")
+    List<User> findAllWithRoleByIdIn(@Param("ids") Set<Long> ids);
+
+    boolean existsByIdAndRequirePasswordChangeTrue(Long id);
 
 }
 
