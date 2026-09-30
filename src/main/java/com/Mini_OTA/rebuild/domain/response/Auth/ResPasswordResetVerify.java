@@ -14,4 +14,5 @@ import java.time.Instant;
 public class ResPasswordResetVerify {
     private boolean valid;
     private Instant expiresAt;
+    private boolean requireOldPassword;
 }

@@ -104,7 +104,7 @@ public class UserController {
     }
 
     @PostMapping("/users/me/password-change-request")
-    //@PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
+    @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
     @ApiMessage("Please check your email to change password")
     public ResponseEntity<Void> passwordChangeRequest() throws MessagingException {
