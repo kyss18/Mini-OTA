@@ -1,16 +1,27 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.TooManyRequest;
+import com.Mini_OTA.rebuild.domain.redis.OtpRegisterSession;
+import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqLoginOtpDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqRegisterDTO;
+import com.Mini_OTA.rebuild.domain.request.Users.ReqCreateUserDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResOtpSession;
 import com.Mini_OTA.rebuild.domain.User;
 
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
+import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.Mini_OTA.rebuild.util.constant.StatusAccount;
+import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
@@ -21,14 +32,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class AuthService {
+    private static final String OTP_REGISTER_PREFIX = "session_mail_OTP:";
+    private static final String OTP_LOGIN_PREFIX = "session_login_otp:";
+    private static final SecureRandom OTP_RANDOM = new SecureRandom();
+    private static final Duration OTP_VALIDITY = Duration.ofMinutes(1);
+
     private final RedisTemplate<String, Object> redisTemplate;
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -37,12 +55,16 @@ public class AuthService {
     private final UserRepository userRepository;
     @Autowired
     private AuthenticationManager authenticationManager;
+    private final EmailService emailService;
+    private final RoleRepository roleRepository;
 
-    public AuthService(RedisTemplate<String, Object> redisTemplate, JwtUtils jwtUtils, UserService userService, UserRepository userRepository) {
+    public AuthService(RedisTemplate<String, Object> redisTemplate, JwtUtils jwtUtils, UserService userService, UserRepository userRepository, EmailService emailService, RoleRepository roleRepository) {
         this.redisTemplate = redisTemplate;
         this.jwtUtils = jwtUtils;
         this.userService = userService;
         this.userRepository = userRepository;
+        this.emailService = emailService;
+        this.roleRepository = roleRepository;
     }
     public Boolean validateUser(LoginDTO loginDTO){
         Optional<User> optionalUser=this.userService.findByEmail(loginDTO.getEmail());
@@ -59,9 +81,30 @@ public class AuthService {
         Optional<User> optionalUser=this.userService.findByEmail(email);
         if(optionalUser.isPresent()){
             User user =optionalUser.get();
-            user.setRefreshToken(refToken);
+            user.setRefreshToken(HashUtils.sha256Hex(refToken));
             this.userRepository.save(user);
         }
+    }
+    // Used by OAuth2SuccessHandler (server-side /oauth2/authorization/google
+    // flow): find or create the user from Google's email + name, then issue a
+    // refresh token. Only its SHA-256 hash is stored (save_ref); the raw token
+    // is returned so the handler can put it in the HttpOnly cookie.
+    @Transactional
+    public String loginByGoogleOAuth(String email, String name) {
+        User user = this.userRepository.findByEmail(email).orElseGet(() -> {
+            User newUser = new User();
+            newUser.setEmail(email);
+            newUser.setPassword(null);
+            newUser.setRole(RoleEnum.CUSTOMER);
+            newUser.setFullName(name);
+            newUser.setUserName(name);
+            this.roleRepository.findByRoleName("CUSTOMER")
+                    .ifPresent(newUser::setRoleEntity);
+            return this.userService.save_user(newUser);
+        });
+        String ref_token = this.jwtUtils.createRefToken(user);
+        this.save_ref(ref_token, user.getEmail());
+        return ref_token;
     }
     public ResponseEntity<ResLoginAuth> loginByGoogle(AuthenticationProvider authenticationProvider) throws Exception{
         Map<String,Object> stringObjectMap= (Map<String, Object>) authenticationProvider.authenticate();
@@ -136,6 +179,127 @@ public class AuthService {
                 .httpOnly(true)
                 .path("/api/v1")
                 .build();
+        return ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                .body(restLoginDTO);
+    }
+
+    private ResOtpSession generateAndStoreOtp(String prefix, String email) throws MessagingException {
+        String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
+        OtpRegisterSession session = new OtpRegisterSession(passwordEncoder.encode(otp));
+        redisTemplate.opsForValue().set(
+                prefix + email,
+                session,
+                OTP_VALIDITY
+        );
+        this.emailService.sendOtpEmail(email, otp, OTP_VALIDITY.toMinutes());
+        return new ResOtpSession(OTP_VALIDITY.getSeconds());
+    }
+
+    public ResOtpSession sendOtpRegister(String email) throws MessagingException {
+        // Do not check email existence here: revealing it before the caller
+        // has proven mailbox control (by submitting the OTP) would let
+        // anyone enumerate registered accounts. Send the OTP either way —
+        // AuthService.register (via UserService.create_user) is where an
+        // already-registered email is actually rejected, after OTP
+        // verification.
+        String registerKey = OTP_REGISTER_PREFIX + email;
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(registerKey))) {
+            Long ttl = redisTemplate.getExpire(registerKey, TimeUnit.SECONDS);
+            throw new TooManyRequest("Please wait before requesting a new OTP", ttl == null ? 0 : ttl);
+        }
+        return generateAndStoreOtp(OTP_REGISTER_PREFIX, email);
+    }
+
+    public ResOtpSession sendOtpLogin(String email) throws MessagingException, TooManyRequest {
+        String key = OTP_LOGIN_PREFIX + email;
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+            Long ttl = redisTemplate.getExpire(key, TimeUnit.SECONDS);
+            throw new TooManyRequest("Please wait before requesting a new OTP", ttl == null ? 0 : ttl);
+        }
+        if (this.userRepository.existsByEmail(email)) {
+            return generateAndStoreOtp(OTP_LOGIN_PREFIX, email);
+        }
+        // Email has no account: still occupy the rate-limit key so a repeated
+        // request gets the same 429 as a real account would, and no OTP hash
+        // is stored/emailed — keeps both existence and non-existence
+        // indistinguishable to the caller.
+        redisTemplate.opsForValue().set(key, "1", OTP_VALIDITY);
+        return new ResOtpSession(OTP_VALIDITY.getSeconds());
+    }
+
+    public ResponseEntity<RestLoginDTO> loginByOtp(ReqLoginOtpDTO req) throws ExceptMessage {
+        String key = OTP_LOGIN_PREFIX + req.getEmail();
+        Object stored = redisTemplate.opsForValue().get(key);
+        if (!(stored instanceof OtpRegisterSession session) || !passwordEncoder.matches(req.getOtp(), session.getOtpHash())) {
+            throw new ExceptMessage("Otp is not valid");
+        }
+        redisTemplate.delete(key);
+
+        Optional<User> optionalUser = this.userRepository.findByEmail(req.getEmail());
+        if (optionalUser.isEmpty()) {
+            throw new NotFound("User not found");
+        }
+        User user = optionalUser.get();
+
+        String access_token = this.jwtUtils.createAccessToken(user);
+        String ref_token = this.jwtUtils.createRefToken(user);
+        this.save_ref(ref_token, user.getEmail());
+
+        RestLoginDTO.UserLogin userLogin = new RestLoginDTO.UserLogin(user.getId(), user.getEmail(), user.getUserName());
+        userLogin.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
+        RestLoginDTO restLoginDTO = new RestLoginDTO();
+        restLoginDTO.setUser(userLogin);
+        restLoginDTO.setAccess_token(access_token);
+
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", ref_token)
+                .maxAge(8640000)
+                .path("/api/v1")
+                .build();
+
+        return ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                .body(restLoginDTO);
+    }
+
+    public ResponseEntity<RestLoginDTO> register(ReqRegisterDTO req) throws ExceptMessage {
+        String key = OTP_REGISTER_PREFIX + req.getEmail();
+        OtpRegisterSession session = (OtpRegisterSession) redisTemplate.opsForValue().get(key);
+        if (session == null || !passwordEncoder.matches(req.getOtp(), session.getOtpHash())) {
+            throw new ExceptMessage("Otp is not valid");
+        }
+
+        ReqCreateUserDTO createUserDTO = new ReqCreateUserDTO();
+        createUserDTO.setFullName(req.getFullName());
+        createUserDTO.setUsername(req.getUsername());
+        createUserDTO.setEmail(req.getEmail());
+        createUserDTO.setPassword(req.getPassword());
+        createUserDTO.setPhone(req.getPhone());
+        createUserDTO.setRole(RoleEnum.CUSTOMER);
+
+        this.userService.create_user(createUserDTO);
+        redisTemplate.delete(key);
+
+        User user = this.userService.getUser_by_email(req.getEmail());
+        String access_token = this.jwtUtils.createAccessToken(user);
+        String ref_token = this.jwtUtils.createRefToken(user);
+        this.save_ref(ref_token, user.getEmail());
+
+        RestLoginDTO.UserLogin userLogin = new RestLoginDTO.UserLogin(user.getId(), user.getEmail(), user.getUserName());
+        userLogin.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
+        RestLoginDTO restLoginDTO = new RestLoginDTO();
+        restLoginDTO.setUser(userLogin);
+        restLoginDTO.setAccess_token(access_token);
+
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", ref_token)
+                .maxAge(8640000)
+                .path("/api/v1")
+                .build();
+
         return ResponseEntity
                 .ok()
                 .header(HttpHeaders.SET_COOKIE, springCookie.toString())

@@ -43,6 +43,11 @@ public class User {
 
     private String updatedBy;
 
+    // Set by an admin (UserService.require_password_change); PasswordChangeRequiredFilter blocks
+    // every protected API until the user completes the forced password change.
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean requirePasswordChange = false;
+
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
 
     private List<Wishlist> wishlist;

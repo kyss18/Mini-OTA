@@ -3,17 +3,24 @@ package com.Mini_OTA.rebuild.controller.Auth;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqLoginOtpDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqOtpEmailDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqRegisterDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResCurrentUser;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResOtpSession;
+import com.Mini_OTA.rebuild.domain.response.Auth.ResPasswordResetVerify;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.interFace.implement.GoogleLoginProvider;
 import com.Mini_OTA.rebuild.service.AuthService;
+import com.Mini_OTA.rebuild.service.PasswordResetService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import jakarta.mail.MessagingException;
 import jakarta.validation.Valid;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
@@ -35,13 +42,15 @@ public class AuthController {
     private final JwtUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager, RedisTemplate<String, Object> redisTemplate) {
+    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager, RedisTemplate<String, Object> redisTemplate, PasswordResetService passwordResetService) {
         this.authService = authService;
         this.userservice = userservice;
         this.jwtUtils = jwtUtils;
         this.authenticationManager = authenticationManager;
         this.redisTemplate = redisTemplate;
+        this.passwordResetService = passwordResetService;
     }
     @PostMapping("/login")
     @ResponseBody
@@ -84,7 +93,7 @@ public class AuthController {
                 .body(restLoginDTO);
     }
 
-    @GetMapping("/refresh")
+    @RequestMapping(value = "/refresh", method = {RequestMethod.GET, RequestMethod.POST})
     @ResponseBody
     @ApiMessage("Renew Reftoken")
     public ResponseEntity<RestLoginDTO> ref_Token(@CookieValue(name = "refresh-token-Mini") String
@@ -107,6 +116,7 @@ public class AuthController {
         ResponseCookie springCookie = ResponseCookie
                 .from("refresh-token-Mini", ref_Token)
                 .maxAge(8640000)
+                .httpOnly(true)
                 .path("/api/v1")
                 .build();
         return  ResponseEntity
@@ -181,5 +191,52 @@ public class AuthController {
 
         redisTemplate.delete("social:" + reqCreateAccountFromProviderDTO.getSessionId());
         return this.authService.createAccountFromProvider(reqCreateAccountFromProviderDTO,dto);
+    }
+
+    @PostMapping("/register/send-otp-register")
+    @ResponseBody
+    @ApiMessage("OTP sent to email")
+    public ResponseEntity<ResOtpSession> sendOtpRegister(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
+        return ResponseEntity.ok(this.authService.sendOtpRegister(req.getEmail()));
+    }
+
+    @PostMapping("/register")
+    @ResponseBody
+    @ApiMessage("Register successful")
+    public ResponseEntity<RestLoginDTO> register(@Valid @RequestBody ReqRegisterDTO req) throws ExceptMessage {
+        return this.authService.register(req);
+    }
+
+    @PostMapping("/login/send-otp-login")
+    @ResponseBody
+    @ApiMessage("OTP sent to email")
+    public ResponseEntity<ResOtpSession> sendOtpLogin(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
+        return ResponseEntity.ok(this.authService.sendOtpLogin(req.getEmail()));
+    }
+
+    @PostMapping("/login-mail")
+    @ResponseBody
+    @ApiMessage("Login successful")
+    public ResponseEntity<RestLoginDTO> loginByOtp(@Valid @RequestBody ReqLoginOtpDTO req) throws ExceptMessage {
+        return this.authService.loginByOtp(req);
+    }
+
+    @PostMapping("/forgot-password")
+    @ResponseBody
+    @ApiMessage("If this email is registered, you will receive a password reset link")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
+        this.passwordResetService.forgotPassword(req.getEmail());
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/password-reset/verify")
+    @ResponseBody
+    @ApiMessage("Reset token is valid")
+    public ResponseEntity<ResPasswordResetVerify> verifyPasswordReset(@RequestParam String token) {
+        ResPasswordResetVerify res = this.passwordResetService.verifyToken(token);
+        if (!res.isValid()) {
+            return ResponseEntity.badRequest().body(res);
+        }
+        return ResponseEntity.ok(res);
     }
 }
