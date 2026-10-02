@@ -5,15 +5,19 @@ import org.springframework.beans.factory.annotation.Value;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
+// app.frontend.url MUST be the FE's own callback route (e.g.
+// http://localhost:3000/api/account/oauth/callback), NOT a bare origin — that
+// route is what reads ?code=... and completes the exchange server-side (see
+// AuthService.exchangeOAuth2Code + /api/account/oauth/callback on the FE).
 @Component
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     @Value("${app.frontend.url}")
@@ -32,16 +36,11 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         String email = googleUser.getEmail();
         String name = googleUser.getFullName();
 
-        String ref_token = this.authService.loginByGoogleOAuth(email, name);
-
-        ResponseCookie springCookie = ResponseCookie
-                .from("refresh-token-Mini", ref_token)
-                .maxAge(8640000)
-                .httpOnly(true)
-                .path("/")
-                .build();
-        res.addHeader(HttpHeaders.SET_COOKIE, springCookie.toString());
-        res.sendRedirect(frontendUrl);
-
+        // 1-time code, NOT a token — see AuthService.loginByGoogleOAuth. The FE
+        // exchanges it server-to-server for the real session; nothing usable
+        // on its own ever sits in the redirect URL or browser history.
+        String code = this.authService.loginByGoogleOAuth(email, name);
+        String separator = frontendUrl.contains("?") ? "&" : "?";
+        res.sendRedirect(frontendUrl + separator + "code=" + URLEncoder.encode(code, StandardCharsets.UTF_8));
     }
 }

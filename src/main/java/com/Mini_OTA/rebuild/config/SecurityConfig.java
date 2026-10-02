@@ -65,6 +65,9 @@ public class SecurityConfig {
             "/api/v1/auth/login-mail",
             "/api/v1/auth/password-reset/verify",
             "/api/v1/auth/forgot-password",
+            // Trình duyệt vừa quay lại từ Google, chưa có access_token nào cả
+            // — chính request này mới cấp token đầu tiên (xem AuthController.exchangeOAuth2).
+            "/api/v1/auth/oauth2/exchange",
             // Authenticated by the refresh-token cookie, not a Bearer token —
             // after the Google OAuth2 redirect the FE has no access token yet.
             "/api/v1/auth/refresh",

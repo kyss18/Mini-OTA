@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.TooManyRequest;
+import com.Mini_OTA.rebuild.domain.redis.OAuth2HandoffSession;
 import com.Mini_OTA.rebuild.domain.redis.OtpRegisterSession;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
@@ -46,6 +47,16 @@ public class AuthService {
     private static final String OTP_LOGIN_PREFIX = "session_login_otp:";
     private static final SecureRandom OTP_RANDOM = new SecureRandom();
     private static final Duration OTP_VALIDITY = Duration.ofMinutes(1);
+    // 1 lần dùng, phát sau khi Google OAuth2 redirect về thành công — đổi lấy
+    // access_token thật ở POST /auth/oauth2/exchange. Hạn ngắn vì chỉ cần đủ
+    // thời gian browser redirect từ backend sang FE rồi FE gọi exchange ngay.
+    private static final String OAUTH2_HANDOFF_PREFIX = "oauth2-handoff:";
+    private static final Duration OAUTH2_HANDOFF_VALIDITY = Duration.ofMinutes(2);
+    // Tài khoản mới qua Google (REGISTER_REQUIRED) dùng chung đúng 1 cơ chế
+    // Redis với loginByGoogle (ID-token flow cũ) — "social:" + sessionId — để
+    // /auth/session (bước cuối ở /complete-profile) không cần biết tài khoản
+    // tới từ flow nào.
+    private static final Duration SOCIAL_SESSION_VALIDITY = Duration.ofMinutes(7);
 
     private final RedisTemplate<String, Object> redisTemplate;
     @Autowired
@@ -86,25 +97,79 @@ public class AuthService {
         }
     }
     // Used by OAuth2SuccessHandler (server-side /oauth2/authorization/google
-    // flow): find or create the user from Google's email + name, then issue a
-    // refresh token. Only its SHA-256 hash is stored (save_ref); the raw token
-    // is returned so the handler can put it in the HttpOnly cookie.
-    @Transactional
+    // flow). A servlet redirect handler can't return JSON to the FE's fetch()
+    // the way loginByGoogle() (ID-token POST flow) does, so this mints a
+    // one-time code instead and the handler puts it in the redirect URL
+    // (?code=...) — the FE's /api/account/oauth/callback route exchanges it
+    // for a real session via exchangeOAuth2Code() below. No token is ever
+    // placed in the URL/redirect itself.
+    //
+    // Mirrors loginByGoogle()'s 2 outcomes exactly, just reached via redirect
+    // instead of a direct response: known email -> LOGIN_SUCCESS handoff;
+    // unknown email -> REGISTER_REQUIRED (same "social:" session the ID-token
+    // flow uses, so /complete-profile + POST /auth/session need no changes).
     public String loginByGoogleOAuth(String email, String name) {
-        User user = this.userRepository.findByEmail(email).orElseGet(() -> {
-            User newUser = new User();
-            newUser.setEmail(email);
-            newUser.setPassword(null);
-            newUser.setRole(RoleEnum.CUSTOMER);
-            newUser.setFullName(name);
-            newUser.setUserName(name);
-            this.roleRepository.findByRoleName("CUSTOMER")
-                    .ifPresent(newUser::setRoleEntity);
-            return this.userService.save_user(newUser);
-        });
-        String ref_token = this.jwtUtils.createRefToken(user);
-        this.save_ref(ref_token, user.getEmail());
-        return ref_token;
+        Optional<User> optionalUser = this.userRepository.findByEmail(email);
+        if (optionalUser.isPresent()) {
+            String code = UUID.randomUUID().toString();
+            redisTemplate.opsForValue().set(
+                    OAUTH2_HANDOFF_PREFIX + code,
+                    new OAuth2HandoffSession(optionalUser.get().getId()),
+                    OAUTH2_HANDOFF_VALIDITY
+            );
+            return code;
+        }
+
+        String sessionId = UUID.randomUUID().toString();
+        ResLoginAuth.ResSession registerSession = new ResLoginAuth.ResSession(
+                StatusAccount.REGISTER_REQUIRED, null, sessionId,
+                Instant.now().plus(SOCIAL_SESSION_VALIDITY), email, name
+        );
+        redisTemplate.opsForValue().set("social:" + sessionId, registerSession, SOCIAL_SESSION_VALIDITY);
+        return sessionId;
+    }
+
+    // Other half of loginByGoogleOAuth(): turns the one-time code from the
+    // redirect URL into either a real session (LOGIN_SUCCESS, code consumed
+    // immediately — tokens minted fresh here, never stored in Redis) or the
+    // REGISTER_REQUIRED session info /complete-profile needs (left in Redis;
+    // POST /auth/session consumes it later, same as the ID-token flow).
+    public ResponseEntity<ResLoginAuth> exchangeOAuth2Code(String code) throws ExceptMessage {
+        String handoffKey = OAUTH2_HANDOFF_PREFIX + code;
+        Object handoff = redisTemplate.opsForValue().get(handoffKey);
+        if (handoff instanceof OAuth2HandoffSession session) {
+            redisTemplate.delete(handoffKey);
+            User user = this.userRepository.findById(session.getUserId())
+                    .orElseThrow(() -> new ExceptMessage("Code is invalid or expired"));
+
+            String access_Token = this.jwtUtils.createAccessToken(user);
+            String refresh_token = this.jwtUtils.createRefToken(user);
+            this.save_ref(refresh_token, user.getEmail());
+
+            ResLoginAuth resLoginAuth = new ResLoginAuth();
+            resLoginAuth.setSession(new ResLoginAuth.ResSession(
+                    StatusAccount.LOGIN_SUCCESS, access_Token, null, null, null, null
+            ));
+            ResponseCookie springCookie = ResponseCookie
+                    .from("refresh-token-Mini", refresh_token)
+                    .maxAge(8640000)
+                    .path("/api/v1")
+                    .build();
+            return ResponseEntity
+                    .ok()
+                    .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                    .body(resLoginAuth);
+        }
+
+        Object social = redisTemplate.opsForValue().get("social:" + code);
+        if (social instanceof ResLoginAuth.ResSession registerSession
+                && registerSession.getStatus() == StatusAccount.REGISTER_REQUIRED) {
+            ResLoginAuth resLoginAuth = new ResLoginAuth();
+            resLoginAuth.setSession(registerSession);
+            return ResponseEntity.ok(resLoginAuth);
+        }
+
+        throw new ExceptMessage("Code is invalid or expired");
     }
     public ResponseEntity<ResLoginAuth> loginByGoogle(AuthenticationProvider authenticationProvider) throws Exception{
         Map<String,Object> stringObjectMap= (Map<String, Object>) authenticationProvider.authenticate();

@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqLoginOtpDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqOAuth2ExchangeDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqOtpEmailDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqRegisterDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResCurrentUser;
@@ -227,6 +228,17 @@ public class AuthController {
     public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
         this.passwordResetService.forgotPassword(req.getEmail());
         return ResponseEntity.ok().build();
+    }
+
+    // Public — đổi code 1 lần nhận được qua ?code=... sau khi Spring Security
+    // redirect về FE thành công (xem OAuth2SuccessHandler +
+    // AuthService.exchangeOAuth2Code). Không cần Bearer token vì lúc này
+    // trình duyệt chưa có access_token nào cả.
+    @PostMapping("/oauth2/exchange")
+    @ResponseBody
+    @ApiMessage("Exchange OAuth2 handoff code")
+    public ResponseEntity<ResLoginAuth> exchangeOAuth2(@Valid @RequestBody ReqOAuth2ExchangeDTO req) throws ExceptMessage {
+        return this.authService.exchangeOAuth2Code(req.getCode());
     }
 
     @GetMapping("/password-reset/verify")
