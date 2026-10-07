@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqREADHOTELDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResMyBookingDTO;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
@@ -53,8 +54,8 @@ public class BookingController {
     @PreAuthorize("hasAuthority('BOOKING_READ_OWN')")
     @ResponseBody
     @ApiMessage("Get all bookings of user")
-    public List<Booking> getAllByUser() throws Exception{
-        return this.bookingService.user_booking();
+    public List<ResMyBookingDTO> getAllByUser() throws Exception{
+        return this.bookingService.user_booking().stream().map(ResMyBookingDTO::from).toList();
     }
     @GetMapping("/owner/bookings")
     @PreAuthorize("hasAuthority('BOOKING_READ_HOTEL')")

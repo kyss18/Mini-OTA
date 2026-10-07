@@ -114,6 +114,8 @@ public class SecurityConfig {
             "/api/v1/bookings",
             "/api/v1/rooms/unavailable-ranges",
             "/api/v1/payment/webhook",
+            "/api/v1/payment/create-payment-intent",
+
 
 
     };

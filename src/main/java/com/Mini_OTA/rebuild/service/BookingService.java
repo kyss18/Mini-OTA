@@ -187,6 +187,15 @@ public class BookingService {
         }
         throw new ExceptMessage("This booking is not exist");
     }
+    // Gọi từ Stripe webhook (không có JWT) — Pending -> Completed. Idempotent.
+    public void markPaid(Long id) {
+        this.bookingRepository.findById(id).ifPresent(booking -> {
+            if (booking.getPaymentStatus() == PaymentStatus.Pending) {
+                booking.setPaymentStatus(PaymentStatus.Completed);
+                this.bookingRepository.save(booking);
+            }
+        });
+    }
     public List<Booking> fetch_all(){
         return this.bookingRepository.findAll();
     }

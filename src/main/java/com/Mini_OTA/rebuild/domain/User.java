@@ -39,6 +39,11 @@ public class User {
     @JsonIgnore
     private String refreshToken;
 
+    // Stripe Customer id (cus_...) — tạo lần đầu user thanh toán, tái dùng cho các lần sau.
+    @JsonIgnore
+    @Column(name = "stripe_customer_id", unique = true)
+    private String stripeCustomerId;
+
     private String createdBy;
 
     private String updatedBy;
@@ -76,7 +81,7 @@ public class User {
     public void prePersist(){
        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
 
-        this.createdAt = Instant.now();
+      this.createdAt = Instant.now();
     }
     @PreUpdate
     public void updateDate(){
