@@ -3,6 +3,7 @@ import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Payment.ReqCreatePaymentIntentDTO;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
+import com.Mini_OTA.rebuild.domain.response.Payment.StripeBalanceDTO;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
 import com.Mini_OTA.rebuild.interFace.implement.Payment.StripePayment;
 import com.Mini_OTA.rebuild.service.BookingService;
@@ -72,6 +73,15 @@ public class StripeController {
         stripeService.removePaymentMethod(paymentMethodId);
         return ResponseEntity.ok(
                 Map.of("message", "Payment method removed successfully")
+        );
+
+    }
+    @GetMapping("/balance")
+
+    public ResponseEntity<StripeBalanceDTO> getBalance()
+            throws StripeException {
+        return ResponseEntity.ok(
+                stripeService.getPlatformBalance()
         );
 
     }

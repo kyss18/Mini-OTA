@@ -1,9 +1,13 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.stripe.exception.StripeException;
+import com.stripe.model.Balance;
 import com.Mini_OTA.rebuild.domain.User;
+import com.Mini_OTA.rebuild.domain.response.Payment.StripeBalanceDTO;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Balance;
 import com.stripe.model.Customer;
 import com.stripe.model.PaymentMethod;
 import com.stripe.model.PaymentMethodCollection;
@@ -43,6 +47,30 @@ public class StripeService {
         // 4. Return để SetupIntent dùng
         return customer.getId();
     }
+    public StripeBalanceDTO getPlatformBalance()
+
+            throws StripeException {
+
+        Balance balance = Balance.retrieve();
+        Long available = balance.getAvailable()
+                .get(0)
+                .getAmount();
+        Long pending = balance.getPending()
+                .get(0)
+                .getAmount();
+        String currency = balance.getAvailable()
+                .get(0)
+                .getCurrency();
+        Long total = available + pending;
+        return new StripeBalanceDTO(
+                available,
+                pending,
+                total,
+                currency
+
+        );
+    }
+
     public void removePaymentMethod(String paymentMethodId)
             throws StripeException {
         Long userId = JwtUtils.getIdUserLogin();
