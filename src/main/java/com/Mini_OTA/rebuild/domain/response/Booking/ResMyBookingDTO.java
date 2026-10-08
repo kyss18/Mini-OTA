@@ -1,0 +1,58 @@
+package com.Mini_OTA.rebuild.domain.response.Booking;
+
+import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+// Rút gọn cho GET /bookings/me
+@Data
+public class ResMyBookingDTO {
+    private Long id;
+    private LocalDateTime bookingDate;
+    private LocalDate checkIn;
+    private LocalDate checkOut;
+    private BigDecimal amount;
+    private PaymentStatus paymentStatus;
+    private List<BookingRoomItem> bookingRooms;
+
+    @Data
+    public static class BookingRoomItem {
+        private Long id;
+        private BigDecimal pricePerNight;
+        private RoomItem room;
+    }
+
+    @Data
+    public static class RoomItem {
+        private Long id;
+        private String name;
+        private String thumbnail;
+    }
+
+    public static ResMyBookingDTO from(Booking b) {
+        ResMyBookingDTO dto = new ResMyBookingDTO();
+        dto.setId(b.getId());
+        dto.setBookingDate(b.getBookingDate());
+        dto.setCheckIn(b.getCheckIn());
+        dto.setCheckOut(b.getCheckOut());
+        dto.setAmount(b.getAmount());
+        dto.setPaymentStatus(b.getPaymentStatus());
+        dto.setBookingRooms(b.getBookingRooms() == null ? List.of() : b.getBookingRooms().stream().map(br -> {
+            BookingRoomItem item = new BookingRoomItem();
+            item.setId(br.getId());
+            item.setPricePerNight(br.getPricePerNight());
+            RoomItem room = new RoomItem();
+            room.setId(br.getRoom().getId());
+            room.setName(br.getRoom().getName());
+            room.setThumbnail(br.getRoom().getThumbnail());
+            item.setRoom(room);
+            return item;
+        }).toList());
+        return dto;
+    }
+}
