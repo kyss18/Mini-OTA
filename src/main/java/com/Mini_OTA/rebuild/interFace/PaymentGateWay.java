@@ -7,5 +7,5 @@ import com.stripe.exception.StripeException;
 
 public interface PaymentGateWay {
     PaymentProvider getPaymentProvider();
-    PaymentInitResult createPayment(Booking booking,String paymentMethodId) throws StripeException;
+    PaymentInitResult createPayment(Booking booking,String paymentMethodId, boolean saveCard) throws StripeException;
 }

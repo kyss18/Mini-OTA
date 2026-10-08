@@ -13,7 +13,7 @@ public class MomoPayment implements PaymentGateWay {
     }
 
     @Override
-    public PaymentInitResult createPayment(Booking booking,String paymentMethodId) throws StripeException {
+    public PaymentInitResult createPayment(Booking booking,String paymentMethodId, boolean saveCard) throws StripeException {
         return null;
     }
 }

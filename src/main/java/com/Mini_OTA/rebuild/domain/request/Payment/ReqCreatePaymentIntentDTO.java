@@ -6,4 +6,5 @@ import lombok.Data;
 public class ReqCreatePaymentIntentDTO {
     private Long bookingId;
     private String paymentMethodId;
+    private boolean saveCard;
 }

@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.service.StripeService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.stripe.exception.StripeException;
@@ -22,9 +23,11 @@ import java.util.Map;
 public class StripePayment  implements PaymentGateWay {
     private PaymentProvider paymentProvider;
     private final UserRepository userRepository;
+    private final StripeService stripeService;
 
-    public StripePayment(UserRepository userRepository) {
+    public StripePayment(UserRepository userRepository, StripeService stripeService) {
         this.userRepository = userRepository;
+        this.stripeService = stripeService;
     }
 
     @Override
@@ -33,32 +36,22 @@ public class StripePayment  implements PaymentGateWay {
     }
 
     @Override
-    public PaymentInitResult createPayment(Booking booking,String paymentMethodId) throws StripeException {
+    public PaymentInitResult createPayment(
+            Booking booking,
+            String paymentMethodId,
+            boolean saveCard
+    ) throws StripeException {
+
         BigDecimal amount = booking.getAmount();
 
-        Long userId = JwtUtils.getIdUserLogin();
-        User user = userRepository.findById(userId).orElseThrow();
-
-        String customerId = user.getStripeCustomerId();
-        if (customerId == null || customerId.isBlank()) {
-            throw new IllegalStateException("Stripe customer does not exist");
-        }
-        PaymentMethod paymentMethod =
-                PaymentMethod.retrieve(paymentMethodId);
-        if (!customerId.equals(paymentMethod.getCustomer())) {
-            throw new IllegalArgumentException(
-                    "Payment method does not belong to this customer"
-            );
-        }
         long amountInCents = amount
                 .multiply(BigDecimal.valueOf(100))
                 .longValueExact();
-        PaymentIntentCreateParams params =
+
+        PaymentIntentCreateParams.Builder builder =
                 PaymentIntentCreateParams.builder()
                         .setAmount(amountInCents)
                         .setCurrency("usd")
-                        .setCustomer(customerId)
-                        .setPaymentMethod(paymentMethodId)
                         .putMetadata(
                                 "bookingId",
                                 booking.getId().toString()
@@ -68,9 +61,56 @@ public class StripePayment  implements PaymentGateWay {
                                         .builder()
                                         .setEnabled(true)
                                         .build()
-                        )
-                        .build();
-        PaymentIntent paymentIntent = PaymentIntent.create(params);
-        return new PaymentInitResult(paymentProvider,paymentIntent.getClientSecret(),null);
+                        );
+
+        // CASE 1: User chọn saved card
+        if (paymentMethodId != null && !paymentMethodId.isBlank()) {
+
+            Long userId = JwtUtils.getIdUserLogin();
+
+            User user = userRepository.findById(userId)
+                    .orElseThrow();
+
+            String customerId = user.getStripeCustomerId();
+
+            if (customerId == null || customerId.isBlank()) {
+                throw new IllegalStateException(
+                        "Stripe customer does not exist"
+                );
+            }
+
+            PaymentMethod paymentMethod =
+                    PaymentMethod.retrieve(paymentMethodId);
+
+            if (!customerId.equals(paymentMethod.getCustomer())) {
+                throw new IllegalArgumentException(
+                        "Payment method does not belong to this customer"
+                );
+            }
+
+            builder.setCustomer(customerId);
+            builder.setPaymentMethod(paymentMethodId);
+        }
+
+        // CASE 2: New card
+        // Không có paymentMethodId
+        // Stripe.js sẽ cung cấp thẻ khi confirmCardPayment()
+        // saveCard = true → gắn Customer + lưu thẻ sau khi thanh toán thành công
+        else if (saveCard) {
+            String customerId = stripeService.getOrCreateCustomer();
+            builder.setCustomer(customerId);
+            builder.setSetupFutureUsage(
+                    PaymentIntentCreateParams.SetupFutureUsage.OFF_SESSION
+            );
+        }
+
+        PaymentIntent paymentIntent =
+                PaymentIntent.create(builder.build());
+
+        return new PaymentInitResult(
+                getPaymentProvider(),
+                paymentIntent.getClientSecret(),
+                null
+        );
     }
 }

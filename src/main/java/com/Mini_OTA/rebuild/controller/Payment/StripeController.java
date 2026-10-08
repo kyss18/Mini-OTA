@@ -94,7 +94,7 @@ public class StripeController {
     @PostMapping("/create-payment-intent")
         public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws StripeException, ExceptMessage {
         Booking booking = this.bookingService.fetch_id(reqCreatePaymentIntentDTO.getBookingId());
-        return ResponseEntity.ok(stripePayment.createPayment(booking,reqCreatePaymentIntentDTO.getPaymentMethodId()));
+        return ResponseEntity.ok(stripePayment.createPayment(booking,reqCreatePaymentIntentDTO.getPaymentMethodId(),reqCreatePaymentIntentDTO.isSaveCard()));
     }
         @PostMapping("/stripe/webhook")
         public ResponseEntity<String> webhook(
