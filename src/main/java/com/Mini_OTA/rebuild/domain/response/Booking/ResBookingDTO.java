@@ -15,4 +15,11 @@ public class ResBookingDTO {
     private PaymentStatus status;
     private BigDecimal totalAmount;
     private List<ResBookingRoomDTO> rooms;
+    // Cho trang success (hiển thị hoá đơn trong lúc chờ webhook xác nhận
+    // thanh toán) — trước đây không endpoint booking nào trả tên/địa chỉ
+    // khách sạn (Room.hotel có @JsonIgnore), FE phải tự giữ trong state lúc
+    // checkout nên mất hết nếu refresh trang. Tất cả room trong 1 booking
+    // luôn cùng 1 hotel (ràng buộc lúc tạo, xem BookingService.create).
+    private String hotelName;
+    private String hotelAddress;
 }

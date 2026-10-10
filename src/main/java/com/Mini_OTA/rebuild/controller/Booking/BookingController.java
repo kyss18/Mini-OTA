@@ -38,7 +38,7 @@ public class BookingController {
     @GetMapping("/bookings/lookup")
     @ResponseBody
     @ApiMessage("Look up a booking by id and email")
-    public ResponseEntity<Booking> lookup(@RequestParam("id") Long id, @RequestParam("email") String email) throws Exception {
+    public ResponseEntity<ResBookingDTO> lookup(@RequestParam("id") Long id, @RequestParam("email") String email) throws Exception {
         return ResponseEntity.ok(this.bookingService.lookup(id, email));
     }
     @GetMapping("/bookings")

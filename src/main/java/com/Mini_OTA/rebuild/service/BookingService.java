@@ -150,15 +150,20 @@ public class BookingService {
         booking.setAmount(totalAmount);
 
         Booking saved = this.bookingRepository.save(booking);
-
+        return toDTO(saved);
+    }
+    // Dùng chung cho create() và lookup() — tránh lặp lại cách build
+    // ResBookingDTO 2 lần. rooms.get(0).getRoom().getHotel() lấy đúng vì mọi
+    // room trong 1 booking luôn cùng 1 hotel (ràng buộc ở create()).
+    private ResBookingDTO toDTO(Booking booking) {
         ResBookingDTO res = new ResBookingDTO();
-        res.setBookingId(saved.getId());
-        res.setCheckIn(saved.getCheckIn());
-        res.setCheckOut(saved.getCheckOut());
-        res.setStatus(saved.getPaymentStatus());
-        res.setTotalAmount(saved.getAmount());
+        res.setBookingId(booking.getId());
+        res.setCheckIn(booking.getCheckIn());
+        res.setCheckOut(booking.getCheckOut());
+        res.setStatus(booking.getPaymentStatus());
+        res.setTotalAmount(booking.getAmount());
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
-        for (BookingRoom bookingRoom : saved.getBookingRooms()) {
+        for (BookingRoom bookingRoom : booking.getBookingRooms()) {
             ResBookingRoomDTO roomRes = new ResBookingRoomDTO();
             roomRes.setRoomId(bookingRoom.getRoom().getId());
             roomRes.setRoomName(bookingRoom.getRoom().getName());
@@ -166,6 +171,11 @@ public class BookingService {
             roomsRes.add(roomRes);
         }
         res.setRooms(roomsRes);
+        if (!booking.getBookingRooms().isEmpty()) {
+            Hotel hotel = booking.getBookingRooms().get(0).getRoom().getHotel();
+            res.setHotelName(hotel.getName());
+            res.setHotelAddress(hotel.getAddress());
+        }
         return res;
     }
     public Booking fetch_id(Long id) throws ExceptMessage {
@@ -250,9 +260,20 @@ public class BookingService {
     }
     // Tra cứu công khai — không cần đăng nhập, đúng model "quản lý bằng
     // email, sđt, booking id" (xem GET /bookings/lookup, public).
-    public Booking lookup(Long id, String email) throws ExceptMessage {
-        return this.bookingRepository.findByIdAndEmail(id, email)
+    //
+    // Bug thật vừa vấp khi thêm trang success/polling trạng thái thanh toán:
+    // trước đây trả thẳng entity Booking thô. Booking.user KHÔNG @JsonIgnore,
+    // nên response public/không xác thực này lộ toàn bộ User lồng bên trong
+    // (email, phone, role/permission đầy đủ qua User.roleEntity, hotel...)
+    // cho bất kỳ ai biết đúng id+email của 1 booking có tài khoản — rò rỉ dữ
+    // liệu nghiêm trọng hơn nhiều so với mục đích ban đầu (chỉ để tra cứu
+    // ngày/phòng/trạng thái). Đổi sang trả ResBookingDTO (dùng chung với
+    // create(), xem toDTO()) — vừa vá lỗ hổng vừa đúng là dữ liệu trang
+    // success cần (hoá đơn + trạng thái thanh toán để poll).
+    public ResBookingDTO lookup(Long id, String email) throws ExceptMessage {
+        Booking booking = this.bookingRepository.findByIdAndEmail(id, email)
                 .orElseThrow(() -> new ExceptMessage("Không tìm thấy booking khớp với email đã nhập"));
+        return toDTO(booking);
     }
     public List<Booking> user_booking() throws ExceptMessage{
         User user=this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse("")).get();
