@@ -71,6 +71,10 @@ public class StripePayment  implements PaymentGateWay {
                         )
                         .build();
         PaymentIntent paymentIntent = PaymentIntent.create(params);
-        return new PaymentInitResult(paymentProvider,paymentIntent.getClientSecret(),null);
+        // field "paymentProvider" ở trên chưa từng được gán (luôn null) — dùng
+        // thẳng getPaymentProvider() cho đúng, tiện sửa vì đang đụng đúng dòng
+        // này để thêm 5 field mới của PaymentInitResult (null hết, Stripe không
+        // dùng tới).
+        return new PaymentInitResult(getPaymentProvider(), paymentIntent.getClientSecret(), null, null, null, null, null, null);
     }
 }

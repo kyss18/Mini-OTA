@@ -1,11 +1,12 @@
 package com.Mini_OTA.rebuild.controller.Payment;
 import com.Mini_OTA.rebuild.domain.Booking;
-import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Payment.ReqCreatePaymentIntentDTO;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.domain.response.Payment.StripeBalanceDTO;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
+import com.Mini_OTA.rebuild.interFace.implement.Payment.SePayPayment;
 import com.Mini_OTA.rebuild.interFace.implement.Payment.StripePayment;
+import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.service.StripeService;
 import com.stripe.Stripe;
@@ -38,10 +39,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StripeController {
     private final BookingService bookingService;
     private final StripePayment stripePayment;
+    private final SePayPayment sePayPayment;
     private final StripeService stripeService;
-    public StripeController(BookingService bookingService, StripePayment stripePayment, StripeService stripeService) {
+    public StripeController(BookingService bookingService, StripePayment stripePayment, SePayPayment sePayPayment, StripeService stripeService) {
         this.bookingService = bookingService;
         this.stripePayment = stripePayment;
+        this.sePayPayment = sePayPayment;
         this.stripeService = stripeService;
     }
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
@@ -91,10 +94,16 @@ public class StripeController {
         return ResponseEntity.ok(stripeService.getPaymentMethods());
     }
 
+    // provider="SEPAY" -> chuyển khoản ngân hàng (SePayPayment, không gọi
+    // SDK nào, chỉ dựng URL QR). Mặc định (null/khác) -> Stripe như cũ, FE
+    // Stripe hiện tại không gửi field "provider" nên không đổi hành vi cũ.
     @PostMapping("/create-payment-intent")
-        public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws StripeException, ExceptMessage {
+        public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws Exception {
         Booking booking = this.bookingService.fetch_id(reqCreatePaymentIntentDTO.getBookingId());
-        return ResponseEntity.ok(stripePayment.createPayment(booking,reqCreatePaymentIntentDTO.getPaymentMethodId()));
+        PaymentGateWay gateway = PaymentProvider.SEPAY.name().equalsIgnoreCase(reqCreatePaymentIntentDTO.getProvider())
+                ? sePayPayment
+                : stripePayment;
+        return ResponseEntity.ok(gateway.createPayment(booking, reqCreatePaymentIntentDTO.getPaymentMethodId()));
     }
         @PostMapping("/stripe/webhook")
         public ResponseEntity<String> webhook(

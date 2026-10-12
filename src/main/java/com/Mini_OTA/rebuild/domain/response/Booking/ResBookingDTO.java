@@ -22,4 +22,11 @@ public class ResBookingDTO {
     // luôn cùng 1 hotel (ràng buộc lúc tạo, xem BookingService.create).
     private String hotelName;
     private String hotelAddress;
+    // Cho trang /checkout/payment hiện lại để khách tự đối chiếu. Khách vãng
+    // lai lấy thẳng từ Booking.guest*; đã đăng nhập thì Booking không lưu
+    // riêng field này (guestFullName/Email/Phone chỉ set khi KHÔNG đăng nhập,
+    // xem BookingService.create) nên lấy từ User liên kết — xem toDTO().
+    private String guestFullName;
+    private String guestEmail;
+    private String guestPhone;
 }

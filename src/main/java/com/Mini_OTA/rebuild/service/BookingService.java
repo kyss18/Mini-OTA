@@ -10,6 +10,7 @@ import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
+import com.Mini_OTA.rebuild.util.constant.SePayWebhookResult;
 import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,6 +22,7 @@ import javax.management.relation.Role;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -176,6 +178,21 @@ public class BookingService {
             res.setHotelName(hotel.getName());
             res.setHotelAddress(hotel.getAddress());
         }
+        // Khách vãng lai: Booking tự lưu guestFullName/Email/Phone lúc tạo.
+        // Đã đăng nhập: 3 field đó null (chỉ set khi KHÔNG có JWT, xem
+        // create()) — lấy từ User liên kết thay. User là LAZY nhưng toDTO()
+        // luôn chạy trong request HTTP bình thường (open-in-view=true, không
+        // phải ApplicationRunner) nên load lazy ở đây an toàn, cùng lý do đã
+        // áp dụng cho Hotel ở trên.
+        if (booking.getUser() != null) {
+            res.setGuestFullName(booking.getUser().getFullName());
+            res.setGuestEmail(booking.getUser().getEmail());
+            res.setGuestPhone(booking.getUser().getPhone());
+        } else {
+            res.setGuestFullName(booking.getGuestFullName());
+            res.setGuestEmail(booking.getGuestEmail());
+            res.setGuestPhone(booking.getGuestPhone());
+        }
         return res;
     }
     public Booking fetch_id(Long id) throws ExceptMessage {
@@ -196,6 +213,38 @@ public class BookingService {
             }
         }
         throw new ExceptMessage("This booking is not exist");
+    }
+    // Gọi từ webhook SePay (không có JWT) — khác markPaid(id) ở chỗ SePay
+    // không có khái niệm "payment intent" ràng buộc 1-1 với đúng booking như
+    // Stripe (metadata.bookingId do chính mình đặt lúc tạo intent, đáng tin
+    // tuyệt đối); khớp SePay chỉ dựa vào chuỗi trong nội dung chuyển khoản —
+    // dễ bị khớp nhầm/giả mạo nếu ai đó cố tình ghi "DH<id>" vào nội dung
+    // chuyển 1 khoản tiền khác. Vì vậy bắt buộc so thêm đúng SỐ TIỀN thật
+    // (đã nhân số đêm — xem SePayPayment) trước khi đánh dấu đã trả.
+    public SePayWebhookResult markPaidIfAmountMatches(Long id, BigDecimal transferredAmount) {
+        Optional<Booking> optionalBooking = this.bookingRepository.findById(id);
+        if (optionalBooking.isEmpty()) {
+            return SePayWebhookResult.BOOKING_NOT_FOUND;
+        }
+        Booking booking = optionalBooking.get();
+        if (booking.getPaymentStatus() != PaymentStatus.Pending) {
+            // Idempotent, giống markPaid: webhook gọi lại/trùng không coi là lỗi,
+            // chỉ báo rõ "đã trả từ trước" thay vì giả vờ vừa xử lý xong.
+            return booking.getPaymentStatus() == PaymentStatus.Completed
+                    ? SePayWebhookResult.ALREADY_PAID
+                    : SePayWebhookResult.NOT_PENDING;
+        }
+        long nights = ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut());
+        BigDecimal expected = booking.getAmount().multiply(BigDecimal.valueOf(Math.max(nights, 1)));
+        if (transferredAmount == null || transferredAmount.compareTo(expected) < 0) {
+            // Chuyển thiếu tiền (hoặc không đọc được số tiền) -> KHÔNG đánh dấu
+            // đã trả, dù đúng mã tham chiếu. Chuyển THỪA thì vẫn chấp nhận (ít
+            // nhất đủ tiền), không hoàn lại phần dư ở đây.
+            return SePayWebhookResult.AMOUNT_MISMATCH;
+        }
+        booking.setPaymentStatus(PaymentStatus.Completed);
+        this.bookingRepository.save(booking);
+        return SePayWebhookResult.MARKED_PAID;
     }
     // Gọi từ Stripe webhook (không có JWT) — Pending -> Completed. Idempotent.
     public void markPaid(Long id) {
