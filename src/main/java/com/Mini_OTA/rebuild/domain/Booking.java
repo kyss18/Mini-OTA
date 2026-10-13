@@ -11,7 +11,14 @@ import java.util.List;
 
 
 @Entity
-@Table(name = "bookings")
+@Table(name = "bookings",
+        indexes = {
+                @Index(
+                        name = "idx_payment_status_expires",
+                        columnList = "PaymentStatus,ExpirationTime"
+                )
+        }
+)
 @Data
 public class Booking {
 

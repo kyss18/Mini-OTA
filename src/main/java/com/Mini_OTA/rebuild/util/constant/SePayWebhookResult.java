@@ -8,5 +8,6 @@ public enum SePayWebhookResult {
     ALREADY_PAID,      // Đã Completed từ trước (webhook gọi lại/trùng) — không làm gì, không phải lỗi
     AMOUNT_MISMATCH,   // Đúng booking, đang Pending, nhưng số tiền chuyển không đủ
     NOT_PENDING,       // Booking tồn tại nhưng không ở trạng thái chờ trả (vd đã Cancelled)
-    BOOKING_NOT_FOUND
+    BOOKING_NOT_FOUND,
+    REFUND_PENDING     // Booking đã Cancelled (vd cron huỷ vì hết hạn) mà tiền vẫn về — chuyển sang chờ hoàn tiền
 }

@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -13,6 +14,9 @@ public class ResBookingDTO {
     private LocalDate checkIn;
     private LocalDate checkOut;
     private PaymentStatus status;
+    // Hạn chót thanh toán — quá giờ này cron tự huỷ booking (xem
+    // BookingScheduler), FE dùng để hiện đồng hồ đếm ngược.
+    private LocalDateTime expirationTime;
     private BigDecimal totalAmount;
     private List<ResBookingRoomDTO> rooms;
     // Cho trang success (hiển thị hoá đơn trong lúc chờ webhook xác nhận

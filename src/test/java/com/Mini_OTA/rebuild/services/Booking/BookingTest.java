@@ -10,6 +10,8 @@ import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import com.Mini_OTA.rebuild.util.constant.SePayWebhookResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -197,5 +200,93 @@ public class BookingTest {
             assertEquals("Room 2", res.getRooms().get(1).getRoomName());
             assertEquals(new BigDecimal("180.00"), res.getRooms().get(1).getPricePerNight());
         }
+    }
+
+    // ===== CronJobCancelBooking (docs/modules/scheduler/CronJobCancelBooking.md) =====
+
+    private Booking bookingWith(PaymentStatus status, LocalDateTime expirationTime) {
+        Booking booking = new Booking();
+        booking.setId(1L);
+        booking.setPaymentStatus(status);
+        booking.setExpirationTime(expirationTime);
+        booking.setCheckIn(TODAY.plusDays(1));
+        booking.setCheckOut(TODAY.plusDays(3));
+        booking.setAmount(new BigDecimal("100.00"));
+        return booking;
+    }
+
+    @Test
+    void ensurePayable_expiredPending_cancelsAndThrowsConflict() {
+        Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
+
+        assertThrows(Confict.class, () -> bookingService.ensurePayable(booking));
+        assertEquals(PaymentStatus.Cancelled, booking.getPaymentStatus());
+        verify(bookingRepository).save(booking);
+    }
+
+    @Test
+    void ensurePayable_cancelled_throwsConflict() {
+        Booking booking = bookingWith(PaymentStatus.Cancelled, LocalDateTime.now().plusMinutes(10));
+
+        assertThrows(Confict.class, () -> bookingService.ensurePayable(booking));
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void ensurePayable_completed_throwsConflict() {
+        Booking booking = bookingWith(PaymentStatus.Completed, LocalDateTime.now().plusMinutes(10));
+
+        assertThrows(Confict.class, () -> bookingService.ensurePayable(booking));
+    }
+
+    @Test
+    void ensurePayable_validPending_passes() {
+        Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().plusMinutes(10));
+
+        assertDoesNotThrow(() -> bookingService.ensurePayable(booking));
+        assertEquals(PaymentStatus.Pending, booking.getPaymentStatus());
+    }
+
+    @Test
+    void cancelExpired_pending_becomesCancelled() {
+        Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
+
+        bookingService.cancelExpired(booking);
+
+        assertEquals(PaymentStatus.Cancelled, booking.getPaymentStatus());
+        verify(bookingRepository).save(booking);
+    }
+
+    @Test
+    void cancelExpired_completed_untouched() {
+        Booking booking = bookingWith(PaymentStatus.Completed, LocalDateTime.now().minusMinutes(1));
+
+        bookingService.cancelExpired(booking);
+
+        assertEquals(PaymentStatus.Completed, booking.getPaymentStatus());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void markPaid_cancelled_becomesRefundPending() {
+        Booking booking = bookingWith(PaymentStatus.Cancelled, LocalDateTime.now().minusMinutes(1));
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+
+        bookingService.markPaid(1L);
+
+        assertEquals(PaymentStatus.REFUND_PENDING, booking.getPaymentStatus());
+        verify(bookingRepository).save(booking);
+    }
+
+    @Test
+    void markPaidIfAmountMatches_cancelled_returnsRefundPending() {
+        Booking booking = bookingWith(PaymentStatus.Cancelled, LocalDateTime.now().minusMinutes(1));
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+
+        SePayWebhookResult result = bookingService.markPaidIfAmountMatches(1L, new BigDecimal("200.00"));
+
+        assertEquals(SePayWebhookResult.REFUND_PENDING, result);
+        assertEquals(PaymentStatus.REFUND_PENDING, booking.getPaymentStatus());
+        verify(bookingRepository).save(booking);
     }
 }

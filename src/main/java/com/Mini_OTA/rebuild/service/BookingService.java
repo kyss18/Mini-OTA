@@ -135,7 +135,7 @@ public class BookingService {
             booking.setUser(optionalUser.get());
         }
         booking.setBookingDate(LocalDateTime.now());
-        booking.setExpirationTime(LocalDateTime.now().plusDays(30));
+        booking.setExpirationTime(LocalDateTime.now().plusMinutes(15));
         booking.setPaymentStatus(PaymentStatus.Pending);
 
         List<BookingRoom> bookingRooms = new ArrayList<>();
@@ -163,6 +163,7 @@ public class BookingService {
         res.setCheckIn(booking.getCheckIn());
         res.setCheckOut(booking.getCheckOut());
         res.setStatus(booking.getPaymentStatus());
+        res.setExpirationTime(booking.getExpirationTime());
         res.setTotalAmount(booking.getAmount());
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
@@ -227,6 +228,13 @@ public class BookingService {
             return SePayWebhookResult.BOOKING_NOT_FOUND;
         }
         Booking booking = optionalBooking.get();
+        if (booking.getPaymentStatus() == PaymentStatus.Cancelled) {
+            // Tiền về SAU khi booking đã huỷ (cron hết hạn thắng) — tiền thật đã
+            // vào tài khoản nên phải hoàn, bất kể số tiền đủ hay thiếu.
+            booking.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+            this.bookingRepository.save(booking);
+            return SePayWebhookResult.REFUND_PENDING;
+        }
         if (booking.getPaymentStatus() != PaymentStatus.Pending) {
             // Idempotent, giống markPaid: webhook gọi lại/trùng không coi là lỗi,
             // chỉ báo rõ "đã trả từ trước" thay vì giả vờ vừa xử lý xong.
@@ -247,13 +255,40 @@ public class BookingService {
         return SePayWebhookResult.MARKED_PAID;
     }
     // Gọi từ Stripe webhook (không có JWT) — Pending -> Completed. Idempotent.
+    // Cancelled (cron huỷ vì hết hạn trước khi webhook về) -> REFUND_PENDING.
     public void markPaid(Long id) {
         this.bookingRepository.findById(id).ifPresent(booking -> {
             if (booking.getPaymentStatus() == PaymentStatus.Pending) {
                 booking.setPaymentStatus(PaymentStatus.Completed);
                 this.bookingRepository.save(booking);
+            } else if (booking.getPaymentStatus() == PaymentStatus.Cancelled) {
+                booking.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+                this.bookingRepository.save(booking);
             }
         });
+    }
+    // Gọi từ BookingScheduler (không có JWT) — khác cancel(id) ở chỗ không
+    // check quyền. Chỉ huỷ khi vẫn còn Pending (tránh ghi đè Completed nếu
+    // webhook vừa về giữa lúc cron query và lúc save).
+    public void cancelExpired(Booking booking) {
+        if (booking.getPaymentStatus() == PaymentStatus.Pending) {
+            booking.setPaymentStatus(PaymentStatus.Cancelled);
+            this.bookingRepository.save(booking);
+        }
+    }
+    // Gọi trước khi tạo payment (create-payment-intent) — booking hết hạn mà
+    // cron chưa kịp quét thì huỷ luôn ở đây rồi trả 409.
+    public void ensurePayable(Booking booking) {
+        if (booking.getPaymentStatus() == PaymentStatus.Completed) {
+            throw new Confict("This booking is already paid");
+        }
+        if (booking.getPaymentStatus() != PaymentStatus.Pending) {
+            throw new Confict("This booking is canceled");
+        }
+        if (booking.getExpirationTime().isBefore(LocalDateTime.now())) {
+            cancelExpired(booking);
+            throw new Confict("This booking is expired");
+        }
     }
     public List<Booking> fetch_all(){
         return this.bookingRepository.findAll();
@@ -336,5 +371,8 @@ public class BookingService {
             return this.bookingRepository.findAllByOwnerId(userId);
         }
         return this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
+    }
+    public List<Booking> getAllExpiredPending(){
+        return bookingRepository.findByPaymentStatusAndExpirationTimeBefore(PaymentStatus.Pending, LocalDateTime.now());
     }
 }

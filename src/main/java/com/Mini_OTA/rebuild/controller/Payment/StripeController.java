@@ -100,6 +100,7 @@ public class StripeController {
     @PostMapping("/create-payment-intent")
         public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws Exception {
         Booking booking = this.bookingService.fetch_id(reqCreatePaymentIntentDTO.getBookingId());
+        this.bookingService.ensurePayable(booking);
         PaymentGateWay gateway = PaymentProvider.SEPAY.name().equalsIgnoreCase(reqCreatePaymentIntentDTO.getProvider())
                 ? sePayPayment
                 : stripePayment;

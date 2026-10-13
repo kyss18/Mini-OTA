@@ -1,12 +1,14 @@
 package com.Mini_OTA.rebuild.repository;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,4 +58,6 @@ order by b.checkIn
     List<Booking> findOverlappingByRoom(@Param("roomId") Long roomId,
                                         @Param("minDate") LocalDate minDate,
                                         @Param("maxDate") LocalDate maxDate);
+    // Cho cron huỷ booking hết hạn — dùng đúng index idx_payment_status_expires.
+    List<Booking> findByPaymentStatusAndExpirationTimeBefore(PaymentStatus paymentStatus, LocalDateTime now);
 }
