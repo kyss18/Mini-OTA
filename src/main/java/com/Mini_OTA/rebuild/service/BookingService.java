@@ -37,6 +37,10 @@ public class BookingService {
     private final BookingRoomRepository bookingRoomRepository;
     private final AuthorizeUtil authorizeUtil;
 
+    // Thời gian giữ phòng chờ thanh toán (phút); cấu hình qua BOOKING_EXPIRATION_MINUTES trong .env.
+    @org.springframework.beans.factory.annotation.Value("${app.booking.expiration-minutes:15}")
+    private long expirationMinutes = 15;
+
     public BookingService(BookingRepository bookingRepository,
                           RoomRepository roomRepository, UserRepository userRepository,
                           BookingRoomRepository bookingRoomRepository, AuthorizeUtil authorizeUtil) {
@@ -135,7 +139,7 @@ public class BookingService {
             booking.setUser(optionalUser.get());
         }
         booking.setBookingDate(LocalDateTime.now());
-        booking.setExpirationTime(LocalDateTime.now().plusMinutes(15));
+        booking.setExpirationTime(LocalDateTime.now().plusMinutes(expirationMinutes));
         booking.setPaymentStatus(PaymentStatus.Pending);
 
         List<BookingRoom> bookingRooms = new ArrayList<>();
