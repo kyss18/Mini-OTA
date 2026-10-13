@@ -38,7 +38,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                 .from("refresh-token-Mini", ref_token)
                 .maxAge(8640000)
                 .httpOnly(true)
-                .path("/")
+                .path("/api/v1")
                 .build();
         res.addHeader(HttpHeaders.SET_COOKIE, springCookie.toString());
         res.sendRedirect(frontendUrl);
