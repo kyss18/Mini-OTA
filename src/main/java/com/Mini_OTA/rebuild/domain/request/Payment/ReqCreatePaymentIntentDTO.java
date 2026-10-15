@@ -6,7 +6,5 @@ import lombok.Data;
 public class ReqCreatePaymentIntentDTO {
     private Long bookingId;
     private String paymentMethodId;
-    // "SEPAY" -> chuyển khoản ngân hàng; để trống/bất kỳ giá trị khác -> Stripe
-    // (giữ hành vi cũ, FE Stripe hiện tại không gửi field này).
-    private String provider;
+    private boolean saveCard;
 }
