@@ -225,6 +225,18 @@ public class BookingTest {
     }
 
     @Test
+    void ensurePayable_expiredWithStripeIntent_throwsConflictButLeavesCancelToCron() {
+        // Đã có PaymentIntent — khách có thể đang trả dở, cron hỏi Stripe rồi
+        // mới huỷ (docs/modules/scheduler/Cronbookingremake.md).
+        Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
+        booking.setStripePaymentId("pi_123");
+
+        assertThrows(Confict.class, () -> bookingService.ensurePayable(booking));
+        assertEquals(PaymentStatus.Pending, booking.getPaymentStatus());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
     void ensurePayable_cancelled_throwsConflict() {
         Booking booking = bookingWith(PaymentStatus.Cancelled, LocalDateTime.now().plusMinutes(10));
 
@@ -265,17 +277,6 @@ public class BookingTest {
 
         assertEquals(PaymentStatus.Completed, booking.getPaymentStatus());
         verify(bookingRepository, never()).save(any());
-    }
-
-    @Test
-    void markPaid_cancelled_becomesRefundPending() {
-        Booking booking = bookingWith(PaymentStatus.Cancelled, LocalDateTime.now().minusMinutes(1));
-        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
-
-        bookingService.markPaid(1L);
-
-        assertEquals(PaymentStatus.REFUND_PENDING, booking.getPaymentStatus());
-        verify(bookingRepository).save(booking);
     }
 
     @Test

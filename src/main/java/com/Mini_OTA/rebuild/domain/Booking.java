@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -67,4 +68,21 @@ public class Booking {
 
     @Column(name = "ExpirationTime", nullable = false)
     private LocalDateTime expirationTime;
+
+    // Nullable — chỉ có giá trị khi booking được thanh toán qua Stripe
+    // (lưu id PaymentIntent pi_xxx để đối soát / refund).
+    @Column(name = "stripe_payment_id", unique = true)
+    private String stripePaymentId;
+
+    // Trạng thái capture Stripe (manual capture) — null = NOT_STARTED. Webhook
+    // và cron chỉ đọc/ghi field này khi đang giữ lock PESSIMISTIC_WRITE
+    // (xem CaptureTransactionService).
+    @Column(name = "capture_status")
+    @Enumerated(EnumType.STRING)
+    private CaptureStatus captureStatus;
+
+    // Lúc claim capture (-> IN_PROGRESS) — job reconcile dùng để phân biệt
+    // capture bị kẹt (server chết giữa chừng) với capture đang chạy thật.
+    @Column(name = "capture_started_at")
+    private LocalDateTime captureStartedAt;
 }

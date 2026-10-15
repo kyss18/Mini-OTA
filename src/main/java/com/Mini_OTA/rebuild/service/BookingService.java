@@ -258,21 +258,8 @@ public class BookingService {
         this.bookingRepository.save(booking);
         return SePayWebhookResult.MARKED_PAID;
     }
-    // Gọi từ Stripe webhook (không có JWT) — Pending -> Completed. Idempotent.
-    // Cancelled (cron huỷ vì hết hạn trước khi webhook về) -> REFUND_PENDING.
-    public void markPaid(Long id) {
-        this.bookingRepository.findById(id).ifPresent(booking -> {
-            if (booking.getPaymentStatus() == PaymentStatus.Pending) {
-                booking.setPaymentStatus(PaymentStatus.Completed);
-                this.bookingRepository.save(booking);
-            } else if (booking.getPaymentStatus() == PaymentStatus.Cancelled) {
-                booking.setPaymentStatus(PaymentStatus.REFUND_PENDING);
-                this.bookingRepository.save(booking);
-            }
-        });
-    }
-    // Gọi từ BookingScheduler (không có JWT) — khác cancel(id) ở chỗ không
-    // check quyền. Chỉ huỷ khi vẫn còn Pending (tránh ghi đè Completed nếu
+    // Gọi từ ensurePayable cho booking chưa có PaymentIntent — khác cancel(id)
+    // ở chỗ không check quyền. Chỉ huỷ khi vẫn còn Pending (tránh ghi đè Completed nếu
     // webhook vừa về giữa lúc cron query và lúc save).
     public void cancelExpired(Booking booking) {
         if (booking.getPaymentStatus() == PaymentStatus.Pending) {
@@ -290,7 +277,11 @@ public class BookingService {
             throw new Confict("This booking is canceled");
         }
         if (booking.getExpirationTime().isBefore(LocalDateTime.now())) {
-            cancelExpired(booking);
+            // Đã có PaymentIntent thì KHÔNG huỷ ở đây (khách có thể đang trả
+            // dở) — để cron hỏi Stripe rồi mới quyết định (BookingExpirationService).
+            if (booking.getStripePaymentId() == null) {
+                cancelExpired(booking);
+            }
             throw new Confict("This booking is expired");
         }
     }

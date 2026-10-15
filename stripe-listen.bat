@@ -1,5 +1,5 @@
 @echo off
-REM Chạy lúc dev local: forward webhook Stripe (payment_intent.succeeded/payment_failed)
+REM Chạy lúc dev local: forward webhook Stripe (amount_capturable_updated/succeeded/payment_failed/canceled)
 REM về đúng endpoint backend. Phải để cửa sổ này chạy song song lúc test thanh toán,
 REM đóng lại là webhook ngừng tới ngay. Đọc STRIPE_SECRET_KEY từ .env (không hardcode).
 setlocal enabledelayedexpansion
@@ -13,5 +13,5 @@ if "%STRIPE_SECRET_KEY%"=="" (
 
 stripe listen ^
   --api-key %STRIPE_SECRET_KEY% ^
-  --events payment_intent.succeeded,payment_intent.payment_failed ^
+  --events payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled ^
   --forward-to http://localhost:8080/api/v1/payment/stripe/webhook

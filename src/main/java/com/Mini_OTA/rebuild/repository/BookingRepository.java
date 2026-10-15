@@ -1,8 +1,11 @@
 package com.Mini_OTA.rebuild.repository;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -60,4 +63,25 @@ order by b.checkIn
                                         @Param("maxDate") LocalDate maxDate);
     // Cho cron huỷ booking hết hạn — dùng đúng index idx_payment_status_expires.
     List<Booking> findByPaymentStatusAndExpirationTimeBefore(PaymentStatus paymentStatus, LocalDateTime now);
+
+    // Lấy booking + khoá dòng ngay lúc SELECT (SELECT ... FOR UPDATE) — chỉ
+    // gọi bên trong @Transactional (CaptureTransactionService), lock nhả khi
+    // commit/rollback.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id")
+    Optional<Booking> findByIdForUpdate(@Param("id") Long id);
+
+    Optional<Booking> findByStripePaymentId(String stripePaymentId);
+
+    // Cho job reconcile: booking đang PROCESSING (webhook có thể bị miss) +
+    // capture kẹt IN_PROGRESS quá cutoff.
+    @Query("""
+select b from Booking b
+where b.stripePaymentId is not null
+  and (b.paymentStatus = :processing
+       or (b.captureStatus = :inProgress and b.captureStartedAt < :cutoff))
+""")
+    List<Booking> findForPaymentReconcile(@Param("processing") PaymentStatus processing,
+                                          @Param("inProgress") CaptureStatus inProgress,
+                                          @Param("cutoff") LocalDateTime cutoff);
 }

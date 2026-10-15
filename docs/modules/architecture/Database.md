@@ -85,6 +85,18 @@ only enforced in `BookingService.create`, not by a DB constraint.
 
 Booking.room is NOT NULL — every booking must reference a room.
 
+Booking.stripePaymentId (`stripe_payment_id`, String, nullable, unique) — the
+Stripe PaymentIntent id (`pi_xxx`); NULL when the booking is not paid via Stripe.
+
+Booking.captureStatus (`capture_status`, enum `CaptureStatus`
+NOT_STARTED/IN_PROGRESS/SUCCEEDED/FAILED, nullable — NULL = NOT_STARTED) and
+Booking.captureStartedAt (`capture_started_at`, LocalDateTime, nullable) — the
+Stripe manual-capture claim. Only written while holding a PESSIMISTIC_WRITE
+lock (`BookingRepository.findByIdForUpdate`, via `CaptureTransactionService`).
+
+PaymentStatus.PROCESSING — Stripe payment processing or authorized but not yet
+captured; the booking is not cancelled on expiry and still blocks its rooms.
+
 ## Amenities / View Rules
 
 `name` and `icon` are both NOT NULL, and `name` is unique, on both Amenities
