@@ -76,12 +76,21 @@ order by b.checkIn
     // Cho job reconcile: booking đang PROCESSING (webhook có thể bị miss) +
     // capture kẹt IN_PROGRESS quá cutoff.
     @Query("""
-select b from Booking b
-where b.stripePaymentId is not null
-  and (b.paymentStatus = :processing
-       or (b.captureStatus = :inProgress and b.captureStartedAt < :cutoff))
+    SELECT b FROM Booking b
+    WHERE b.stripePaymentId IS NOT NULL
+    AND (
+        b.paymentStatus = :processing
+        OR b.paymentStatus = :pending
+        OR (
+            b.captureStatus = :inProgress
+            AND b.captureStartedAt < :cutoff
+        )
+    )
 """)
-    List<Booking> findForPaymentReconcile(@Param("processing") PaymentStatus processing,
-                                          @Param("inProgress") CaptureStatus inProgress,
-                                          @Param("cutoff") LocalDateTime cutoff);
+    List<Booking> findForPaymentReconcile(
+            @Param("processing") PaymentStatus processing,
+            @Param("pending") PaymentStatus pending,
+            @Param("inProgress") CaptureStatus inProgress,
+            @Param("cutoff") LocalDateTime cutoff
+    );
 }

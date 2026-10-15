@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
 import com.Mini_OTA.rebuild.util.SePayBookingRef;
 import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
+import com.stripe.exception.StripeException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -38,9 +39,9 @@ public class SePayPayment implements PaymentGateWay {
     public PaymentProvider getPaymentProvider() {
         return PaymentProvider.SEPAY;
     }
-
+    
     @Override
-    public PaymentInitResult createPayment(Booking booking, String paymentMethodId) {
+    public PaymentInitResult createPayment(Booking booking, String paymentMethodId ,boolean saveCard) {
         // Bug đã biết ở BookingService.create: Booking.amount là giá 1 đêm của
         // các phòng, CHƯA nhân số đêm (xem ghi chú ở PaymentView.tsx phía FE).
         // Stripe không bị ảnh hưởng vì FE tự nhân trước khi gọi, nhưng SePay

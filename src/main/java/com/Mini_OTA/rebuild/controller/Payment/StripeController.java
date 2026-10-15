@@ -5,13 +5,13 @@ import com.Mini_OTA.rebuild.domain.request.Payment.ReqCreatePaymentIntentDTO;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.domain.response.Payment.StripeBalanceDTO;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
+import com.Mini_OTA.rebuild.interFace.implement.Payment.SePayPayment;
 import com.Mini_OTA.rebuild.interFace.implement.Payment.StripePayment;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.service.StripeService;
+import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.stripe.Stripe;
-import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.*;
-import com.stripe.net.Webhook;
 import com.stripe.param.*;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.StripeClient;
@@ -38,18 +38,19 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StripeController {
     private final BookingService bookingService;
     private final StripePayment stripePayment;
+    private final SePayPayment sePayPayment;
     private final StripeService stripeService;
-    public StripeController(BookingService bookingService, StripePayment stripePayment, StripeService stripeService) {
+    public StripeController(BookingService bookingService, StripePayment stripePayment,
+                            SePayPayment sePayPayment, StripeService stripeService) {
         this.bookingService = bookingService;
         this.stripePayment = stripePayment;
+        this.sePayPayment = sePayPayment;
         this.stripeService = stripeService;
     }
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
     StripeClient client = new StripeClient("sk_test_51UI1vPRl5sHlVvuQomHBedVgR0urZZA1Eg5UprSJUfW4z5DqPT6yM8zMAqdw5jjqRpvH1HBgFbjhDMkTu1ak8azq00GA95h3M4");
     @Value("${stripe.secret-key}")
     private String secretKey;
-    @Value("${stripe.webhook-secret}")
-    private String webhookSecret;
     @PostConstruct
     public void init() {
         Stripe.apiKey = secretKey;
@@ -94,52 +95,13 @@ public class StripeController {
     @PostMapping("/create-payment-intent")
         public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws StripeException, ExceptMessage {
         Booking booking = this.bookingService.fetch_id(reqCreatePaymentIntentDTO.getBookingId());
-        return ResponseEntity.ok(stripePayment.createPayment(booking,reqCreatePaymentIntentDTO.getPaymentMethodId(),reqCreatePaymentIntentDTO.isSaveCard()));
+        // provider = SEPAY -> QR chuyển khoản; còn lại (STRIPE / không gửi) -> Stripe.
+        PaymentGateWay paymentGateWay = reqCreatePaymentIntentDTO.getPaymentProvider() == PaymentProvider.SEPAY
+                ? sePayPayment
+                : stripePayment;
+        return ResponseEntity.ok(paymentGateWay.createPayment(booking,reqCreatePaymentIntentDTO.getPaymentMethodId(),reqCreatePaymentIntentDTO.isSaveCard()));
     }
-        @PostMapping("/stripe/webhook")
-        public ResponseEntity<String> webhook(
-                @RequestBody String payload,
-                @RequestHeader("Stripe-Signature") String signature) {
-            System.out.println("===== STRIPE WEBHOOK =====");
-            System.out.println(payload);
-            System.out.println("==========================");
-            Event event;
-            try {
-                event = Webhook.constructEvent(
-                        payload,
-                        signature,
-                        webhookSecret
-                );
-            } catch (SignatureVerificationException e) {
-                // ❌ Signature giả / secret sai
-                return ResponseEntity
-                        .badRequest()
-                        .body("Invalid Stripe signature");
-            }
-            // tới được đây = signature hợp lệ ✅
-            System.out.println("Webhook verified!");
-            System.out.println("Event type: " + event.getType());
-            if ("payment_intent.succeeded".equals(event.getType())) {
-                PaymentIntent paymentIntent =
-                        (PaymentIntent) event
-                                .getDataObjectDeserializer()
-                                .getObject()
-                                .orElse(null);
-                if (paymentIntent != null) {
-                    String bookingId =
-                            paymentIntent.getMetadata().get("bookingId");
-                    System.out.println("Booking ID = " + bookingId);
-                    if (bookingId != null) {
-                        try {
-                            bookingService.markPaid(Long.parseLong(bookingId));
-                        } catch (NumberFormatException e) {
-                            return ResponseEntity.badRequest().body("Invalid bookingId metadata");
-                        }
-                    }
-                }
-            }
-            return ResponseEntity.ok("OK");
-        }
+    // Webhook Stripe đã chuyển sang StripeWebhookController (cùng path).
 
     @GetMapping(value = "/session")
     @PostMapping("/session")

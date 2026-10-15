@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.service.CaptureTransactionService;
 import com.Mini_OTA.rebuild.service.StripeService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
@@ -12,22 +13,31 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import com.stripe.model.PaymentMethod;
 import com.stripe.param.PaymentIntentCreateParams;
-import lombok.AllArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 @Service
 public class StripePayment  implements PaymentGateWay {
-    private PaymentProvider paymentProvider;
+    private static final Logger log = LoggerFactory.getLogger(StripePayment.class);
+    // StripePaymentService.verify so khớp intent với 2 giá trị này.
+    public static final String CURRENCY = "usd";
+
     private final UserRepository userRepository;
     private final StripeService stripeService;
+    private final CaptureTransactionService captureTransactionService;
 
-    public StripePayment(UserRepository userRepository, StripeService stripeService) {
+    public StripePayment(UserRepository userRepository, StripeService stripeService,
+                         CaptureTransactionService captureTransactionService) {
         this.userRepository = userRepository;
         this.stripeService = stripeService;
+        this.captureTransactionService = captureTransactionService;
+    }
+
+    public static Long toCents(BigDecimal amount) {
+        return amount.multiply(BigDecimal.valueOf(100)).longValueExact();
     }
 
     @Override
@@ -42,16 +52,13 @@ public class StripePayment  implements PaymentGateWay {
             boolean saveCard
     ) throws StripeException {
 
-        BigDecimal amount = booking.getAmount();
-
-        long amountInCents = amount
-                .multiply(BigDecimal.valueOf(100))
-                .longValueExact();
-
         PaymentIntentCreateParams.Builder builder =
                 PaymentIntentCreateParams.builder()
-                        .setAmount(amountInCents)
-                        .setCurrency("usd")
+                        .setAmount(toCents(booking.getAmount()))
+                        .setCurrency(CURRENCY)
+                        // Manual capture: webhook amount_capturable_updated
+                        // capture tiền (xem docs/modules/Payment/Stripe/Webhook.md).
+                        .setCaptureMethod(PaymentIntentCreateParams.CaptureMethod.MANUAL)
                         .putMetadata(
                                 "bookingId",
                                 booking.getId().toString()
@@ -107,10 +114,17 @@ public class StripePayment  implements PaymentGateWay {
         PaymentIntent paymentIntent =
                 PaymentIntent.create(builder.build());
 
+        // Lưu id intent để cron/webhook tìm đúng booking. Lỗi ở đây vẫn phục
+        // hồi được qua metadata.bookingId (StripePaymentService.findByBookingId).
+        if (!captureTransactionService.adoptPaymentIntentId(booking.getId(), paymentIntent.getId())) {
+            log.warn("Booking {} already linked to another intent, new intent {} not stored",
+                    booking.getId(), paymentIntent.getId());
+        }
+
         return new PaymentInitResult(
                 getPaymentProvider(),
                 paymentIntent.getClientSecret(),
-                null
+                null,null,null,null,null,null
         );
     }
 }

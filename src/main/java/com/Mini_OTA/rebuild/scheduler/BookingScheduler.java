@@ -37,6 +37,7 @@ public class BookingScheduler {
     // server chết giữa lúc capture) — xem Webhook.md mục 11.
     @Scheduled(fixedDelay = 300000)
     public void reconcilePayments() {
+        System.out.println("Reconcile payments");
         List<Booking> bookingList = this.bookingExpirationService.getReconcileCandidates();
         for (Booking booking : bookingList) {
             try {
@@ -45,5 +46,6 @@ public class BookingScheduler {
                 System.out.println("Reconcile booking " + booking.getId() + " failed: " + e.getMessage());
             }
         }
+        System.out.println("Reconcile payments done");
     }
 }
