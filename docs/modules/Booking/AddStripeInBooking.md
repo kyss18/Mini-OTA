@@ -1,0 +1,1 @@
+please add more column in booking table, which is stripe_payment_id

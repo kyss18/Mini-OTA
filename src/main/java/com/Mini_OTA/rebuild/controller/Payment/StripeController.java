@@ -10,6 +10,7 @@ import com.Mini_OTA.rebuild.interFace.implement.Payment.StripePayment;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.service.StripeService;
 import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.stripe.Stripe;
 import com.stripe.model.*;
 import com.stripe.param.*;
@@ -40,6 +41,7 @@ public class StripeController {
     private final StripePayment stripePayment;
     private final SePayPayment sePayPayment;
     private final StripeService stripeService;
+
     public StripeController(BookingService bookingService, StripePayment stripePayment,
                             SePayPayment sePayPayment, StripeService stripeService) {
         this.bookingService = bookingService;
@@ -47,10 +49,12 @@ public class StripeController {
         this.sePayPayment = sePayPayment;
         this.stripeService = stripeService;
     }
+
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
     StripeClient client = new StripeClient("sk_test_51UI1vPRl5sHlVvuQomHBedVgR0urZZA1Eg5UprSJUfW4z5DqPT6yM8zMAqdw5jjqRpvH1HBgFbjhDMkTu1ak8azq00GA95h3M4");
     @Value("${stripe.secret-key}")
     private String secretKey;
+
     @PostConstruct
     public void init() {
         Stripe.apiKey = secretKey;
@@ -67,6 +71,7 @@ public class StripeController {
                 Map.of("clientSecret", setupIntent.getClientSecret())
         );
     }
+
     @DeleteMapping("/payment-methods/{paymentMethodId}")
     public ResponseEntity<?> removePaymentMethod(
             @PathVariable String paymentMethodId
@@ -77,6 +82,7 @@ public class StripeController {
         );
 
     }
+
     @GetMapping("/balance")
 
     public ResponseEntity<StripeBalanceDTO> getBalance()
@@ -93,14 +99,20 @@ public class StripeController {
     }
 
     @PostMapping("/create-payment-intent")
-        public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws StripeException, ExceptMessage {
+    public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws StripeException, ExceptMessage {
         Booking booking = this.bookingService.fetch_id(reqCreatePaymentIntentDTO.getBookingId());
         // provider = SEPAY -> QR chuyển khoản; còn lại (STRIPE / không gửi) -> Stripe.
+        if (booking.getPaymentStatus() != PaymentStatus.Pending) {
+            throw new ExceptMessage("Payment is not pending");
+        }
         PaymentGateWay paymentGateWay = reqCreatePaymentIntentDTO.getPaymentProvider() == PaymentProvider.SEPAY
                 ? sePayPayment
                 : stripePayment;
-        return ResponseEntity.ok(paymentGateWay.createPayment(booking,reqCreatePaymentIntentDTO.getPaymentMethodId(),reqCreatePaymentIntentDTO.isSaveCard()));
+        return ResponseEntity.ok(paymentGateWay.createPayment(booking, reqCreatePaymentIntentDTO.getPaymentMethodId(), reqCreatePaymentIntentDTO.isSaveCard()));
+
     }
+
+
     // Webhook Stripe đã chuyển sang StripeWebhookController (cùng path).
 
     @GetMapping(value = "/session")

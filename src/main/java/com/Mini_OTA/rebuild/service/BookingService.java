@@ -55,6 +55,7 @@ public class BookingService {
 
         LocalDate checkIn = reqCreateBookingDTO.getCheckIn();
         LocalDate checkOut = reqCreateBookingDTO.getCheckOut();
+        long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
         LocalDate today = LocalDate.now();
         if (checkIn.isBefore(today)) {
             error.add("Check-in cannot be before today");
@@ -150,7 +151,7 @@ public class BookingService {
             bookingRoom.setRoom(room);
             bookingRoom.setPricePerNight(room.getPrice());
             bookingRooms.add(bookingRoom);
-            totalAmount = totalAmount.add(room.getPrice());
+            totalAmount = totalAmount.add((room.getPrice().multiply(BigDecimal.valueOf(nights))));
         }
         booking.setBookingRooms(bookingRooms);
         booking.setAmount(totalAmount);
