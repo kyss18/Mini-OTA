@@ -7,6 +7,7 @@ import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDTO;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
@@ -20,10 +21,12 @@ import org.springframework.stereotype.Service;
 
 import javax.management.relation.Role;
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +34,7 @@ import java.util.Set;
 
 @Service
 public class BookingService {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
@@ -156,8 +160,20 @@ public class BookingService {
         booking.setBookingRooms(bookingRooms);
         booking.setAmount(totalAmount);
 
+        // Khách vãng lai không có JWT -> cấp token ngẫu nhiên để authorize
+        // /payments/{id}/sync; DB chỉ giữ hash, token gốc trả về đúng 1 lần.
+        String guestAccessToken = null;
+        if (isGuest) {
+            byte[] tokenBytes = new byte[32];
+            SECURE_RANDOM.nextBytes(tokenBytes);
+            guestAccessToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+            booking.setGuestAccessTokenHash(HashUtils.sha256Hex(guestAccessToken));
+        }
+
         Booking saved = this.bookingRepository.save(booking);
-        return toDTO(saved);
+        ResBookingDTO res = toDTO(saved);
+        res.setGuestAccessToken(guestAccessToken);
+        return res;
     }
     // Dùng chung cho create() và lookup() — tránh lặp lại cách build
     // ResBookingDTO 2 lần. rooms.get(0).getRoom().getHotel() lấy đúng vì mọi
@@ -168,6 +184,9 @@ public class BookingService {
         res.setCheckIn(booking.getCheckIn());
         res.setCheckOut(booking.getCheckOut());
         res.setStatus(booking.getPaymentStatus());
+        res.setPaymentStatus(booking.getPaymentStatus());
+        res.setPaymentProvider(booking.getPaymentProvider());
+        res.setStripePaymentIntentId(booking.getStripePaymentId());
         res.setExpirationTime(booking.getExpirationTime());
         res.setTotalAmount(booking.getAmount());
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();

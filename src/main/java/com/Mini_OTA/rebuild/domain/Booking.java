@@ -1,7 +1,9 @@
 package com.Mini_OTA.rebuild.domain;
 
 import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
+import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -85,4 +87,26 @@ public class Booking {
     // capture bị kẹt (server chết giữa chừng) với capture đang chạy thật.
     @Column(name = "capture_started_at")
     private LocalDateTime captureStartedAt;
+
+    // SHA-256 của token truy cập cấp cho khách vãng lai lúc tạo booking (token
+    // gốc chỉ trả về 1 lần) — dùng để authorize POST /payments/{id}/sync.
+    @Column(name = "guest_access_token_hash", length = 64)
+    @JsonIgnore
+    private String guestAccessTokenHash;
+
+    // Booking không lưu cổng thanh toán — suy ra: có PaymentIntent -> STRIPE;
+    // đã nhận tiền mà không có intent -> SEPAY (chỉ webhook SePay đánh dấu trả
+    // tiền kiểu này, xem BookingService.markPaidIfAmountMatches); còn lại
+    // null = chưa bắt đầu thanh toán. Getter (không phải field) nên JPA bỏ qua.
+    public PaymentProvider getPaymentProvider() {
+        if (stripePaymentId != null) {
+            return PaymentProvider.STRIPE;
+        }
+        if (paymentStatus == PaymentStatus.Completed
+                || paymentStatus == PaymentStatus.REFUND_PENDING
+                || paymentStatus == PaymentStatus.REFUNDED) {
+            return PaymentProvider.SEPAY;
+        }
+        return null;
+    }
 }

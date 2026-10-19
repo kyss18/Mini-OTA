@@ -158,8 +158,60 @@ public class CaptureTransactionService {
             return false;
         }
         booking.setPaymentStatus(PaymentStatus.Cancelled);
+        // Claim huỷ (CANCELLING) xong việc — chưa capture gì.
+        if (captureStatus == CaptureStatus.CANCELLING) {
+            booking.setCaptureStatus(CaptureStatus.NOT_STARTED);
+        }
         bookingRepository.save(booking);
         log.info("Booking {} -> Cancelled (intent {})", bookingId, paymentIntentId);
+        return true;
+    }
+
+    // Cron chuẩn bị gọi Stripe cancel(): Pending + chưa capture -> CANCELLING
+    // để claimCapture() (webhook / /sync / cron khác) từ chối trong lúc huỷ.
+    // Đã CANCELLING (lượt trước timeout) -> claim lại, retry cùng idempotency key.
+    @Transactional
+    public boolean claimCancel(Long bookingId, String paymentIntentId) {
+        Optional<Booking> optionalBooking = lockMatching(bookingId, paymentIntentId);
+        if (optionalBooking.isEmpty()) {
+            return false;
+        }
+        Booking booking = optionalBooking.get();
+        if (booking.getPaymentStatus() != PaymentStatus.Pending) {
+            return false;
+        }
+        CaptureStatus captureStatus = captureStatusOf(booking);
+        if (captureStatus == CaptureStatus.IN_PROGRESS || captureStatus == CaptureStatus.SUCCEEDED) {
+            log.info("Skip cancel claim booking {}: capture status {}", bookingId, captureStatus);
+            return false;
+        }
+        booking.setCaptureStatus(CaptureStatus.CANCELLING);
+        booking.setCaptureStartedAt(LocalDateTime.now());
+        bookingRepository.save(booking);
+        return true;
+    }
+
+    // Stripe không huỷ (intent vừa đổi trạng thái) hoặc claim huỷ bị kẹt quá
+    // cutoff -> CANCELLING -> NOT_STARTED để capture được claim lại.
+    // cutoff null = nhả luôn (chính lượt đang giữ claim).
+    @Transactional
+    public boolean releaseCancelClaim(Long bookingId, String paymentIntentId, LocalDateTime cutoff) {
+        Optional<Booking> optionalBooking = lockMatching(bookingId, paymentIntentId);
+        if (optionalBooking.isEmpty()) {
+            return false;
+        }
+        Booking booking = optionalBooking.get();
+        if (captureStatusOf(booking) != CaptureStatus.CANCELLING) {
+            return false;
+        }
+        if (cutoff != null && booking.getCaptureStartedAt() != null
+                && !booking.getCaptureStartedAt().isBefore(cutoff)) {
+            return false;
+        }
+        booking.setCaptureStatus(CaptureStatus.NOT_STARTED);
+        booking.setCaptureStartedAt(null);
+        bookingRepository.save(booking);
+        log.info("Booking {}: released cancel claim (intent {})", bookingId, paymentIntentId);
         return true;
     }
 

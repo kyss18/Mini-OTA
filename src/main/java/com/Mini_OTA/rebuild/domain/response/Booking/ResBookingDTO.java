@@ -1,6 +1,8 @@
 package com.Mini_OTA.rebuild.domain.response.Booking;
 
+import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -13,7 +15,12 @@ public class ResBookingDTO {
     private Long bookingId;
     private LocalDate checkIn;
     private LocalDate checkOut;
+    // Giữ "status" cho FE cũ; paymentStatus là cùng giá trị theo tên mới.
     private PaymentStatus status;
+    private PaymentStatus paymentStatus;
+    // null = chưa bắt đầu thanh toán (xem Booking.getPaymentProvider()).
+    private PaymentProvider paymentProvider;
+    private String stripePaymentIntentId;
     // Hạn chót thanh toán — quá giờ này cron tự huỷ booking (xem
     // BookingScheduler), FE dùng để hiện đồng hồ đếm ngược.
     private LocalDateTime expirationTime;
@@ -33,4 +40,9 @@ public class ResBookingDTO {
     private String guestFullName;
     private String guestEmail;
     private String guestPhone;
+    // Chỉ có trong response tạo booking của khách vãng lai (trả đúng 1 lần,
+    // DB chỉ lưu hash) — gửi lại qua header X-Booking-Token khi gọi
+    // POST /payments/{id}/sync. lookup() không bao giờ trả field này.
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String guestAccessToken;
 }

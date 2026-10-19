@@ -58,6 +58,14 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.FORBIDDEN.value());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(res);
     }
+    @ExceptionHandler(value = {ServiceUnavailable.class})
+    public ResponseEntity<RestResponse<Object>> serviceUnavailable(ServiceUnavailable ExceptMessage){
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError(ExceptMessage.getMessage());
+        res.setMessage("Call API failed");
+        res.setStatuscode(HttpStatus.SERVICE_UNAVAILABLE.value());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(res);
+    }
     @ExceptionHandler(value = {TooManyRequest.class})
     public ResponseEntity<RestResponse<Object>> too_many_request(TooManyRequest ExceptMessage){
         String messages = ExceptMessage.getMessage();

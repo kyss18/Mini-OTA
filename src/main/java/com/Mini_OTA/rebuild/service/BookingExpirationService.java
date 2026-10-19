@@ -23,8 +23,14 @@ import java.util.Optional;
 @Service
 public class BookingExpirationService {
     private static final Logger log = LoggerFactory.getLogger(BookingExpirationService.class);
-    // Capture IN_PROGRESS lâu hơn chừng này coi như bị kẹt -> reconcile retry.
-    static final long STUCK_CAPTURE_MINUTES = 5;
+    static final long STUCK_CAPTURE_MINUTES = StripeWebhookService.STUCK_CAPTURE_MINUTES;
+    // Stripe Search có độ trễ ~1 phút: booking không lưu id intent chỉ được
+    // huỷ khi đã hết hạn quá chừng này (intent có thể vừa được tạo).
+    static final long NO_INTENT_GRACE_MINUTES = 2;
+    // Booking PROCESSING quá lâu sau hạn -> log cảnh báo để theo dõi (không huỷ).
+    static final long LONG_PROCESSING_MINUTES = 30;
+    // Cửa sổ quét booking đã huỷ nhưng Stripe vẫn authorize / succeeded.
+    static final long CANCELLED_CHECK_HOURS = 24;
 
     private final StripePaymentService stripePaymentService;
     private final CaptureTransactionService captureTransactionService;
@@ -41,8 +47,8 @@ public class BookingExpirationService {
         this.bookingRepository = bookingRepository;
     }
 
-    // 1 booking Pending đã hết hạn. Lỗi Stripe -> log, KHÔNG đổi booking,
-    // lượt cron sau thử lại.
+    // Cron 30s: 1 booking Pending đã hết hạn. Lỗi Stripe -> log, KHÔNG đổi
+    // booking, lượt cron sau thử lại.
     public void process(Booking booking) {
         Long bookingId = booking.getId();
         String paymentIntentId = booking.getStripePaymentId();
@@ -52,6 +58,11 @@ public class BookingExpirationService {
                 // nhưng backend chết trước khi lưu id.
                 Optional<PaymentIntent> found = stripePaymentService.findByBookingId(bookingId);
                 if (found.isEmpty()) {
+                    LocalDateTime graceCutoff = LocalDateTime.now().minusMinutes(NO_INTENT_GRACE_MINUTES);
+                    if (booking.getExpirationTime() != null && booking.getExpirationTime().isAfter(graceCutoff)) {
+                        log.info("Booking {}: no intent found yet, wait for Stripe search lag", bookingId);
+                        return;
+                    }
                     captureTransactionService.cancelIfEligible(bookingId, null);
                     return;
                 }
@@ -78,8 +89,11 @@ public class BookingExpirationService {
         log.info("Expire booking {} intent {}: status {}", bookingId, paymentIntentId, status);
         switch (status) {
             case "requires_payment_method", "requires_action", "requires_confirmation" -> {
-                if (hasActiveCapture(bookingId)) {
-                    log.info("Booking {}: capture in progress, do not cancel intent {}", bookingId, paymentIntentId);
+                // Lock + CANCELLING: claimCapture() của webhook / /sync từ chối
+                // trong lúc gọi Stripe cancel().
+                if (!captureTransactionService.claimCancel(bookingId, paymentIntentId)) {
+                    log.info("Booking {}: cannot claim cancel (capture active or state changed), skip intent {}",
+                            bookingId, paymentIntentId);
                     return;
                 }
                 PaymentIntent canceled;
@@ -87,36 +101,36 @@ public class BookingExpirationService {
                     canceled = stripePaymentService.cancel(paymentIntentId, bookingId);
                 } catch (InvalidRequestException e) {
                     // Thường là intent vừa đổi trạng thái (vd khách vừa trả xong)
-                    // -> hỏi lại Stripe, đánh giá lại đúng 1 lần.
+                    // -> nhả claim, hỏi lại Stripe, đánh giá lại đúng 1 lần.
                     log.warn("Cancel booking {} intent {} rejected: {}", bookingId, paymentIntentId, e.getMessage());
+                    captureTransactionService.releaseCancelClaim(bookingId, paymentIntentId, null);
                     if (retryOnStatusChange) {
-                        evaluate(booking, stripePaymentService.retrieve(paymentIntentId), false);
+                        evaluate(reload(booking), stripePaymentService.retrieve(paymentIntentId), false);
                     }
                     return;
                 }
+                // Lỗi khác (timeout...) ném ra ngoài: giữ CANCELLING, lượt sau
+                // retry cùng idempotency key; quá cutoff thì capture được nhả.
                 if ("canceled".equals(canceled.getStatus())) {
                     captureTransactionService.cancelIfEligible(bookingId, paymentIntentId);
                 } else {
+                    captureTransactionService.releaseCancelClaim(bookingId, paymentIntentId, null);
                     log.warn("Cancel booking {} intent {} returned status {}, booking unchanged",
                             bookingId, paymentIntentId, canceled.getStatus());
                 }
             }
-            // Đang xử lý / đã authorize: không huỷ, không tự capture ở đây.
-            case "processing", "requires_capture" -> captureTransactionService.markProcessing(bookingId, paymentIntentId);
-            case "succeeded" -> {
-                if (stripePaymentService.verify(booking, intent)) {
-                    captureTransactionService.finalizePaid(bookingId, paymentIntentId);
-                } else {
-                    log.error("INCONSISTENCY booking {} intent {}: payment succeeded but amount/currency/booking mismatch",
-                            bookingId, paymentIntentId);
-                }
-            }
+            // Đang xử lý: không huỷ, không capture — chờ Stripe.
+            case "processing" -> captureTransactionService.markProcessing(bookingId, paymentIntentId);
+            // Đã authorize trước/sau khi hết hạn -> vẫn capture (luồng chung;
+            // claim huỷ CANCELLING bị kẹt quá cutoff được nhả trong đó).
+            case "requires_capture" -> stripeWebhookService.captureIfAuthorized(booking, intent);
+            case "succeeded" -> stripeWebhookService.finalizeIfSucceeded(booking, intent);
             case "canceled" -> captureTransactionService.cancelIfEligible(bookingId, paymentIntentId);
             default -> log.warn("Booking {} intent {}: unknown status {}, booking unchanged", bookingId, paymentIntentId, status);
         }
     }
 
-    // Booking PROCESSING (webhook có thể bị miss) + capture kẹt IN_PROGRESS.
+    // Booking PROCESSING / Pending (webhook có thể bị miss) + capture kẹt IN_PROGRESS.
     public List<Booking> getReconcileCandidates() {
         return bookingRepository.findForPaymentReconcile(
                 PaymentStatus.PROCESSING,
@@ -126,51 +140,77 @@ public class BookingExpirationService {
         );
     }
 
+    // Cron 5 phút: phục hồi thanh toán dở dang. Không lọc theo hạn booking.
     public void reconcile(Booking booking) {
         Long bookingId = booking.getId();
         String paymentIntentId = booking.getStripePaymentId();
         try {
             PaymentIntent intent = stripePaymentService.retrieve(paymentIntentId);
             switch (intent.getStatus()) {
-                case "succeeded" -> {
-                    if (stripePaymentService.verify(booking, intent)) {
-                        captureTransactionService.finalizePaid(bookingId, paymentIntentId);
-                    } else {
-                        log.error("INCONSISTENCY booking {} intent {}: payment succeeded but amount/currency/booking mismatch",
-                                bookingId, paymentIntentId);
-                    }
-                }
-                case "requires_capture" -> {
-                    if (booking.getCaptureStatus() == CaptureStatus.IN_PROGRESS) {
-                        // Retry capture kẹt — cùng idempotency key nên không capture 2 lần.
-                        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(STUCK_CAPTURE_MINUTES);
-                        if (captureTransactionService.reclaimStuckCapture(bookingId, paymentIntentId, cutoff)) {
-                            stripeWebhookService.captureClaimed(bookingId, paymentIntentId);
-                        }
-                    } else {
-                        // Webhook amount_capturable_updated bị miss.
-                        stripeWebhookService.onCapturable(paymentIntentId);
-                    }
-                }
+                case "succeeded" -> stripeWebhookService.finalizeIfSucceeded(booking, intent);
+                // Claim mới / retry capture kẹt (cùng idempotency key) / nhả
+                // claim huỷ kẹt — đều nằm trong luồng chung.
+                case "requires_capture" -> stripeWebhookService.captureIfAuthorized(booking, intent);
                 case "canceled" -> {
                     captureTransactionService.markCaptureFailed(bookingId, paymentIntentId);
                     captureTransactionService.cancelIfEligible(bookingId, paymentIntentId);
                 }
                 // Thanh toán thất bại -> Pending, cron hết hạn xử lý tiếp.
                 case "requires_payment_method" -> captureTransactionService.revertToPending(bookingId, paymentIntentId);
-                default -> log.info("Reconcile booking {} intent {}: status {}, nothing to do",
-                        bookingId, paymentIntentId, intent.getStatus());
+                default -> {
+                    warnIfLongProcessing(booking);
+                    log.info("Reconcile booking {} intent {}: status {}, wait",
+                            bookingId, paymentIntentId, intent.getStatus());
+                }
             }
         } catch (StripeException e) {
             log.error("Reconcile booking {} intent {}: Stripe error {}", bookingId, paymentIntentId, e.getMessage());
         }
     }
 
-    // Đọc lại DB ngay trước khi huỷ intent — không huỷ intent đang có capture.
-    private boolean hasActiveCapture(Long bookingId) {
-        return bookingRepository.findById(bookingId)
-                .map(b -> b.getCaptureStatus() == CaptureStatus.IN_PROGRESS
-                        || b.getCaptureStatus() == CaptureStatus.SUCCEEDED)
-                .orElse(false);
+    // Case 4: booking đã Cancelled nhưng Stripe vẫn có tiền — query reconcile
+    // chính không lấy Cancelled nên quét riêng. KHÔNG mở lại booking.
+    public List<Booking> getCancelledCandidates() {
+        return bookingRepository.findCancelledStripeSince(
+                PaymentStatus.Cancelled,
+                LocalDateTime.now().minusHours(CANCELLED_CHECK_HOURS)
+        );
+    }
+
+    public void checkCancelled(Booking booking) {
+        Long bookingId = booking.getId();
+        String paymentIntentId = booking.getStripePaymentId();
+        try {
+            PaymentIntent intent = stripePaymentService.retrieve(paymentIntentId);
+            switch (intent.getStatus()) {
+                // finalizePaid: Cancelled -> REFUND_PENDING + log INCONSISTENCY.
+                case "succeeded" -> stripeWebhookService.finalizeIfSucceeded(booking, intent);
+                // Tiền đang bị giữ cho booking đã huỷ -> nhả authorization.
+                // claimCapture luôn từ chối booking Cancelled nên không race capture.
+                case "requires_capture" -> {
+                    log.error("INCONSISTENCY booking {} intent {}: cancelled booking has authorized payment, releasing hold",
+                            bookingId, paymentIntentId);
+                    stripePaymentService.cancel(paymentIntentId, bookingId);
+                }
+                default -> {
+                }
+            }
+        } catch (StripeException e) {
+            log.error("Check cancelled booking {} intent {}: Stripe error {}", bookingId, paymentIntentId, e.getMessage());
+        }
+    }
+
+    private void warnIfLongProcessing(Booking booking) {
+        if (booking.getPaymentStatus() == PaymentStatus.PROCESSING
+                && booking.getExpirationTime() != null
+                && booking.getExpirationTime().isBefore(LocalDateTime.now().minusMinutes(LONG_PROCESSING_MINUTES))) {
+            log.warn("LONG_PROCESSING booking {} intent {}: still PROCESSING {} min after expiration",
+                    booking.getId(), booking.getStripePaymentId(), LONG_PROCESSING_MINUTES);
+        }
+    }
+
+    // Đọc lại booking sau khi các transaction trước vừa đổi captureStatus.
+    private Booking reload(Booking booking) {
+        return bookingRepository.findById(booking.getId()).orElse(booking);
     }
 }

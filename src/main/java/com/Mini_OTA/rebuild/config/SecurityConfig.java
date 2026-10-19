@@ -118,6 +118,9 @@ public class SecurityConfig {
             "/api/v1/rooms/unavailable-ranges",
             "/api/v1/payment/webhook",
             "/api/v1/payment/create-payment-intent",
+            // Khách vãng lai không có JWT — quyền kiểm tra trong
+            // PaymentSyncService (JWT chủ booking/ADMIN hoặc X-Booking-Token).
+            "/api/v1/payments/*/sync",
 
 
 

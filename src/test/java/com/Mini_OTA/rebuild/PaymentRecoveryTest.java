@@ -17,7 +17,7 @@ public class PaymentRecoveryTest {
     void checkStripePayment() throws StripeException {
 
         PaymentIntent intent = stripePaymentService.retrieve(
-                "pi_3UR4RsRl5sHlVvuQ0LCpt836"
+                "pi_3USOzdRl5sHlVvuQ0lWtMWBP"
         );
 
         System.out.println("========== STRIPE PAYMENT ==========");

@@ -46,6 +46,15 @@ public class BookingScheduler {
                 System.out.println("Reconcile booking " + booking.getId() + " failed: " + e.getMessage());
             }
         }
+        // Booking đã huỷ nhưng Stripe vẫn authorize/succeeded -> REFUND_PENDING
+        // hoặc nhả tiền giữ, không bao giờ mở lại booking.
+        for (Booking booking : this.bookingExpirationService.getCancelledCandidates()) {
+            try {
+                this.bookingExpirationService.checkCancelled(booking);
+            } catch (Exception e) {
+                System.out.println("Check cancelled booking " + booking.getId() + " failed: " + e.getMessage());
+            }
+        }
         System.out.println("Reconcile payments done");
     }
 }

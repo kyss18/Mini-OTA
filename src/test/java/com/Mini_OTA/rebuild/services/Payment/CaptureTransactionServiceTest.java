@@ -452,4 +452,110 @@ public class CaptureTransactionServiceTest {
         assertFalse(captureTransactionService.markCaptureFailed(1L, "pi_other"));
         assertEquals(CaptureStatus.IN_PROGRESS, booking.getCaptureStatus());
     }
+
+    // ---------- Claim huỷ (CANCELLING) ----------
+
+    @Test
+    void claimCancel_pendingNotStarted_becomesCancelling() {
+        Booking booking = booking(PaymentStatus.Pending, null);
+
+        assertTrue(captureTransactionService.claimCancel(1L, PI));
+        assertEquals(CaptureStatus.CANCELLING, booking.getCaptureStatus());
+        assertNotNull(booking.getCaptureStartedAt());
+    }
+
+    @Test
+    void claimCancel_alreadyCancelling_reclaimsForRetry() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
+
+        assertTrue(captureTransactionService.claimCancel(1L, PI));
+        assertEquals(CaptureStatus.CANCELLING, booking.getCaptureStatus());
+    }
+
+    @Test
+    void claimCancel_captureInProgress_skips() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.IN_PROGRESS);
+
+        assertFalse(captureTransactionService.claimCancel(1L, PI));
+        assertEquals(CaptureStatus.IN_PROGRESS, booking.getCaptureStatus());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void claimCancel_processing_skips() {
+        booking(PaymentStatus.PROCESSING, null);
+
+        assertFalse(captureTransactionService.claimCancel(1L, PI));
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void claimCancel_completed_skips() {
+        booking(PaymentStatus.Completed, CaptureStatus.SUCCEEDED);
+
+        assertFalse(captureTransactionService.claimCancel(1L, PI));
+    }
+
+    // #26: đang huỷ -> capture không được claim.
+    @Test
+    void claimCapture_whileCancelling_skips() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
+
+        assertFalse(captureTransactionService.claimCapture(1L, PI));
+        assertEquals(CaptureStatus.CANCELLING, booking.getCaptureStatus());
+    }
+
+    @Test
+    void releaseCancelClaim_noCutoff_releases() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
+        booking.setCaptureStartedAt(LocalDateTime.now());
+
+        assertTrue(captureTransactionService.releaseCancelClaim(1L, PI, null));
+        assertEquals(CaptureStatus.NOT_STARTED, booking.getCaptureStatus());
+        assertNull(booking.getCaptureStartedAt());
+    }
+
+    @Test
+    void releaseCancelClaim_freshClaimWithCutoff_keeps() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
+        booking.setCaptureStartedAt(LocalDateTime.now());
+
+        assertFalse(captureTransactionService.releaseCancelClaim(1L, PI, LocalDateTime.now().minusMinutes(5)));
+        assertEquals(CaptureStatus.CANCELLING, booking.getCaptureStatus());
+    }
+
+    @Test
+    void releaseCancelClaim_staleClaimWithCutoff_releases() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
+        booking.setCaptureStartedAt(LocalDateTime.now().minusMinutes(10));
+
+        assertTrue(captureTransactionService.releaseCancelClaim(1L, PI, LocalDateTime.now().minusMinutes(5)));
+        assertEquals(CaptureStatus.NOT_STARTED, booking.getCaptureStatus());
+    }
+
+    @Test
+    void releaseCancelClaim_notCancelling_noOp() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.IN_PROGRESS);
+
+        assertFalse(captureTransactionService.releaseCancelClaim(1L, PI, null));
+        assertEquals(CaptureStatus.IN_PROGRESS, booking.getCaptureStatus());
+    }
+
+    @Test
+    void cancelIfEligible_cancelling_becomesCancelledAndResetsCapture() {
+        Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
+
+        assertTrue(captureTransactionService.cancelIfEligible(1L, PI));
+        assertEquals(PaymentStatus.Cancelled, booking.getPaymentStatus());
+        assertEquals(CaptureStatus.NOT_STARTED, booking.getCaptureStatus());
+    }
+
+    // Completed không bao giờ thành Cancelled.
+    @Test
+    void cancelIfEligible_completedCancelling_skips() {
+        Booking booking = booking(PaymentStatus.Completed, CaptureStatus.SUCCEEDED);
+
+        assertFalse(captureTransactionService.cancelIfEligible(1L, PI));
+        assertEquals(PaymentStatus.Completed, booking.getPaymentStatus());
+    }
 }

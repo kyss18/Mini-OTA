@@ -2,12 +2,14 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.repository.BookingRepository;
+import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 // Xử lý các event PaymentIntent của Stripe (capture_method=manual) — xem
@@ -17,6 +19,9 @@ import java.util.Optional;
 @Service
 public class StripeWebhookService {
     private static final Logger log = LoggerFactory.getLogger(StripeWebhookService.class);
+    // Capture IN_PROGRESS / claim huỷ CANCELLING lâu hơn chừng này coi như bị
+    // kẹt (server chết giữa chừng) -> được claim lại.
+    public static final long STUCK_CAPTURE_MINUTES = 5;
 
     private final StripePaymentService stripePaymentService;
     private final CaptureTransactionService captureTransactionService;
@@ -33,24 +38,42 @@ public class StripeWebhookService {
     // payment_intent.amount_capturable_updated — tiền đã authorize, capture.
     public void onCapturable(String paymentIntentId) throws StripeException {
         PaymentIntent intent = stripePaymentService.retrieve(paymentIntentId);
-        Optional<Booking> optionalBooking = resolveBooking(intent);
-        if (optionalBooking.isEmpty()) {
-            return;
-        }
-        Booking booking = optionalBooking.get();
+        resolveBooking(intent).ifPresent(booking -> captureIfAuthorized(booking, intent));
+    }
+
+    // Luồng capture DÙNG CHUNG cho webhook, cron 30s, cron 5 phút và /sync
+    // (docs/modules/Payment/Stripe/AuthenticationPayment.md mục 5): verify ->
+    // claim (lock ngắn, commit) -> Stripe capture (không lock) -> finalizePaid.
+    // Chỉ 1 lượt claim được, các lượt khác bỏ qua.
+    public void captureIfAuthorized(Booking booking, PaymentIntent intent) {
+        Long bookingId = booking.getId();
+        String paymentIntentId = intent.getId();
         if (!"requires_capture".equals(intent.getStatus())) {
-            log.info("Skip capture booking {} intent {}: status {}", booking.getId(), paymentIntentId, intent.getStatus());
+            log.info("Skip capture booking {} intent {}: status {}", bookingId, paymentIntentId, intent.getStatus());
             return;
         }
         if (!stripePaymentService.verify(booking, intent)) {
-            log.error("Skip capture booking {} intent {}: amount/currency/booking mismatch", booking.getId(), paymentIntentId);
+            log.error("INCONSISTENCY booking {} intent {}: authorized but amount/currency/booking mismatch, not captured",
+                    bookingId, paymentIntentId);
             return;
         }
-        // Transaction 1: lock + claim (NOT_STARTED -> IN_PROGRESS), commit.
-        if (!captureTransactionService.claimCapture(booking.getId(), paymentIntentId)) {
-            return;
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(STUCK_CAPTURE_MINUTES);
+        boolean claimed;
+        if (booking.getCaptureStatus() == CaptureStatus.IN_PROGRESS) {
+            // Capture kẹt quá cutoff -> claim lại, retry cùng idempotency key;
+            // còn mới -> lượt khác đang capture, bỏ qua.
+            claimed = captureTransactionService.reclaimStuckCapture(bookingId, paymentIntentId, cutoff);
+        } else {
+            // Claim huỷ bị kẹt (cron chết giữa lúc huỷ) -> nhả rồi claim capture.
+            if (booking.getCaptureStatus() == CaptureStatus.CANCELLING) {
+                captureTransactionService.releaseCancelClaim(bookingId, paymentIntentId, cutoff);
+            }
+            // Transaction 1: lock + claim (NOT_STARTED -> IN_PROGRESS), commit.
+            claimed = captureTransactionService.claimCapture(bookingId, paymentIntentId);
         }
-        captureClaimed(booking.getId(), paymentIntentId);
+        if (claimed) {
+            captureClaimed(bookingId, paymentIntentId);
+        }
     }
 
     // Gọi khi lượt này ĐÃ giữ claim IN_PROGRESS (webhook, hoặc job reconcile
@@ -77,21 +100,22 @@ public class StripeWebhookService {
     // công bên Stripe nhưng backend chết trước khi kịp cập nhật DB.
     public void onSucceeded(String paymentIntentId) throws StripeException {
         PaymentIntent intent = stripePaymentService.retrieve(paymentIntentId);
-        Optional<Booking> optionalBooking = resolveBooking(intent);
-        if (optionalBooking.isEmpty()) {
-            return;
-        }
-        Booking booking = optionalBooking.get();
+        resolveBooking(intent).ifPresent(booking -> finalizeIfSucceeded(booking, intent));
+    }
+
+    // Finalize DÙNG CHUNG: chỉ Stripe succeeded + verify khớp mới Completed.
+    // Booking đã huỷ -> REFUND_PENDING (trong finalizePaid), không tự mở lại.
+    public void finalizeIfSucceeded(Booking booking, PaymentIntent intent) {
         if (!"succeeded".equals(intent.getStatus())) {
-            log.info("Skip succeeded event booking {} intent {}: status {}", booking.getId(), paymentIntentId, intent.getStatus());
+            log.info("Skip finalize booking {} intent {}: status {}", booking.getId(), intent.getId(), intent.getStatus());
             return;
         }
         if (!stripePaymentService.verify(booking, intent)) {
             log.error("INCONSISTENCY booking {} intent {}: payment succeeded but amount/currency/booking mismatch",
-                    booking.getId(), paymentIntentId);
+                    booking.getId(), intent.getId());
             return;
         }
-        captureTransactionService.finalizePaid(booking.getId(), paymentIntentId);
+        captureTransactionService.finalizePaid(booking.getId(), intent.getId());
     }
 
     // payment_intent.payment_failed — không huỷ booking, chỉ trả về Pending

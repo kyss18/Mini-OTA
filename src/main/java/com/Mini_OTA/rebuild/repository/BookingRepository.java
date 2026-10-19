@@ -93,4 +93,17 @@ order by b.checkIn
             @Param("inProgress") CaptureStatus inProgress,
             @Param("cutoff") LocalDateTime cutoff
     );
+
+    // Booking Stripe đã Cancelled gần đây — job reconcile kiểm tra Stripe có
+    // còn giữ/đã nhận tiền không (query trên không lấy Cancelled).
+    @Query("""
+    SELECT b FROM Booking b
+    WHERE b.stripePaymentId IS NOT NULL
+    AND b.paymentStatus = :cancelled
+    AND b.expirationTime > :since
+""")
+    List<Booking> findCancelledStripeSince(
+            @Param("cancelled") PaymentStatus cancelled,
+            @Param("since") LocalDateTime since
+    );
 }
