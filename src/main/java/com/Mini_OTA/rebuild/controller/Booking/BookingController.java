@@ -30,8 +30,13 @@ public class BookingController {
     @PostMapping("/bookings")
     @ResponseBody
     @ApiMessage("Create a booking")
-    public ResponseEntity<ResBookingDTO> create(@Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(this.bookingService.create(reqCreateBookingDTO));
+    // Header Idempotency-Key bắt buộc (FE sinh UUID mỗi lần bấm "Đặt phòng",
+    // retry thì gửi lại đúng key): 201 = booking mới, 200 = trả lại booking
+    // cũ của key đó (xem BookingService.create).
+    public ResponseEntity<ResBookingDTO> create(@RequestHeader("Idempotency-Key") String idempotencyKey,
+                                                @Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) {
+        BookingService.CreateResult result = this.bookingService.create(idempotencyKey, reqCreateBookingDTO);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.booking());
     }
     // Public — tra cứu booking bằng chính booking id + email đã đặt (không
     // cần đăng nhập), đúng model "quản lý bằng email, sđt, booking id".

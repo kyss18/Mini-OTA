@@ -1,10 +1,12 @@
 package com.Mini_OTA.rebuild.repository;
 
 import com.Mini_OTA.rebuild.domain.Room;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,14 @@ import java.util.Optional;
 public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificationExecutor<Room> {
 
     List<Room> findByHotel_Id(Long hotelId);
+
+    // Khoá các room (SELECT ... FOR UPDATE) khi tạo booking — 2 request đặt
+    // chung room phải xếp hàng, check overlap + insert không bị chen ngang.
+    // order by id: mọi request khoá theo cùng thứ tự -> không deadlock.
+    // Chỉ gọi trong transaction (BookingService.create).
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Room r where r.id in :ids order by r.id")
+    List<Room> findAllByIdForUpdate(@Param("ids") List<Long> ids);
 
     @Query("select distinct r from Room r left " +
             "join fetch r.amenities ra join fetch r.hotel hotel where r.id=:id")

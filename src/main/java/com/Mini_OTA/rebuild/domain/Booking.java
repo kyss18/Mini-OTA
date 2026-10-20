@@ -90,6 +90,14 @@ public class Booking {
 
     // SHA-256 của token truy cập cấp cho khách vãng lai lúc tạo booking (token
     // gốc chỉ trả về 1 lần) — dùng để authorize POST /payments/{id}/sync.
+    // Header Idempotency-Key của POST /bookings — FE gửi lại cùng key khi
+    // retry (mất response, double-click) thì trả lại booking cũ thay vì tạo
+    // booking thứ 2. UNIQUE: 2 request cùng key chạy song song chỉ 1 insert
+    // thắng (xem BookingService.create). null cho booking tạo trước khi có key.
+    @Column(name = "idempotency_key", unique = true, length = 100)
+    @JsonIgnore
+    private String idempotencyKey;
+
     @Column(name = "guest_access_token_hash", length = 64)
     @JsonIgnore
     private String guestAccessTokenHash;

@@ -17,7 +17,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.management.relation.Role;
 import java.math.BigDecimal;
@@ -29,17 +33,20 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 @Service
 public class BookingService {
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final BookingRepository bookingRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
     private final BookingRoomRepository bookingRoomRepository;
     private final AuthorizeUtil authorizeUtil;
+    private final TransactionTemplate transactionTemplate;
 
     // Thời gian giữ phòng chờ thanh toán (phút); cấu hình qua BOOKING_EXPIRATION_MINUTES trong .env.
     @org.springframework.beans.factory.annotation.Value("${app.booking.expiration-minutes:15}")
@@ -47,14 +54,89 @@ public class BookingService {
 
     public BookingService(BookingRepository bookingRepository,
                           RoomRepository roomRepository, UserRepository userRepository,
-                          BookingRoomRepository bookingRoomRepository, AuthorizeUtil authorizeUtil) {
+                          BookingRoomRepository bookingRoomRepository, AuthorizeUtil authorizeUtil,
+                          TransactionTemplate transactionTemplate) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.bookingRoomRepository = bookingRoomRepository;
         this.authorizeUtil = authorizeUtil;
+        this.transactionTemplate = transactionTemplate;
     }
-    public ResBookingDTO create(ReqCreateBookingDTO reqCreateBookingDTO) throws NotFound, Confict {
+    // Kết quả POST /bookings: created = true -> 201 (booking mới), false ->
+    // 200 (cùng Idempotency-Key, trả lại booking cũ).
+    public record CreateResult(ResBookingDTO booking, boolean created) {
+    }
+
+    private static final int IDEMPOTENCY_KEY_MAX_LENGTH = 100;
+
+    // docs/modules/Booking/Idempotency.md:
+    // 1. Key đã có booking -> kiểm tra (403 / 422 / 410) rồi trả booking cũ (200).
+    // 2. Chưa có -> transaction: khoá room, check overlap (bỏ qua Pending đã
+    //    hết hạn), insert kèm key (201). Insert đụng UNIQUE (request cùng key
+    //    chạy song song thắng trước) -> đọc lại theo key, quay về bước 1.
+    public CreateResult create(String idempotencyKey, ReqCreateBookingDTO reqCreateBookingDTO) throws NotFound, Confict {
+        if (idempotencyKey == null || idempotencyKey.isBlank()
+                || idempotencyKey.length() > IDEMPOTENCY_KEY_MAX_LENGTH) {
+            log.warn("Idempotency: rejected create booking, invalid key (length {})",
+                    idempotencyKey == null ? null : idempotencyKey.length());
+            throw new ExceptionMessageArrayList(List.of(
+                    "Idempotency-Key header is required (max " + IDEMPOTENCY_KEY_MAX_LENGTH + " characters)"));
+        }
+        // Đặt phòng KHÔNG cần tài khoản: có JWT hợp lệ thì gắn vào user đó,
+        // không có JWT (khách vãng lai) thì bắt buộc đủ 3 field guest*.
+        String currentEmail = JwtUtils.getCurrentUserLogin().orElse("");
+        Optional<User> optionalUser = currentEmail.isBlank()
+                ? Optional.empty()
+                : this.userRepository.findByEmail(currentEmail);
+        String key = maskKey(idempotencyKey);
+        String caller = callerOf(optionalUser);
+        log.info("Idempotency: create booking key={} caller={} rooms={} dates={}..{}",
+                key, caller, reqCreateBookingDTO.getRoomIds(),
+                reqCreateBookingDTO.getCheckIn(), reqCreateBookingDTO.getCheckOut());
+
+        if (this.bookingRepository.findByIdempotencyKey(idempotencyKey).isPresent()) {
+            log.info("Idempotency: key={} already used, replaying for caller={}", key, caller);
+            return replayInTransaction(idempotencyKey, optionalUser, reqCreateBookingDTO);
+        }
+        try {
+            CreateResult result = this.transactionTemplate.execute(status ->
+                    createLocked(idempotencyKey, reqCreateBookingDTO, optionalUser));
+            if (result != null) {
+                log.info("Idempotency: key={} created booking {} (201) caller={}",
+                        key, result.booking().getBookingId(), caller);
+                return result;
+            }
+            // Request cùng key commit trong lúc chờ khoá room.
+            log.info("Idempotency: key={} committed by a concurrent request while waiting for room lock, replaying", key);
+        } catch (DataIntegrityViolationException e) {
+            // Đụng UNIQUE idempotency_key (cùng key nhưng phòng khác -> không
+            // tranh cùng khoá room). Lỗi ràng buộc khác -> ném tiếp.
+            if (this.bookingRepository.findByIdempotencyKey(idempotencyKey).isEmpty()) {
+                log.error("Idempotency: key={} insert failed with integrity violation unrelated to the key: {}",
+                        key, e.getMostSpecificCause().getMessage());
+                throw e;
+            }
+            log.warn("Idempotency: key={} unique constraint hit (concurrent request with same key won), replaying", key);
+        }
+        return replayInTransaction(idempotencyKey, optionalUser, reqCreateBookingDTO);
+    }
+
+    // Đọc booking của key + build DTO (lazy bookingRooms/hotel) trong 1
+    // transaction ngắn — không phụ thuộc open-in-view.
+    private CreateResult replayInTransaction(String idempotencyKey, Optional<User> optionalUser,
+                                             ReqCreateBookingDTO reqCreateBookingDTO) {
+        return this.transactionTemplate.execute(status -> {
+            Booking booking = this.bookingRepository.findByIdempotencyKey(idempotencyKey)
+                    .orElseThrow(() -> new IllegalStateException("Booking for idempotency key disappeared"));
+            return replay(booking, optionalUser, reqCreateBookingDTO);
+        });
+    }
+
+    // Chạy trong transaction: khoá room -> check overlap -> insert. null = key
+    // vừa được request khác dùng (caller quay về nhánh replay).
+    private CreateResult createLocked(String idempotencyKey, ReqCreateBookingDTO reqCreateBookingDTO,
+                                      Optional<User> optionalUser) {
         List<String> error = new ArrayList<>();
 
         LocalDate checkIn = reqCreateBookingDTO.getCheckIn();
@@ -71,9 +153,10 @@ public class BookingService {
             throw new NotFound(error);
         }
 
-        // Dedupe roomId qua Set trước khi tra DB.
+        // Dedupe roomId qua Set trước khi tra DB. Khoá room (FOR UPDATE) ngay
+        // lúc đọc: request khác đặt chung room phải chờ tới khi commit.
         List<Long> roomIds = new ArrayList<>(new HashSet<>(reqCreateBookingDTO.getRoomIds()));
-        List<Room> rooms = this.roomRepository.findAllById(roomIds);
+        List<Room> rooms = this.roomRepository.findAllByIdForUpdate(roomIds);
         Set<Long> foundRoomIds = new HashSet<>();
         for (Room room : rooms) {
             foundRoomIds.add(room.getId());
@@ -87,6 +170,12 @@ public class BookingService {
             throw new NotFound(error);
         }
 
+        // Đã chờ khoá room -> request cùng key có thể vừa commit; không check
+        // lại thì nó sẽ tự đụng overlap với chính booking đó và trả 409 sai.
+        if (this.bookingRepository.findByIdempotencyKey(idempotencyKey).isPresent()) {
+            return null;
+        }
+
         Set<Long> hotelIds = new HashSet<>();
         for (Room room : rooms) {
             hotelIds.add(room.getHotel().getId());
@@ -95,11 +184,14 @@ public class BookingService {
             throw new NotFound("All rooms must belong to the same hotel");
         }
 
-        // Có booking Pending/Completed nào của các room này giao với
-        // [checkIn, checkOut) không — nếu có, từ chối toàn bộ booking (không
-        // đặt một phần Room còn trống).
-        List<BookingRoom> conflicts = this.bookingRoomRepository.findOverlappingActiveByRoomIds(roomIds, checkIn, checkOut);
+        // Có booking PROCESSING/Completed hoặc Pending chưa hết hạn nào của
+        // các room này giao với [checkIn, checkOut) không — nếu có, từ chối
+        // toàn bộ booking (không đặt một phần Room còn trống).
+        List<BookingRoom> conflicts = this.bookingRoomRepository.findOverlappingActiveByRoomIds(
+                roomIds, checkIn, checkOut, LocalDateTime.now());
         if (!conflicts.isEmpty()) {
+            log.info("Idempotency: key={} rooms {} not available for {}..{} (409)",
+                    maskKey(idempotencyKey), roomIds, checkIn, checkOut);
             List<String> conflictErrors = new ArrayList<>();
             for (BookingRoom conflict : conflicts) {
                 conflictErrors.add("Room " + conflict.getRoom().getId() + " is not available for the selected dates");
@@ -107,16 +199,6 @@ public class BookingService {
             throw new Confict(conflictErrors);
         }
 
-        // Đặt phòng KHÔNG cần tài khoản: có JWT hợp lệ thì gắn vào user đó
-        // (như cũ), không có JWT (khách vãng lai) thì bắt buộc đủ 3 field
-        // guest* thay vì crash ở optionalUser.get() như code cũ (crash ngay
-        // cả khi security filter chain đã permitAll cho POST /bookings, vì
-        // .get() trên Optional rỗng ném NoSuchElementException — đã xác nhận
-        // thật lúc test).
-        String currentEmail = JwtUtils.getCurrentUserLogin().orElse("");
-        Optional<User> optionalUser = currentEmail.isBlank()
-                ? Optional.empty()
-                : this.userRepository.findByEmail(currentEmail);
         boolean isGuest = optionalUser.isEmpty();
         if (isGuest) {
             if (reqCreateBookingDTO.getGuestFullName() == null || reqCreateBookingDTO.getGuestFullName().isBlank()) {
@@ -134,6 +216,7 @@ public class BookingService {
         }
 
         Booking booking = new Booking();
+        booking.setIdempotencyKey(idempotencyKey);
         booking.setCheckIn(checkIn);
         booking.setCheckOut(checkOut);
         if (isGuest) {
@@ -162,18 +245,95 @@ public class BookingService {
 
         // Khách vãng lai không có JWT -> cấp token ngẫu nhiên để authorize
         // /payments/{id}/sync; DB chỉ giữ hash, token gốc trả về đúng 1 lần.
-        String guestAccessToken = null;
-        if (isGuest) {
-            byte[] tokenBytes = new byte[32];
-            SECURE_RANDOM.nextBytes(tokenBytes);
-            guestAccessToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
-            booking.setGuestAccessTokenHash(HashUtils.sha256Hex(guestAccessToken));
-        }
+        String guestAccessToken = isGuest ? issueGuestAccessToken(booking) : null;
 
-        Booking saved = this.bookingRepository.save(booking);
+        // saveAndFlush: đụng UNIQUE idempotency_key thì lỗi nổ ngay tại đây
+        // (transaction rollback), create() bắt và chuyển sang replay.
+        Booking saved = this.bookingRepository.saveAndFlush(booking);
         ResBookingDTO res = toDTO(saved);
         res.setGuestAccessToken(guestAccessToken);
-        return res;
+        return new CreateResult(res, true);
+    }
+
+    // Cùng Idempotency-Key gửi lại: chỉ đúng người, đúng phòng/ngày, booking
+    // còn hiệu lực mới được trả lại booking cũ.
+    private CreateResult replay(Booking booking, Optional<User> optionalUser, ReqCreateBookingDTO reqCreateBookingDTO) {
+        boolean sameOwner;
+        if (booking.getUser() != null) {
+            sameOwner = optionalUser.isPresent()
+                    && Objects.equals(booking.getUser().getId(), optionalUser.get().getId());
+        } else {
+            // Booking khách vãng lai: người gọi cũng không đăng nhập + cùng email.
+            sameOwner = optionalUser.isEmpty()
+                    && booking.getGuestEmail() != null
+                    && booking.getGuestEmail().equalsIgnoreCase(reqCreateBookingDTO.getGuestEmail());
+        }
+        String key = maskKey(booking.getIdempotencyKey());
+        if (!sameOwner) {
+            log.warn("Idempotency: key={} belongs to booking {} of another owner, caller={} (403)",
+                    key, booking.getId(), callerOf(optionalUser));
+            throw new Forbidden("Idempotency-Key belongs to another booking owner");
+        }
+
+        Set<Long> bookedRoomIds = new HashSet<>();
+        for (BookingRoom bookingRoom : booking.getBookingRooms()) {
+            bookedRoomIds.add(bookingRoom.getRoom().getId());
+        }
+        boolean sameRequest = bookedRoomIds.equals(new HashSet<>(reqCreateBookingDTO.getRoomIds()))
+                && booking.getCheckIn().equals(reqCreateBookingDTO.getCheckIn())
+                && booking.getCheckOut().equals(reqCreateBookingDTO.getCheckOut());
+        if (!sameRequest) {
+            log.warn("Idempotency: key={} reused with different request for booking {}: stored rooms={} dates={}..{}, "
+                            + "requested rooms={} dates={}..{} (422)",
+                    key, booking.getId(), bookedRoomIds, booking.getCheckIn(), booking.getCheckOut(),
+                    reqCreateBookingDTO.getRoomIds(), reqCreateBookingDTO.getCheckIn(), reqCreateBookingDTO.getCheckOut());
+            throw new UnprocessableEntity("Idempotency-Key was already used for different rooms or dates");
+        }
+
+        boolean expired = booking.getPaymentStatus() == PaymentStatus.Cancelled
+                || (booking.getPaymentStatus() == PaymentStatus.Pending
+                && booking.getExpirationTime().isBefore(LocalDateTime.now()));
+        if (expired) {
+            log.info("Idempotency: key={} booking {} expired (status {}, expiration {}) (410)",
+                    key, booking.getId(), booking.getPaymentStatus(), booking.getExpirationTime());
+            throw new Gone("Booking for this Idempotency-Key has expired, please create a new booking");
+        }
+
+        // Token gốc không lưu (chỉ hash) -> cấp token mới cho lần trả lại
+        // (response lần đầu có thể đã mất), token cũ hết hiệu lực.
+        String guestAccessToken = null;
+        if (booking.getUser() == null) {
+            guestAccessToken = issueGuestAccessToken(booking);
+            booking = this.bookingRepository.save(booking);
+        }
+        log.info("Idempotency: key={} replayed booking {} (200) status={}{}",
+                key, booking.getId(), booking.getPaymentStatus(),
+                guestAccessToken != null ? ", guest access token rotated" : "");
+        ResBookingDTO res = toDTO(booking);
+        res.setGuestAccessToken(guestAccessToken);
+        return new CreateResult(res, false);
+    }
+
+    // Chỉ log 8 ký tự đầu: key + email khách đủ để lấy lại booking khách
+    // vãng lai, không để nguyên key nằm trong log.
+    private static String maskKey(String idempotencyKey) {
+        if (idempotencyKey == null) {
+            return "null";
+        }
+        return idempotencyKey.length() <= 8 ? "***" : idempotencyKey.substring(0, 8) + "***";
+    }
+
+    // Không log email khách (PII) — chỉ user id hoặc "guest".
+    private static String callerOf(Optional<User> optionalUser) {
+        return optionalUser.map(user -> "user:" + user.getId()).orElse("guest");
+    }
+
+    private String issueGuestAccessToken(Booking booking) {
+        byte[] tokenBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(tokenBytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+        booking.setGuestAccessTokenHash(HashUtils.sha256Hex(token));
+        return token;
     }
     // Dùng chung cho create() và lookup() — tránh lặp lại cách build
     // ResBookingDTO 2 lần. rooms.get(0).getRoom().getHotel() lấy đúng vì mọi

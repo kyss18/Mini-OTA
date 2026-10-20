@@ -73,6 +73,8 @@ order by b.checkIn
 
     Optional<Booking> findByStripePaymentId(String stripePaymentId);
 
+    Optional<Booking> findByIdempotencyKey(String idempotencyKey);
+
     // Cho job reconcile: booking đang PROCESSING (webhook có thể bị miss) +
     // capture kẹt IN_PROGRESS quá cutoff.
     @Query("""
