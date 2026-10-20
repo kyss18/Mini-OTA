@@ -9,13 +9,15 @@ import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.InputStream;
@@ -44,6 +46,15 @@ public class StartupRunner implements ApplicationRunner {
     private final MediaService mediaService;
     private final RoomService roomService;
     private final TourService tourService;
+
+    private static final Logger log = LoggerFactory.getLogger(StartupRunner.class);
+
+    // true = XOÁ SẠCH hotel/room/room type/amenity/view/ward/province rồi seed
+    // lại từ hotels-rooms.json. Chỉ bật 1 lần khi thật sự muốn reset dữ liệu
+    // (APP_SEED_RESET=true trong .env), chạy xong nhớ tắt lại — mặc định false:
+    // KHÔNG bao giờ tự xoá dữ liệu người dùng / dữ liệu thêm tay.
+    @Value("${app.seed.reset:false}")
+    private boolean seedReset;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
@@ -377,16 +388,14 @@ public class StartupRunner implements ApplicationRunner {
     // (1 hotel có thể nhiều user/staff, 1 user chỉ thuộc đúng 1 hotel; trước
     // đây từng là Hotel.user @OneToOne, đã đổi sang chiều 1-nhiều thật này).
     //
-    // So khớp SỐ PHÒNG hiện có với số phòng trong file JSON để quyết định:
-    // khớp -> đã seed đúng bộ này rồi, bỏ qua; khác 0 nhưng không khớp -> dữ
-    // liệu seed cũ (phạm vi hẹp hơn hoặc phiên bản khác) -> xoá sạch rồi seed
-    // lại đầy đủ; bằng 0 -> seed mới hoàn toàn. Nhờ vậy chạy lại server
-    // nhiều lần không bao giờ bị tạo trùng, và tự "nâng cấp" nếu sau này
-    // cập nhật JSON với phạm vi rộng hơn.
+    // Chỉ seed khi DB CHƯA có các tỉnh của file seed (DB mới). Đã có -> bỏ
+    // qua, không bao giờ tự xoá: dữ liệu owner tạo qua API hay import thêm
+    // (vd. docs/seed/california-bay-area.sql) được giữ nguyên qua mọi lần
+    // khởi động. Muốn xoá sạch + seed lại (vd. sau khi đổi JSON) thì bật
+    // app.seed.reset=true đúng 1 lần.
     //
-    // @Transactional để toàn bộ seed (kể cả bước xoá) là 1 khối atomic — lỗi
-    // giữa chừng sẽ rollback sạch thay vì để lại dữ liệu dở dang.
-    @Transactional
+    // Xoá + seed chạy trong 1 TransactionTemplate — lỗi giữa chừng rollback
+    // sạch thay vì để lại dữ liệu dở dang.
     private void seedHotelsAndRooms() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         SeedData data;
@@ -394,16 +403,38 @@ public class StartupRunner implements ApplicationRunner {
             data = mapper.readValue(is, SeedData.class);
         }
 
-        long targetRoomCount = data.hotels.stream().mapToLong(h -> h.rooms.size()).sum();
-        long targetWardCount = data.provinces.stream().mapToLong(p -> p.wards.size()).sum();
-        long currentRoomCount = roomRepository.count();
-        long currentWardCount = wardRepository.count();
-        if (currentRoomCount == targetRoomCount && currentWardCount == targetWardCount) {
-            return; // đã seed đúng bộ dữ liệu này rồi (cả phòng lẫn tỉnh/ward đều khớp)
+        // Nhận diện "đã seed" bằng chính các tỉnh của file seed (mã hành chính
+        // cố định), KHÔNG so tổng số phòng/ward cả DB như trước — trước đây
+        // owner tạo thêm 1 phòng hay import thêm dữ liệu (vd. California) là
+        // tổng lệch -> lần khởi động sau xoá sạch toàn bộ hotel/room/ward.
+        List<String> seedProvinceCodes = data.provinces.stream().map(p -> p.code).toList();
+        long existingSeedProvinces = provinceRepository.countByIdIn(seedProvinceCodes);
+        if (!seedReset) {
+            if (existingSeedProvinces == seedProvinceCodes.size()) {
+                return; // đã seed rồi — giữ nguyên mọi dữ liệu hiện có
+            }
+            if (existingSeedProvinces > 0) {
+                log.warn("Seed data partially present ({}/{} provinces) — skipping seed. "
+                                + "Set app.seed.reset=true (APP_SEED_RESET=true) once to wipe and re-seed.",
+                        existingSeedProvinces, seedProvinceCodes.size());
+                return;
+            }
         }
-        if (currentRoomCount > 0 || currentWardCount > 0) {
-            wipeSeedData(); // có dữ liệu cũ/khác phạm vi -> xoá sạch trước khi seed lại
-        }
+
+        // 1 transaction thật cho cả xoá + seed (trước đây @Transactional nằm
+        // trên method private gọi nội bộ nên Spring bỏ qua — lỗi giữa chừng
+        // để lại dữ liệu dở dang).
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            if (seedReset) {
+                log.warn("app.seed.reset=true: wiping ALL hotels/rooms/room types/amenities/views/wards/provinces and re-seeding");
+                wipeSeedData();
+            }
+            insertSeedData(data);
+        });
+        log.info("Seeded {} provinces, {} hotels from seed/hotels-rooms.json", data.provinces.size(), data.hotels.size());
+    }
+
+    private void insertSeedData(SeedData data) {
 
         // Tên ward KHÔNG duy nhất toàn quốc (245/2994 tên bị trùng giữa các
         // tỉnh khác nhau, vd. nhiều tỉnh cùng có "Phường Việt Hưng") — phải
