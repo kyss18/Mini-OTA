@@ -51,16 +51,25 @@ where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
     // [minDate, maxDate) — đúng 1 query. Booking nằm hoàn toàn trước minDate
     // hoặc hoàn toàn sau maxDate bị loại ngay ở DB, không kéo về rồi lọc.
     // Điều kiện overlap: checkIn < maxDate AND checkOut > minDate.
+    // Chỉ booking còn giữ phòng (cùng quy tắc với lúc tạo booking —
+    // BookingRoomRepository.findOverlappingActiveByRoomIds): PROCESSING,
+    // Completed, Pending chưa hết hạn. Cancelled / REFUND_* / Pending hết hạn
+    // không chặn ngày.
     @Query("""
 select distinct b from Booking b join b.bookingRooms br
 where br.room.id = :roomId
+  and (
+      b.paymentStatus in (com.Mini_OTA.rebuild.util.constant.PaymentStatus.PROCESSING, com.Mini_OTA.rebuild.util.constant.PaymentStatus.Completed)
+      or (b.paymentStatus = com.Mini_OTA.rebuild.util.constant.PaymentStatus.Pending and b.expirationTime > :now)
+  )
   and b.checkIn < :maxDate
   and b.checkOut > :minDate
 order by b.checkIn
 """)
     List<Booking> findOverlappingByRoom(@Param("roomId") Long roomId,
                                         @Param("minDate") LocalDate minDate,
-                                        @Param("maxDate") LocalDate maxDate);
+                                        @Param("maxDate") LocalDate maxDate,
+                                        @Param("now") LocalDateTime now);
     // Cho cron huỷ booking hết hạn — dùng đúng index idx_payment_status_expires.
     List<Booking> findByPaymentStatusAndExpirationTimeBefore(PaymentStatus paymentStatus, LocalDateTime now);
 

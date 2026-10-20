@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqREADHOTELDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResMyBookingDTO;
+import com.Mini_OTA.rebuild.service.BookingCancellationService;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
@@ -20,8 +21,10 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class BookingController {
     private final BookingService bookingService;
-    public BookingController(BookingService bookingService) {
+    private final BookingCancellationService bookingCancellationService;
+    public BookingController(BookingService bookingService, BookingCancellationService bookingCancellationService) {
         this.bookingService = bookingService;
+        this.bookingCancellationService = bookingCancellationService;
     }
     // Public — đặt phòng không cần tài khoản (xem BookingService.create:
     // có JWT thì gắn user, không thì bắt buộc guestFullName/guestEmail/
@@ -73,8 +76,8 @@ public class BookingController {
     @PreAuthorize("hasAnyAuthority('BOOKING_CANCEL_OWN', 'BOOKING_CANCEL_ROOM', 'BOOKING_CANCEL_ALL')")
     @ResponseBody
     @ApiMessage("User cancel a booking")
-    public ResponseEntity<Void> cancelBooking(@PathVariable("id") Long bookingId) throws Exception {
-        this.bookingService.cancel(bookingId);
+    public ResponseEntity<Void> cancelBooking(@PathVariable("id") Long bookingId) {
+        this.bookingCancellationService.cancel(bookingId);
         return ResponseEntity.ok().build();
     }
     @GetMapping("/bookings/{id}")

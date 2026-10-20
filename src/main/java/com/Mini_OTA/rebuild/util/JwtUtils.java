@@ -20,6 +20,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.security.Key;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,6 +40,18 @@ public class JwtUtils {
     private long accessTokenValidityInSeconds;
     @Value("${project.jwt.refresh-token-validity-in-seconds}")
     private long refreshTokenValidityInSeconds;
+    public String guestToken(String emailVerified) {
+        Instant now = Instant.now();
+        Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuedAt(now)
+                .expiresAt(validity)
+                .subject(emailVerified)
+                .claim("role", RoleEnum.GUEST) //extra content
+                .build();
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
+    }
 
     public static Optional<String> getCurrentUserLogin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

@@ -1,5 +1,5 @@
 package com.Mini_OTA.rebuild.util.constant;
 
 public enum RoleEnum {
-    CUSTOMER, ADMIN
+    CUSTOMER, ADMIN,GUEST
 }

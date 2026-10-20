@@ -470,53 +470,6 @@ public class BookingService {
     }
 
 
-    public Booking cancel(Long id) throws ExceptMessage{
-        Optional<Booking> optionalBooking=this.bookingRepository.findBookingByUser_Authorize(id);
-
-        if (optionalBooking.isPresent()){
-
-            Booking booking=optionalBooking.get();
-            if (booking.getPaymentStatus()==PaymentStatus.Cancelled){
-                throw new ExceptMessage("This booking is already cancelled");
-            }
-            if(booking.getPaymentStatus()==PaymentStatus.Completed){
-                throw new ExceptMessage("You can't cancel this booking");
-            }
-
-
-            if (this.authorizeUtil.check_role_all("BOOKING_CANCEL_ALL")) {
-                booking.setPaymentStatus(PaymentStatus.Cancelled);
-            }
-            if (authorizeUtil.check_role_all("BOOKING_CANCEL_ROOM")) {
-                // "user này có thuộc hotel của phòng đang đặt không" giờ tra
-                // qua User.hotel (1 user chỉ thuộc đúng 1 hotel), không còn
-                // Hotel.user. 1 booking giờ có thể có nhiều room nhưng tất cả
-                // cùng 1 hotel (ràng buộc lúc tạo booking), nên lấy hotel từ
-                // room đầu tiên là đủ.
-                Long roomHotelId = booking.getBookingRooms().get(0).getRoom().getHotel().getId();
-                User caller = this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
-                if (caller.getHotel() != null && caller.getHotel().getId().equals(roomHotelId)) {
-                    booking.setPaymentStatus(PaymentStatus.Cancelled);
-                    return bookingRepository.save(booking);
-                }
-                throw new ExceptMessage("You are not authorized to cancel this booking");
-            }
-            if (this.authorizeUtil.check_role_all("BOOKING_CANCEL_OWN")) {
-                User user=this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse("")).get();
-                // booking.getUser() null = booking khách vãng lai — không thuộc
-                // về ai đang đăng nhập được, chỉ ADMIN/chủ hotel huỷ được (2
-                // nhánh phía trên), tránh NPE thay vì false dương.
-                if (booking.getUser() != null && booking.getUser().getId().equals(user.getId())){
-                    booking.setPaymentStatus(PaymentStatus.Cancelled);
-                }
-                else {
-                    throw new ExceptMessage("You are not authorized to cancel this booking");
-                }
-            }
-                return this.bookingRepository.save(booking);
-        }
-        throw new ExceptMessage("This booking is not exist");
-    }
     // Tra cứu công khai — không cần đăng nhập, đúng model "quản lý bằng
     // email, sđt, booking id" (xem GET /bookings/lookup, public).
     //

@@ -33,17 +33,21 @@ where br.room.id in :roomIds
                                                        @Param("checkOut") LocalDate checkOut,
                                                        @Param("now") LocalDateTime now);
 
-    // POST /api/v1/rooms/unavailable-ranges — booking đang hiệu lực (chưa
-    // cancel, chưa kết thúc) của nhiều room cùng lúc, theo từng BookingRoom
-    // để giữ đúng roomId khi 1 booking có nhiều room.
+    // POST /api/v1/rooms/unavailable-ranges — booking còn giữ phòng (cùng quy
+    // tắc với findOverlappingActiveByRoomIds), chưa kết thúc, của nhiều room
+    // cùng lúc, theo từng BookingRoom để giữ đúng roomId khi 1 booking có nhiều room.
     @Query("""
 select br from BookingRoom br
 join fetch br.booking b
 where br.room.id in :roomIds
-  and b.paymentStatus <> com.Mini_OTA.rebuild.util.constant.PaymentStatus.Cancelled
+  and (
+      b.paymentStatus in (com.Mini_OTA.rebuild.util.constant.PaymentStatus.PROCESSING, com.Mini_OTA.rebuild.util.constant.PaymentStatus.Completed)
+      or (b.paymentStatus = com.Mini_OTA.rebuild.util.constant.PaymentStatus.Pending and b.expirationTime > :now)
+  )
   and b.checkOut >= :today
 order by br.room.id, b.checkIn
 """)
     List<BookingRoom> findActiveByRoomIdsFromDate(@Param("roomIds") List<Long> roomIds,
-                                                   @Param("today") LocalDate today);
+                                                   @Param("today") LocalDate today,
+                                                   @Param("now") LocalDateTime now);
 }

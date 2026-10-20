@@ -198,7 +198,7 @@ public class RoomService {
         // Cắt (clamp) từng booking về trong window ngay trong bộ nhớ:
         //   startDate = MAX(checkIn, minDate), endDate = MIN(checkOut, maxDate).
         List<ResUnavailableRange> unavailableRanges = new ArrayList<>();
-        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate)) {
+        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate, LocalDateTime.now())) {
             LocalDate startDate = booking.getCheckIn().isBefore(minDate) ? minDate : booking.getCheckIn();
             LocalDate endDate = booking.getCheckOut().isAfter(maxDate) ? maxDate : booking.getCheckOut();
             unavailableRanges.add(new ResUnavailableRange(startDate, endDate));
@@ -473,7 +473,7 @@ public class RoomService {
         // gồm nhiều room — roomId đúng phải lấy từ BookingRoom.room, không
         // còn Booking.getRoom() (đã bỏ khi 1 booking hỗ trợ nhiều room).
         LocalDate today = LocalDate.now();
-        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today);
+        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today, LocalDateTime.now());
 
         Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
         for (BookingRoom bookingRoom : bookingRooms) {
