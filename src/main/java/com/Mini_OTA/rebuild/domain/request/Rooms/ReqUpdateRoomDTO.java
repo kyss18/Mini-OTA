@@ -32,5 +32,4 @@ public class ReqUpdateRoomDTO {
     private String description;
     private List<Long> amenities_id;
     private List<Long> viewIds;
-    private List<Long> discount_id;
 }

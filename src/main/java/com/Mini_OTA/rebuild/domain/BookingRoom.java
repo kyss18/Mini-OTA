@@ -30,8 +30,4 @@ public class BookingRoom {
     @Column(name = "DiscountAmount")
     private BigDecimal discountAmount;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "discount_detail_id")
-    @JsonIgnore
-    private DiscountDetail discountDetail;
 }

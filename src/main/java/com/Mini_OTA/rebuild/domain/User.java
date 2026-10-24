@@ -74,9 +74,6 @@ public class User {
     @JsonIgnore
     private Hotel hotel;
 
-    @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-
-    private List<Discounts> discounts;
     @PrePersist
     public void prePersist(){
        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");

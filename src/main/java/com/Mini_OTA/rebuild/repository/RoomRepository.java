@@ -30,8 +30,6 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select distinct r from Room r left " +
             "join fetch r.amenities ra join fetch r.hotel hotel where r.id=:id")
     Optional<Room> findDetail(Long id);
-    @Query("select distinct r from Room r left join fetch r.discountDetails room_discount left join fetch room_discount.discounts where r.id=:id")
-    Optional<Room> findDetailWithDiscount(Long id);
 
     @Query("select r from Room r join fetch r.hotel hotel where hotel.id = (select u.hotel.id from User u where u.id = :id)")
     List<Room> findAllRoomByUser(Long id);
@@ -51,9 +49,6 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     // cùng khởi tạo collection trên đúng các Room instance đang managed.
     @Query("select distinct r from Room r left join fetch r.amenities left join fetch r.roomType where r.id in :ids")
     List<Room> fetchAmenitiesAndType(@Param("ids") List<Long> ids);
-
-    @Query("select distinct r from Room r left join fetch r.discountDetails where r.id in :ids")
-    List<Room> fetchDiscountDetails(@Param("ids") List<Long> ids);
 
     @Query("select distinct r from Room r left join fetch r.images where r.id in :ids")
     List<Room> fetchImages(@Param("ids") List<Long> ids);

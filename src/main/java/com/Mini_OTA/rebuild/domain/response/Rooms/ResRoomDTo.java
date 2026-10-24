@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.domain.response.Rooms;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
-import com.Mini_OTA.rebuild.domain.DiscountDetail;
 import com.Mini_OTA.rebuild.domain.RoomImage;
 import com.Mini_OTA.rebuild.domain.RoomType;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -41,7 +40,6 @@ public class ResRoomDTo {
     private RoomType roomType;
     private List<Amenities> amenities;
     private List<RoomImage> images;
-    private List<DiscountDetail> discountDetails;
 
     // true nếu room này nằm trong wishlist của user đang gọi (request có bearer
     // token hợp lệ); false nếu khách vãng lai hoặc user chưa lưu phòng này.

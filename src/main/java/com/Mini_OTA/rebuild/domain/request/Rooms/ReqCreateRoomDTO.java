@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.domain.request.Rooms;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
-import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.RoomType;
 
 import jakarta.validation.constraints.NotBlank;
@@ -42,5 +41,4 @@ public class ReqCreateRoomDTO {
     private List<Long> amenities_id;
     @NotNull (message = "Views is required")
     private List<Long> viewIds;
-    private List<Long> discount_id;
 }

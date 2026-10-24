@@ -41,6 +41,13 @@ Source: [HotelController.java](../../src/main/java/com/Mini_OTA/rebuild/controll
   All fields required.
 - **Response** — `data`: the updated `Hotel`.
 
+## `GET /api/v1/hotels/me`
+
+- **Auth:** `HOTEL_READ` (logged in)
+- **Purpose:** the hotel the calling owner/staff manages (`User.hotel`) — used by the `/partner` portal.
+- **Response** — `data`: `ResHotelDTo` (same shape as below, with `rooms`). Each room now includes `views` (`[{ id, name, icon }]`).
+- System admin (hotel id `0`) or an account without a hotel → **404** `You are not managing any hotel`.
+
 ## `GET /api/v1/hotels/{id}`
 
 - **Auth:** `HOTEL_READ`

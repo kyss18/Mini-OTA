@@ -57,12 +57,10 @@ public class Room {
     private List<Amenities> amenities;
 
     @ManyToMany
+    // Trả kèm hướng nhìn để trang quản lý biết phòng đang gắn những hướng nào
+    // (View.rooms đã @JsonIgnore nên không vòng lặp JSON).
     @JoinTable(name = "room_views",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "view_id"))
-    @JsonIgnore
     private List<View> views;
-
-   @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-   private List<DiscountDetail> discountDetails;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore

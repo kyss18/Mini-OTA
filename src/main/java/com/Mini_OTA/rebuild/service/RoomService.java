@@ -82,7 +82,6 @@ public class RoomService {
         List<View> viewList=this.viewRepository.findAllById(reqCreateRoomDTO.getViewIds());
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
         //Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
-        List<Discounts> discounts=this.discountRepository.findAllById(reqCreateRoomDTO.getDiscount_id());
 
         List<String> error= new ArrayList<>();
         if (optionalHotel.isEmpty()) {
@@ -186,7 +185,6 @@ public class RoomService {
         dto.setRoomType(room.getRoomType());
         dto.setAmenities(room.getAmenities());
         dto.setImages(room.getImages());
-        dto.setDiscountDetails(room.getDiscountDetails());
         dto.setWishlisted(wishlisted);
 
         // Booking window tính lại mỗi lần fetch: minDate = now + 36h,
@@ -237,12 +235,11 @@ public class RoomService {
         Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, pageable);
         List<Room> rooms = page.getContent();
 
-        // Đổ sẵn roomType/amenities/discountDetails/images cho cả trang bằng số
+        // Đổ sẵn roomType/amenities/images cho cả trang bằng số
         // query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map bên dưới.
         if (!rooms.isEmpty()) {
             List<Long> ids = rooms.stream().map(Room::getId).toList();
             this.roomRepository.fetchAmenitiesAndType(ids);
-            this.roomRepository.fetchDiscountDetails(ids);
             this.roomRepository.fetchImages(ids);
         }
 
@@ -271,7 +268,6 @@ public class RoomService {
             dto.setRoomType(room.getRoomType());
             dto.setAmenities(room.getAmenities());
             dto.setImages(room.getImages());
-            dto.setDiscountDetails(room.getDiscountDetails());
             // set rỗng khi khách vãng lai -> contains() = false (khớp fetch_id)
             dto.setWishlisted(wishRoomIds.contains(room.getId()));
             result.add(dto);
@@ -309,6 +305,8 @@ public class RoomService {
             }
             Room room=optionalRoom.get();
             this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room_id);
+            // discount_rooms do Discounts sở hữu — Hibernate không tự gỡ từ phía Room.
+            this.discountRepository.unlinkRoom(room_id);
             this.roomRepository.deleteById(room_id);
            // this.fileService.delete_room(room.getHotel().getId(),room.getId());
             recalculateAveragePrice(roomHotelId);

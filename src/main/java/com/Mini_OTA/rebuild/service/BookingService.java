@@ -31,6 +31,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -348,6 +349,7 @@ public class BookingService {
         res.setPaymentProvider(booking.getPaymentProvider());
         res.setStripePaymentIntentId(booking.getStripePaymentId());
         res.setExpirationTime(booking.getExpirationTime());
+        res.setBookingDate(booking.getBookingDate());
         res.setTotalAmount(booking.getAmount());
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
@@ -493,12 +495,16 @@ public class BookingService {
         return bookingList;
 
     }
-    public List<Booking> getAllByOwner(Long roomId){
+    // Đơn của hotel người gọi (owner/staff — lọc theo User.hotel trong query), mới nhất trước.
+    public List<ResBookingDTO> getAllByOwner(Long roomId){
         Long userId= JwtUtils.getIdUserLogin();
-        if (roomId==null){
-            return this.bookingRepository.findAllByOwnerId(userId);
-        }
-        return this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
+        List<Booking> bookings = roomId == null
+                ? this.bookingRepository.findAllByOwnerId(userId)
+                : this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
+        return bookings.stream()
+                .sorted(Comparator.comparing(Booking::getBookingDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::toDTO)
+                .toList();
     }
     public List<Booking> getAllExpiredPending(){
         return bookingRepository.findByPaymentStatusAndExpirationTimeBefore(PaymentStatus.Pending, LocalDateTime.now());

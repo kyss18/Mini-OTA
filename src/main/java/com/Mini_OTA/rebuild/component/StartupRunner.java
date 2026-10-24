@@ -165,6 +165,19 @@ public class StartupRunner implements ApplicationRunner {
             role.setDescription("Hotel owner role");
             role.setPermissions(ownerPermissions(permissionByName));
             roleRepository.save(role);
+        } else {
+            // The branch above only runs on an empty DB — strip the revoked
+            // permissions from an OWNER role seeded before they were removed.
+            roleRepository.findAllRoles().stream()
+                    .filter(r -> "ROLE_OWNER".equals(r.getRoleName()))
+                    .findFirst()
+                    .ifPresent(ownerRole -> {
+                        Set<Permission> kept = new HashSet<>(ownerRole.getPermissions());
+                        if (kept.removeIf(p -> OWNER_REVOKED_PERMISSIONS.contains(p.getPermissionName()))) {
+                            ownerRole.setPermissions(kept);
+                            roleRepository.save(ownerRole);
+                        }
+                    });
         }
         if (!roleRepository.existsByRoleName("ROLE_STAFF")) {
             Role role = new Role();
@@ -201,14 +214,23 @@ public class StartupRunner implements ApplicationRunner {
         return result;
     }
 
+    // Owner only manages their own hotel: no creating/deleting hotels, and no
+    // creating/deleting the shared catalogs (room type, amenity, view) that
+    // every hotel uses — those belong to the system admin.
+    private static final List<String> OWNER_REVOKED_PERMISSIONS = List.of(
+            "HOTEL_CREATE", "HOTEL_DELETE_OWN",
+            "ROOM_TYPE_CREATE", "ROOM_TYPE_DELETE",
+            "AMENITY_CREATE", "AMENITY_DELETE",
+            "VIEW_CREATE", "VIEW_DELETE");
+
     private Set<Permission> ownerPermissions(Map<String, Permission> byName) {
         return permissionsByNames(byName,
-                "HOTEL_CREATE", "HOTEL_READ", "HOTEL_UPDATE_OWN", "HOTEL_DELETE_OWN",
+                "HOTEL_READ", "HOTEL_UPDATE_OWN",
                 "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
                 "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
-                "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",
-                "AMENITY_CREATE", "AMENITY_READ", "AMENITY_UPDATE", "AMENITY_DELETE",
-                "VIEW_CREATE", "VIEW_READ", "VIEW_UPDATE", "VIEW_DELETE",
+                "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE",
+                "AMENITY_READ", "AMENITY_UPDATE",
+                "VIEW_READ", "VIEW_UPDATE",
                 "DISCOUNT_CREATE", "DISCOUNT_READ", "DISCOUNT_UPDATE", "DISCOUNT_DELETE",
                 "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
                 // USER_READ_ALL included so a level-2 OWNER can exercise
