@@ -1,6 +1,5 @@
 package com.Mini_OTA.rebuild.domain.response.Rooms;
 
-import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.RoomImage;
 import com.Mini_OTA.rebuild.domain.RoomType;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -23,10 +22,6 @@ public class ResRoomDTo {
     private String name;
     private BigDecimal price;
     private String thumbnail;
-    private Integer capacity;
-    private Boolean allowSmoking;
-    private Boolean allowPets;
-    private Boolean cancellationPolicy;
     private String description;
 
     // Giữ nguyên định dạng ngày như entity để response không đổi shape.
@@ -37,8 +32,8 @@ public class ResRoomDTo {
     private String createdBy;
     private String updatedBy;
 
+    // Sức chứa, chính sách, tiện nghi, hướng nhìn nằm trong roomType.
     private RoomType roomType;
-    private List<Amenities> amenities;
     private List<RoomImage> images;
 
     // true nếu room này nằm trong wishlist của user đang gọi (request có bearer

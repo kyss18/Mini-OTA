@@ -2,7 +2,6 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.component.HotelStorage;
 import com.Mini_OTA.rebuild.domain.*;
-import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUnavailableRangesDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
@@ -43,9 +42,8 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final HotelRepository hotelRepository;
     private final FileService fileService;
-    private final AmenityRepository amenityRepository;
     private final RoomTypeRepository roomTypeRepository;
-    private final ViewRepository viewRepository;
+    private final RoomTypeService roomTypeService;
     private final DiscountRepository discountRepository;
     private final AuthorizeUtil authorizeUtil;
     private final UserRepository userRepository;
@@ -55,16 +53,15 @@ public class RoomService {
     private final MediaService mediaService;
 
 
-    public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
-                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
+    public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService,
+                       RoomTypeRepository roomTypeRepository, RoomTypeService roomTypeService, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
                        UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
                        BookingRoomRepository bookingRoomRepository, MediaService mediaService) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
-        this.amenityRepository = amenityRepository;
         this.roomTypeRepository = roomTypeRepository;
-        this.viewRepository = viewRepository;
+        this.roomTypeService = roomTypeService;
         this.discountRepository = discountRepository;
 
         this.authorizeUtil = authorizeUtil;
@@ -76,20 +73,13 @@ public class RoomService {
     }
 //before create room check if hotel exits in this user first
 
-    public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList,Forbidden {
-        Long roomTypeId=reqCreateRoomDTO.getRoomTypeId();
-        List<Amenities> amenities_id=this.amenityRepository.findAllById(reqCreateRoomDTO.getAmenities_id());
-        List<View> viewList=this.viewRepository.findAllById(reqCreateRoomDTO.getViewIds());
+    public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList,Forbidden,ExceptMessage {
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
-        //Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
 
         List<String> error= new ArrayList<>();
         if (optionalHotel.isEmpty()) {
             error.add("Hotel not found");
         }
-//        if (optionalRoomType.isEmpty()) {
-//            error.add("Room type not found");
-//        }
         if (!error.isEmpty()) {
             throw new ExceptionMessageArrayList(error);
         }
@@ -101,21 +91,17 @@ public class RoomService {
         if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.getId())){
             throw new Forbidden("You are not authorized to create room in this hotel");
         }
+        // Loại phòng phải thuộc đúng khách sạn này (sức chứa, chính sách, tiện
+        // nghi, hướng nhìn đều lấy từ loại phòng).
+        RoomType roomType = this.roomTypeService.requireTypeOfHotel(reqCreateRoomDTO.getRoomTypeId(), hotel.getId());
         Room room = new Room();
 
         room.setName(reqCreateRoomDTO.getName());
         room.setPrice(reqCreateRoomDTO.getPrice());
         room.setHotel(hotel);
-        //room.setRoomType(optionalRoomType.get());
-        room.setRoomType(null);
-        room.setCapacity(reqCreateRoomDTO.getCapacity());
+        room.setRoomType(roomType);
         room.setThumbnail(reqCreateRoomDTO.getThumbnail());
-        room.setAllowSmoking(reqCreateRoomDTO.getAllowSmoking());
-        room.setAllowPets(reqCreateRoomDTO.getAllowPets());
-        room.setCancellationPolicy(reqCreateRoomDTO.getCancellationPolicy());
         room.setDescription(reqCreateRoomDTO.getDescription());
-        room.setAmenities(amenities_id);
-        room.setViews(viewList);
         Room created= this.roomRepository.save(room);
         recalculateAveragePrice(hotel.getId());
 
@@ -173,17 +159,12 @@ public class RoomService {
         dto.setName(room.getName());
         dto.setPrice(room.getPrice());
         dto.setThumbnail(room.getThumbnail());
-        dto.setCapacity(room.getCapacity());
-        dto.setAllowSmoking(room.getAllowSmoking());
-        dto.setAllowPets(room.getAllowPets());
-        dto.setCancellationPolicy(room.getCancellationPolicy());
         dto.setDescription(room.getDescription());
         dto.setCreatedAt(room.getCreatedAt());
         dto.setUpdatedAt(room.getUpdatedAt());
         dto.setCreatedBy(room.getCreatedBy());
         dto.setUpdatedBy(room.getUpdatedBy());
         dto.setRoomType(room.getRoomType());
-        dto.setAmenities(room.getAmenities());
         dto.setImages(room.getImages());
         dto.setWishlisted(wishlisted);
 
@@ -235,12 +216,19 @@ public class RoomService {
         Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, pageable);
         List<Room> rooms = page.getContent();
 
-        // Đổ sẵn roomType/amenities/images cho cả trang bằng số
-        // query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map bên dưới.
+        // Đổ sẵn loại phòng (+ tiện nghi, hướng nhìn của nó) và ảnh cho cả trang
+        // bằng số query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map.
         if (!rooms.isEmpty()) {
             List<Long> ids = rooms.stream().map(Room::getId).toList();
-            this.roomRepository.fetchAmenitiesAndType(ids);
+            this.roomRepository.fetchRoomType(ids);
             this.roomRepository.fetchImages(ids);
+            List<Long> typeIds = rooms.stream()
+                    .map(Room::getRoomType).filter(java.util.Objects::nonNull)
+                    .map(RoomType::getId).distinct().toList();
+            if (!typeIds.isEmpty()) {
+                this.roomTypeRepository.fetchAmenities(typeIds);
+                this.roomTypeRepository.fetchViews(typeIds);
+            }
         }
 
         Meta meta = new Meta();
@@ -256,17 +244,12 @@ public class RoomService {
             dto.setName(room.getName());
             dto.setPrice(room.getPrice());
             dto.setThumbnail(room.getThumbnail());
-            dto.setCapacity(room.getCapacity());
-            dto.setAllowSmoking(room.getAllowSmoking());
-            dto.setAllowPets(room.getAllowPets());
-            dto.setCancellationPolicy(room.getCancellationPolicy());
             dto.setDescription(room.getDescription());
             dto.setCreatedAt(room.getCreatedAt());
             dto.setUpdatedAt(room.getUpdatedAt());
             dto.setCreatedBy(room.getCreatedBy());
             dto.setUpdatedBy(room.getUpdatedBy());
             dto.setRoomType(room.getRoomType());
-            dto.setAmenities(room.getAmenities());
             dto.setImages(room.getImages());
             // set rỗng khi khách vãng lai -> contains() = false (khớp fetch_id)
             dto.setWishlisted(wishRoomIds.contains(room.getId()));
@@ -326,99 +309,32 @@ public class RoomService {
 //            return false;
 //    }
     public Room update_room(ReqUpdateRoomDTO reqUpdateRoomDTO) throws ExceptionMessageArrayList,ExceptMessage {
-        List<String> error=new ArrayList<>();
         Optional<Room> optionalRoom=this.roomRepository.findDetail(reqUpdateRoomDTO.getRoomId());
-//        List<Discounts> discounts=this.discountRepository.findAllById(reqUpdateRoomDTO.getDiscount_id());
-//        List<Long> discount_id_DTO=reqUpdateRoomDTO.getDiscount_id();
-//        List<Long> discount_id= discounts.stream().map(Discounts::getId).toList();
-//        if(!discount_id.containsAll(discount_id_DTO)){
-//            throw new ExceptMessage("Some discounts are not found");
-//        }
-
-        List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
-        List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
-        if (optionalRoom.isPresent()){
-            Long roomHotelId=optionalRoom.get().getHotel().getId();
-            Long current_user_id= JwtUtils.getIdUserLogin();
-            if (!this.authorizeUtil.check_role_all("ROOM_UPDATE_ALL")){
-                User caller = this.userRepository.getReferenceById(current_user_id);
-                if (caller.getHotel() == null || !caller.getHotel().getId().equals(roomHotelId)){
-                    throw new Forbidden("You are not authorized to update this room");
-                }
-            }
-            Room room=optionalRoom.get();
-            List<View> viewList_get=room.getViews();
-
-            viewList_id.forEach(view -> {
-                boolean check_exist=room
-                        .getViews()
-                        .contains(view);
-                if (!check_exist){
-                    viewList_get.add(view);
-                }
-            });
-            List<Amenities> amenities_get=room.getAmenities(); //querry
-
-        amenities_id.forEach(amenities -> {
-            boolean check_exist=room
-                    .getAmenities()
-                    .contains(amenities);
-            if (!check_exist){
-                amenities_get.add(amenities);
-            }
-        });
-
-
-//        List<Discounts> discounts_get=room.getDiscounts();
-//
-//        for (Discounts discount:discounts){
-//            if (overlap(discount,discounts_get)){
-//                error.add("This discount overlap with other discounts");
-//            }
-//            if (discounts_get.contains(discount) && !overlap(discount,discounts_get)) {
-//                error.add("This discount is already exist");
-//
-//                discounts_get.add(discount);
-//            }
-//        }
-            Long roomId=reqUpdateRoomDTO.getRoomId();
-            Long hotelId=room.getHotel().getId();
-            if (reqUpdateRoomDTO.getThumbnail()!=null){
-                room.setThumbnail(reqUpdateRoomDTO.getThumbnail());
-            }
-            room.setViews(viewList_get);
-            room.setAmenities(amenities_get);
-            room.setName(reqUpdateRoomDTO.getName());
-            room.setPrice(reqUpdateRoomDTO.getPrice());
-            room.setCapacity(reqUpdateRoomDTO.getCapacity());
-            room.setAllowSmoking(reqUpdateRoomDTO.getAllowSmoking());
-            room.setAllowPets(reqUpdateRoomDTO.getAllowPets());
-            room.setCancellationPolicy(reqUpdateRoomDTO.getCancellationPolicy());
-            room.setDescription(reqUpdateRoomDTO.getDescription());
-            Room saved = this.roomRepository.save(room);
-            recalculateAveragePrice(hotelId);
-            return saved;
-        }
-        else {
+        if (optionalRoom.isEmpty()){
             throw new ExceptMessage("This room is not exist");
         }
-
-    }
-    public  Room delete_relationship_room(ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
-        Optional<Room> optionalRoom=this.roomRepository.findById(reqDelRoomAmenityDTO.getRoom_id());
-        if (optionalRoom.isEmpty()){
-            throw new ExceptMessage("This room isn't exits");
-        }
         Room room=optionalRoom.get();
-        List<Amenities> amenities=this.amenityRepository.findAllById(reqDelRoomAmenityDTO.getAmenities_id());
-        List<Amenities> amenities_get=room.getAmenities();
-        List<View> views=this.viewRepository.findAllById(reqDelRoomAmenityDTO.getViewIds());
-        List<View> views_get=room.getViews();
-        views_get.removeAll(views);
-        amenities_get.removeAll(amenities);
-        room.setAmenities(amenities_get);
-        room.setViews(views_get);
-        return this.roomRepository.save(room);
+        Long hotelId=room.getHotel().getId();
+        Long current_user_id= JwtUtils.getIdUserLogin();
+        if (!this.authorizeUtil.check_role_all("ROOM_UPDATE_ALL")){
+            User caller = this.userRepository.getReferenceById(current_user_id);
+            if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotelId)){
+                throw new Forbidden("You are not authorized to update this room");
+            }
+        }
+        // roomTypeId null = giữ loại phòng hiện tại; có giá trị thì phải cùng khách sạn.
+        if (reqUpdateRoomDTO.getRoomTypeId() != null){
+            room.setRoomType(this.roomTypeService.requireTypeOfHotel(reqUpdateRoomDTO.getRoomTypeId(), hotelId));
+        }
+        if (reqUpdateRoomDTO.getThumbnail()!=null){
+            room.setThumbnail(reqUpdateRoomDTO.getThumbnail());
+        }
+        room.setName(reqUpdateRoomDTO.getName());
+        room.setPrice(reqUpdateRoomDTO.getPrice());
+        room.setDescription(reqUpdateRoomDTO.getDescription());
+        Room saved = this.roomRepository.save(room);
+        recalculateAveragePrice(hotelId);
+        return saved;
     }
     public List<Discounts> show_available_discount(Long roomId) throws ExceptMessage{
         Optional<Room> optionalRoom=this.roomRepository.findById(roomId);

@@ -18,7 +18,8 @@ public class View {
     @Column(nullable = false)
     private String icon;
 
+    // Loại phòng đang dùng hướng nhìn này (gắn theo loại phòng, không theo từng phòng).
     @ManyToMany(mappedBy = "views")
     @JsonIgnore
-    private List<Room> rooms;
+    private List<RoomType> roomTypes;
 }

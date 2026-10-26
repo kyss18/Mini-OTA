@@ -12,7 +12,7 @@ import java.util.Optional;
 @Repository
 public interface AmenityRepository extends JpaRepository<Amenities, Long>, JpaSpecificationExecutor<Amenities> {
     Boolean existsByNameAndIcon(String name, String icon);
-    @Query("select distinct a from Amenities a left join a.rooms r left join r.amenities where a.id=:id")
+    @Query("select distinct a from Amenities a left join fetch a.roomTypes where a.id=:id")
     Optional<Amenities> findDetail(Long id);
     String name(String name);
 }

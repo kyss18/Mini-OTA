@@ -40,6 +40,11 @@ public class Hotel {
 
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;
+    // Khai báo SAU rooms: xoá hotel thì Hibernate cascade theo thứ tự field —
+    // phòng (đang trỏ tới loại phòng) phải xoá trước loại phòng.
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private List<RoomType> roomTypes;
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     List<Review> reviews;

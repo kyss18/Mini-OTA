@@ -23,13 +23,11 @@ public class Room {
     @jakarta.persistence.GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
     private Long id;
 
+    // Room chỉ giữ những gì khác nhau giữa các phòng cùng loại: tên/số phòng,
+    // giá, mô tả, ảnh. Sức chứa, chính sách, tiện nghi, hướng nhìn nằm ở RoomType.
     private String name;
     private BigDecimal price;
     private String thumbnail;
-    private Integer capacity;
-    private Boolean allowSmoking;
-    private Boolean allowPets;
-    private Boolean cancellationPolicy;
     private String description;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "America/Los_Angeles")
     private Instant createdAt;
@@ -46,21 +44,11 @@ public class Room {
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<RoomImage> images;
 
-    // Trang công khai (xem/lọc phòng theo loại) cần field này — bỏ @JsonIgnore.
-    // RoomType chỉ có 2 field (id, roomTypeName) nên không lo phình response.
+    // Trả kèm đầy đủ loại phòng (sức chứa, chính sách, tiện nghi, hướng nhìn) —
+    // trang công khai lẫn trang quản lý đọc các thông tin đó qua room.roomType.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_type_id")
     private RoomType roomType;
-
-    @ManyToMany
-    @JoinTable(name = "amenities_rooms",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "amenities_id"))
-    private List<Amenities> amenities;
-
-    @ManyToMany
-    // Trả kèm hướng nhìn để trang quản lý biết phòng đang gắn những hướng nào
-    // (View.rooms đã @JsonIgnore nên không vòng lặp JSON).
-    @JoinTable(name = "room_views",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "view_id"))
-    private List<View> views;
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore

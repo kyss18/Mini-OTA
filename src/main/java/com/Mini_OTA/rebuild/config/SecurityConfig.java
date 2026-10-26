@@ -92,7 +92,9 @@ public class SecurityConfig {
             "/api/v1/rooms/*",
             "/api/v1/amenity",
             "/api/v1/view",
-            "/api/v1/roomtype/*",
+            // Loại phòng (theo khách sạn) — trang khách sạn lọc theo loại, form phòng chọn loại.
+            "/api/v1/room-types/*",
+            "/api/v1/hotels/*/room-types",
             "/api/v1/hotels/*/reviews",
             "/api/v1/rooms/*/reviews",
             "/api/v1/hotel/*/rooms",

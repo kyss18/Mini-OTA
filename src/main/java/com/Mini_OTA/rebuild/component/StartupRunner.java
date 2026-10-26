@@ -173,7 +173,14 @@ public class StartupRunner implements ApplicationRunner {
                     .findFirst()
                     .ifPresent(ownerRole -> {
                         Set<Permission> kept = new HashSet<>(ownerRole.getPermissions());
-                        if (kept.removeIf(p -> OWNER_REVOKED_PERMISSIONS.contains(p.getPermissionName()))) {
+                        boolean changed = kept.removeIf(p -> OWNER_REVOKED_PERMISSIONS.contains(p.getPermissionName()));
+                        for (String name : OWNER_LATER_GRANTED_PERMISSIONS) {
+                            Permission granted = permissionByName.get(name);
+                            if (granted != null && kept.add(granted)) {
+                                changed = true;
+                            }
+                        }
+                        if (changed) {
                             ownerRole.setPermissions(kept);
                             roleRepository.save(ownerRole);
                         }
@@ -215,20 +222,25 @@ public class StartupRunner implements ApplicationRunner {
     }
 
     // Owner only manages their own hotel: no creating/deleting hotels, and no
-    // creating/deleting the shared catalogs (room type, amenity, view) that
-    // every hotel uses — those belong to the system admin.
+    // creating/deleting the shared catalogs (amenity, view) that every hotel
+    // uses — those belong to the system admin. Room types are per-hotel now, so
+    // the owner manages them (RoomTypeService checks it is their own hotel).
     private static final List<String> OWNER_REVOKED_PERMISSIONS = List.of(
             "HOTEL_CREATE", "HOTEL_DELETE_OWN",
-            "ROOM_TYPE_CREATE", "ROOM_TYPE_DELETE",
             "AMENITY_CREATE", "AMENITY_DELETE",
             "VIEW_CREATE", "VIEW_DELETE");
+
+    // Granted to OWNER after the role was first seeded — added to an existing
+    // OWNER role on startup (the create branch only runs on an empty DB).
+    private static final List<String> OWNER_LATER_GRANTED_PERMISSIONS = List.of(
+            "ROOM_TYPE_CREATE", "ROOM_TYPE_DELETE");
 
     private Set<Permission> ownerPermissions(Map<String, Permission> byName) {
         return permissionsByNames(byName,
                 "HOTEL_READ", "HOTEL_UPDATE_OWN",
                 "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
                 "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
-                "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE",
+                "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",
                 "AMENITY_READ", "AMENITY_UPDATE",
                 "VIEW_READ", "VIEW_UPDATE",
                 "DISCOUNT_CREATE", "DISCOUNT_READ", "DISCOUNT_UPDATE", "DISCOUNT_DELETE",
@@ -488,14 +500,6 @@ public class StartupRunner implements ApplicationRunner {
             }
         }
 
-        Map<String, RoomType> roomTypesByLabel = new HashMap<>();
-        for (SeedRoomType rt : data.roomTypes) {
-            RoomType entity = new RoomType();
-            entity.setRoomTypeName(rt.label);
-            entity = roomTypeRepository.save(entity);
-            roomTypesByLabel.put(rt.label, entity);
-        }
-
         Map<String, Amenities> amenitiesByName = new HashMap<>();
         for (String name : data.amenities) {
             Amenities entity = new Amenities();
@@ -537,36 +541,54 @@ public class StartupRunner implements ApplicationRunner {
             hotel = hotelRepository.save(hotel);
 
 
+            // Loại phòng là của TỪNG khách sạn: gom các phòng cùng nhãn loại
+            // (roomTypeLabel) trong JSON thành 1 loại phòng của khách sạn này.
+            // Sức chứa / chính sách lấy giá trị phổ biến nhất trong nhóm, tiện
+            // nghi / hướng nhìn lấy hợp của cả nhóm.
+            Map<String, List<SeedRoom>> roomsByLabel = new LinkedHashMap<>();
+            for (SeedRoom r : h.rooms) {
+                roomsByLabel.computeIfAbsent(r.roomTypeLabel, k -> new ArrayList<>()).add(r);
+            }
+            Map<String, RoomType> typesByLabel = new HashMap<>();
+            for (Map.Entry<String, List<SeedRoom>> group : roomsByLabel.entrySet()) {
+                List<SeedRoom> groupRooms = group.getValue();
+                Set<Amenities> typeAmenities = new LinkedHashSet<>();
+                Set<View> typeViews = new LinkedHashSet<>();
+                for (SeedRoom r : groupRooms) {
+                    // JSON gộp chung tiện nghi + hướng nhìn trong 1 mảng "amenities".
+                    for (String name : r.amenities) {
+                        Amenities amenity = amenitiesByName.get(name);
+                        if (amenity != null) {
+                            typeAmenities.add(amenity);
+                            continue;
+                        }
+                        View view = viewsByName.get(name);
+                        if (view != null) {
+                            typeViews.add(view);
+                        }
+                    }
+                }
+                RoomType type = new RoomType();
+                type.setHotel(hotel);
+                type.setRoomTypeName(group.getKey());
+                type.setCapacity(mostCommon(groupRooms.stream().map(r -> r.capacity).toList()));
+                type.setAllowSmoking(mostCommon(groupRooms.stream().map(r -> r.allowSmoking).toList()));
+                type.setAllowPets(mostCommon(groupRooms.stream().map(r -> r.allowPets).toList()));
+                type.setCancellationPolicy(mostCommon(groupRooms.stream().map(r -> r.cancellationPolicy).toList()));
+                type.setAmenities(new ArrayList<>(typeAmenities));
+                type.setViews(new ArrayList<>(typeViews));
+                typesByLabel.put(group.getKey(), roomTypeRepository.save(type));
+            }
+
             List<Room> rooms = new ArrayList<>();
             for (SeedRoom r : h.rooms) {
                 Room room = new Room();
                 room.setName(r.name);
                 room.setPrice(BigDecimal.valueOf(r.price));
                 room.setThumbnail(r.thumbnail);
-                room.setCapacity(r.capacity);
-                room.setAllowSmoking(r.allowSmoking);
-                room.setAllowPets(r.allowPets);
-                room.setCancellationPolicy(r.cancellationPolicy);
                 room.setDescription(r.description);
                 room.setHotel(hotel);
-                room.setRoomType(roomTypesByLabel.get(r.roomTypeLabel));
-
-                List<Amenities> roomAmenities = new ArrayList<>();
-                List<View> roomViews = new ArrayList<>();
-                for (String amenityName : r.amenities) {
-                    Amenities amenity = amenitiesByName.get(amenityName);
-                    if (amenity != null) {
-                        roomAmenities.add(amenity);
-                        continue;
-                    }
-                    View view = viewsByName.get(amenityName);
-                    if (view != null) {
-                        roomViews.add(view);
-                    }
-                }
-                room.setAmenities(roomAmenities);
-                room.setViews(roomViews);
-
+                room.setRoomType(typesByLabel.get(r.roomTypeLabel));
                 rooms.add(room);
             }
             roomRepository.saveAll(rooms);
@@ -651,7 +673,9 @@ public class StartupRunner implements ApplicationRunner {
     // bảng trung gian ManyToMany (amenities_rooms, room_views, user_roles)
     // vì Hibernate luôn dọn liên kết trước khi xoá entity sở hữu liên kết đó.
     private void wipeSeedData() {
+        // Thứ tự: phòng -> loại phòng (thuộc hotel) -> hotel.
         roomRepository.deleteAll();
+        roomTypeRepository.deleteAll();
         hotelRepository.deleteAll();
 
         List<User> seedOwners = userRepository.findAll().stream()
@@ -659,11 +683,26 @@ public class StartupRunner implements ApplicationRunner {
                 .toList();
         userRepository.deleteAll(seedOwners);
 
-        roomTypeRepository.deleteAll();
         amenityRepository.deleteAll();
         viewRepository.deleteAll();
         wardRepository.deleteAll();
         provinceRepository.deleteAll();
+    }
+
+    private static <T> T mostCommon(List<T> values) {
+        Map<T, Integer> counts = new LinkedHashMap<>();
+        for (T v : values) {
+            counts.merge(v, 1, Integer::sum);
+        }
+        T best = null;
+        int bestCount = -1;
+        for (Map.Entry<T, Integer> e : counts.entrySet()) {
+            if (e.getValue() > bestCount) {
+                best = e.getKey();
+                bestCount = e.getValue();
+            }
+        }
+        return best;
     }
 
     // Chuyển tên tiếng Việt có dấu thành slug ASCII đơn giản dùng làm icon
@@ -684,7 +723,7 @@ public class StartupRunner implements ApplicationRunner {
     // deserialize (mặc định Jackson chỉ tự phát hiện field public). ----
     private static class SeedData {
         public List<SeedProvince> provinces;
-        public List<SeedRoomType> roomTypes;
+        public List<SeedRoomType> roomTypes; // chỉ để đọc file, loại phòng giờ tạo theo từng hotel
         public List<String> amenities;
         public List<String> views;
         public List<SeedHotel> hotels;

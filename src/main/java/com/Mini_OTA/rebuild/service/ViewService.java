@@ -1,7 +1,7 @@
 package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.View;
 import com.Mini_OTA.rebuild.domain.request.View.ReqCreateViewDTO;
 import com.Mini_OTA.rebuild.domain.request.View.ReqUpdateViewDTO;
@@ -45,18 +45,19 @@ public class ViewService {
             throw new ExceptMessage("This view isn't exist");
         }
     }
-    public List<Room> delete(Long id) throws ExceptMessage{
-        Optional<View> optionalView=this.viewRepository.findById(id);
+    // Trả về các loại phòng vừa bị gỡ hướng nhìn này.
+    public List<RoomType> delete(Long id) throws ExceptMessage{
+        Optional<View> optionalView=this.viewRepository.findDetail(id);
         if (optionalView.isPresent()){
             View view=optionalView.get();
-            List<Room> isDeleted= new ArrayList<>();
-            List<Room> rooms=view.getRooms();
-            rooms.forEach(room -> {
-                room.getViews().remove(view);
-                isDeleted.add(room);
+            List<RoomType> isDeleted= new ArrayList<>();
+            List<RoomType> roomTypes=view.getRoomTypes();
+            roomTypes.forEach(roomType -> {
+                roomType.getViews().remove(view);
+                isDeleted.add(roomType);
             });
             this.viewRepository.delete(view);
-            return rooms;
+            return isDeleted;
         }
         else {
             throw new ExceptMessage("This view isn't exist");

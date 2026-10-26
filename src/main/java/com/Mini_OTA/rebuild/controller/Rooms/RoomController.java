@@ -4,7 +4,6 @@ import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUnavailableRangesDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
@@ -42,7 +41,7 @@ public class RoomController {
     @PreAuthorize("hasAuthority('ROOM_CREATE')")
     @ResponseBody
     @ApiMessage("Create room")
-    public ResponseEntity<Room> create(@Valid @RequestBody ReqCreateRoomDTO reqCreateRoomDTO) throws ExceptionMessageArrayList {
+    public ResponseEntity<Room> create(@Valid @RequestBody ReqCreateRoomDTO reqCreateRoomDTO) throws Exception {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.roomService.create_room(reqCreateRoomDTO));
     }
 //    @GetMapping("/rooms/{id}/thumbnail")
@@ -85,13 +84,6 @@ public class RoomController {
     @ApiMessage("Update a room")
     public Room  update_room(@Valid @RequestBody ReqUpdateRoomDTO reqUpdateRoomDTO) throws Exception {
         return  this.roomService.update_room(reqUpdateRoomDTO);
-    }
-    @DeleteMapping("/relationships")
-    @PreAuthorize("hasAnyAuthority('ROOM_UPDATE_OWN', 'ROOM_UPDATE_ALL')")
-    @ResponseBody
-    @ApiMessage("Delete room_amenities")
-    public ResponseEntity<Room> delete_relationship_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
-        return ResponseEntity.ok(this.roomService.delete_relationship_room((reqDelRoomAmenityDTO)));
     }
     @GetMapping("/rooms/me")
     @ResponseBody
