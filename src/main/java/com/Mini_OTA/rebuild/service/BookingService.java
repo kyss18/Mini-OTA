@@ -407,7 +407,7 @@ public class BookingService {
     // tuyệt đối); khớp SePay chỉ dựa vào chuỗi trong nội dung chuyển khoản —
     // dễ bị khớp nhầm/giả mạo nếu ai đó cố tình ghi "DH<id>" vào nội dung
     // chuyển 1 khoản tiền khác. Vì vậy bắt buộc so thêm đúng SỐ TIỀN thật
-    // (đã nhân số đêm — xem SePayPayment) trước khi đánh dấu đã trả.
+    // (Booking.amount, đã nhân số đêm lúc tạo) trước khi đánh dấu đã trả.
     public SePayWebhookResult markPaidIfAmountMatches(Long id, BigDecimal transferredAmount) {
         Optional<Booking> optionalBooking = this.bookingRepository.findById(id);
         if (optionalBooking.isEmpty()) {
@@ -428,8 +428,9 @@ public class BookingService {
                     ? SePayWebhookResult.ALREADY_PAID
                     : SePayWebhookResult.NOT_PENDING;
         }
-        long nights = ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut());
-        BigDecimal expected = booking.getAmount().multiply(BigDecimal.valueOf(Math.max(nights, 1)));
+        // amount đã là tổng tiền (đã nhân số đêm lúc tạo booking) — phải khớp
+        // đúng số SePayPayment in lên QR.
+        BigDecimal expected = booking.getAmount();
         if (transferredAmount == null || transferredAmount.compareTo(expected) < 0) {
             // Chuyển thiếu tiền (hoặc không đọc được số tiền) -> KHÔNG đánh dấu
             // đã trả, dù đúng mã tham chiếu. Chuyển THỪA thì vẫn chấp nhận (ít

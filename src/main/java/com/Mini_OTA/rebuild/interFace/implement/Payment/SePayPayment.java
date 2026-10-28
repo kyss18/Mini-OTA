@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
-import java.time.temporal.ChronoUnit;
 
 // Chuyển khoản ngân hàng qua SePay — khác hẳn Stripe: không có SDK, không gọi
 // API nào lúc tạo "payment". SePay chỉ ĐỌC tài khoản ngân hàng đã đăng ký
@@ -42,14 +41,11 @@ public class SePayPayment implements PaymentGateWay {
     
     @Override
     public PaymentInitResult createPayment(Booking booking, String paymentMethodId ,boolean saveCard) {
-        // Bug đã biết ở BookingService.create: Booking.amount là giá 1 đêm của
-        // các phòng, CHƯA nhân số đêm (xem ghi chú ở PaymentView.tsx phía FE).
-        // Stripe không bị ảnh hưởng vì FE tự nhân trước khi gọi, nhưng SePay
-        // phải tự tính ĐÚNG số tiền thật ở đây — nội dung QR một khi đã gửi
-        // cho khách là cố định, sai thì khách chuyển sai tiền thật ngoài đời,
-        // không sửa lại được.
-        long nights = ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut());
-        BigDecimal amount = booking.getAmount().multiply(BigDecimal.valueOf(Math.max(nights, 1)));
+        // Booking.amount đã là TỔNG tiền (giá/đêm × số đêm, tính ở
+        // BookingService.createLocked) — dùng thẳng, KHÔNG nhân số đêm lần nữa.
+        // Nội dung QR một khi đã gửi cho khách là cố định, sai thì khách chuyển
+        // sai tiền thật ngoài đời, không sửa lại được.
+        BigDecimal amount = booking.getAmount();
 
         // Mã tham chiếu — xem SePayBookingRef để biết lý do đúng định dạng
         // "MB" + 6-8 số (khớp mẫu "Nhận diện mã thanh toán" SePay đã có sẵn).
