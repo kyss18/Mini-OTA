@@ -10,7 +10,6 @@ import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.Mini_OTA.rebuild.util.constant.SePayWebhookResult;
 import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.security.core.Authentication;
@@ -393,7 +392,7 @@ public class BookingService {
             // khoản) — chỉ ADMIN xem được qua API này, khách tra bằng
             // GET /bookings/lookup (id + email) thay vì endpoint cần đăng nhập.
             boolean isOwner = booking.getUser() != null && booking.getUser().getId() == user.getId();
-            if (isOwner || user.getRole() == RoleEnum.ADMIN) {
+            if (isOwner || user.isAdmin()) {
                 return optionalBooking.get();
             }
         }

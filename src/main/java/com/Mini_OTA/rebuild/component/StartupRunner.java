@@ -6,7 +6,6 @@ import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.service.TourService;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -72,7 +71,6 @@ public class StartupRunner implements ApplicationRunner {
            //123456
            user.setPassword(passwordEncoder.encode("123456"));
            user.setRoleEntity(adminRole);
-           user.setRole(RoleEnum.ADMIN);
            // hotelId = 0 = admin toàn hệ thống, quản lý tất cả hotel — phân
            // biệt với customer (hotelId = null, không gán field này khi tạo
            // tài khoản, xem UserService.create_user). owner/staff thật (hotel
@@ -100,7 +98,6 @@ public class StartupRunner implements ApplicationRunner {
             //123456
             user.setPassword(passwordEncoder.encode("123456"));
             user.setRoleEntity(ownerRole);
-            user.setRole(RoleEnum.ADMIN);
             this.userRepository.save(user);
         }
 

@@ -3,6 +3,8 @@ package com.Mini_OTA.rebuild.controller.Auth;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.request.Auth.GoogleToken;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqCreateAccountFromProviderDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqGuestSendOtpDTO;
+import com.Mini_OTA.rebuild.domain.request.Auth.ReqGuestVerifyOtpDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqLoginOtpDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqOAuth2ExchangeDTO;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqOtpEmailDTO;
@@ -17,6 +19,7 @@ import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
 import com.Mini_OTA.rebuild.interFace.AuthenticationProvider;
 import com.Mini_OTA.rebuild.interFace.implement.GoogleLoginProvider;
 import com.Mini_OTA.rebuild.service.AuthService;
+import com.Mini_OTA.rebuild.service.GuestOtpService;
 import com.Mini_OTA.rebuild.service.PasswordResetService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -44,14 +47,16 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final RedisTemplate<String, Object> redisTemplate;
     private final PasswordResetService passwordResetService;
+    private final GuestOtpService guestOtpService;
 
-    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager, RedisTemplate<String, Object> redisTemplate, PasswordResetService passwordResetService) {
+    public AuthController(AuthService authService, UserService userservice, JwtUtils jwtUtils, AuthenticationManager authenticationManager, RedisTemplate<String, Object> redisTemplate, PasswordResetService passwordResetService, GuestOtpService guestOtpService) {
         this.authService = authService;
         this.userservice = userservice;
         this.jwtUtils = jwtUtils;
         this.authenticationManager = authenticationManager;
         this.redisTemplate = redisTemplate;
         this.passwordResetService = passwordResetService;
+        this.guestOtpService = guestOtpService;
     }
     @PostMapping("/login")
     @ResponseBody
@@ -228,6 +233,31 @@ public class AuthController {
     public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ReqOtpEmailDTO req) throws MessagingException {
         this.passwordResetService.forgotPassword(req.getEmail());
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/guest/send-otp")
+    @ResponseBody
+    @ApiMessage("Send Email success")
+    public ResponseEntity<Void> sendGuestOtp(@Valid @RequestBody ReqGuestSendOtpDTO req) {
+        this.guestOtpService.sendOtp(req.getEmail());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/guest/verify-otp")
+    @ResponseBody
+    @ApiMessage("Verified success")
+    public ResponseEntity<RestLoginDTO> verifyGuestOtp(@Valid @RequestBody ReqGuestVerifyOtpDTO req) throws ExceptMessage {
+        RestLoginDTO res = this.guestOtpService.verifyOtp(req);
+        ResponseCookie springCookie = ResponseCookie
+                .from("refresh-token-Mini", res.getAccess_token())
+                .maxAge(8640000)
+                .httpOnly(true)
+                .path("/")
+                .build();
+        return ResponseEntity
+                .ok()
+                .header(HttpHeaders.SET_COOKIE, springCookie.toString())
+                .body(res);
     }
 
     // Public — đổi code 1 lần nhận được qua ?code=... sau khi Spring Security

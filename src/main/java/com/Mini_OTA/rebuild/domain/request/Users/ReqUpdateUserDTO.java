@@ -1,6 +1,5 @@
 package com.Mini_OTA.rebuild.domain.request.Users;
 
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import jakarta.persistence.Column;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -30,5 +29,4 @@ public class ReqUpdateUserDTO {
     @NotBlank(message = "Phone is required")
     @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Phone number is invalid")
     private String phone;
-    private RoleEnum role;
 }

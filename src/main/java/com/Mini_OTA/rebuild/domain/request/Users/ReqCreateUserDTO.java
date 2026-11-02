@@ -1,6 +1,5 @@
 package com.Mini_OTA.rebuild.domain.request.Users;
 
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import jakarta.persistence.Column;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -23,7 +22,6 @@ public class ReqCreateUserDTO {
     @NotBlank(message = "Phone is required")
     @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Phone number is invalid")
     private String phone;
-    private RoleEnum role;
     // null = không gán khách sạn (customer, mặc định). 0 (hotel "Hệ thống",
     // sentinel admin toàn hệ thống — xem StartupRunner.seedSystemHotel()) bị
     // UserService.create_user() chặn tường minh, không cho gán qua API tạo

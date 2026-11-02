@@ -20,7 +20,6 @@ import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.Mini_OTA.rebuild.util.constant.StatusAccount;
 import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -225,7 +224,6 @@ public class AuthService {
         User user=new User();
         user.setEmail(dto.getEmail());
         user.setPassword(null);
-        user.setRole(RoleEnum.CUSTOMER);
         user.setFullName(dto.getName());
         user.setPhone(reqCreateAccountFromProviderDTO.getPhone());
         user.setUserName(reqCreateAccountFromProviderDTO.getUsername());
@@ -343,7 +341,6 @@ public class AuthService {
         createUserDTO.setEmail(req.getEmail());
         createUserDTO.setPassword(req.getPassword());
         createUserDTO.setPhone(req.getPhone());
-        createUserDTO.setRole(RoleEnum.CUSTOMER);
 
         this.userService.create_user(createUserDTO);
         redisTemplate.delete(key);
