@@ -8,7 +8,6 @@ import com.Mini_OTA.rebuild.repository.ReviewRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -79,7 +78,7 @@ public class ReviewService {
                 .orElseThrow(() -> new NotFound("User not found"));
         Review review=this.reviewRepository.findById(id)
                 .orElseThrow(()->new NotFound("Review not found"));
-        if (review.getUser().getId().equals(user_id)|| currentUser.getRole() == RoleEnum.ADMIN){
+        if (review.getUser().getId().equals(user_id)|| currentUser.isAdmin()){
 
             this.reviewRepository.deleteById(id);
             return;

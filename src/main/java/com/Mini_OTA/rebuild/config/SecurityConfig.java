@@ -75,7 +75,8 @@ public class SecurityConfig {
             "/api/v1/rooms/*/thumbnail",
             "/oauth2/**",
             "/login/oauth2/**",
-            "/api/v1/payment/**"
+            "/api/v1/payment/**",
+            "/api/v1/auth/guest/verify-otp",
     };
 
     // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
@@ -121,6 +122,9 @@ public class SecurityConfig {
             // Khách vãng lai không có JWT — quyền kiểm tra trong
             // PaymentSyncService (JWT chủ booking/ADMIN hoặc X-Booking-Token).
             "/api/v1/payments/*/sync",
+            // Guests have no JWT yet — this OTP is how they prove mailbox control.
+            "/api/v1/auth/guest/send-otp",
+            "/api/v1/auth/guest/verify-otp",
 
 
 

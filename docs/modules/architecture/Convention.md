@@ -41,7 +41,7 @@ Root package: `com.Mini_OTA.rebuild`.
 - `util/` — stateless helpers and cross-cutting beans: `JwtUtils`,
   `AuthorizeUtil`, `FormatResponse` (response-wrapping `ResponseBodyAdvice`).
   `util/annotate/ApiMessage.java` — a custom method annotation.
-  `util/constant/` — enums (`RoleEnum`, `PaymentStatus`, `DiscountUnit`,
+  `util/constant/` — enums (`PaymentStatus`, `DiscountUnit`,
   `AuthProvider`, `StatusAccount`).
 - `component/` — `@Component`/startup beans not fitting elsewhere:
   `StartupRunner` (data seeding), `HotelStorage`/`RoomStorage` (file storage
@@ -157,9 +157,8 @@ Root package: `com.Mini_OTA.rebuild`.
   `@PreAuthorize`: `AuthorizeUtil.check_role_all("PERMISSION_CODE")` for
   "own vs. all" branching (`HotelService`, `BookingService.cancel`); direct
   `SecurityContextHolder` authority string comparison in
-  `UserService.update`; and legacy `RoleEnum.ADMIN` checks in
-  `ReviewService`/`BookingService` independent of the Permission system (see
-  Security.md for why two systems coexist).
+  `UserService.update`; and `User.isAdmin()` checks in
+  `ReviewService`/`BookingService`/`PaymentSyncService` (see Security.md).
 - Exception throwing is per-method, not per-class: the same service mixes
   checked (`ExceptMessage`, declared `throws`) and unchecked
   (`NotFound`, `Forbidden`, `Confict`, all `RuntimeException`) exceptions
@@ -454,7 +453,7 @@ Coding-level rules that affect implementation:
   `org.springframework.transaction.annotation.Transactional`
   (`AuthService`, `StartupRunner`).
 - **Manual authorization duplicates `@PreAuthorize`** in some services
-  (`ReviewService`, `BookingService.fetch_id`/`cancel` via legacy `RoleEnum`,
+  (`ReviewService`, `BookingService.fetch_id`/`cancel` via `User.isAdmin()`,
   `UserService.update` via a raw `SecurityContextHolder` string check) but
   not in others doing similar ownership checks (`HotelService` uses only
   `AuthorizeUtil.check_role_all`, no legacy-role fallback).

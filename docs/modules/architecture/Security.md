@@ -3,7 +3,7 @@
 This document reflects the current security-related code only
 (`config/`, `util/JwtUtils.java`, `controller/Auth/`, `service/AuthService.java`,
 `service/UserDetailCustom.java`, `domain/User.java`, `domain/Role.java`,
-`domain/Permission.java`, `util/constant/RoleEnum.java`, and every
+`domain/Permission.java`, and every
 `@PreAuthorize` in `controller/`). No behavior is inferred beyond what is
 written in code.
 
@@ -15,13 +15,11 @@ JWT bearer tokens (`SecurityConfig.filterChain`,
 active, so most fine-grained authorization is enforced via `@PreAuthorize` on
 controller methods rather than URL matchers.
 
-Two coexisting authorization models are present in the code:
-- The real one: `User` ↔ `Role` ↔ `Permission` entities, whose permission codes
-  back every `@PreAuthorize` check and are resolved fresh from the database on
-  every request via `CustomJwtAuthenticationConverter`.
-- A legacy one: `User.role` (`RoleEnum.CUSTOMER`/`ADMIN`), used only in a few
-  hand-written `if` checks inside `ReviewService` and `BookingService`,
-  independent of the Permission graph (see [Security Risks](#security-risksinconsistencies)).
+Authorization uses `User` ↔ `Role` ↔ `Permission` entities, whose permission
+codes back every `@PreAuthorize` check and are resolved fresh from the database
+on every request via `CustomJwtAuthenticationConverter`. A few hand-written
+ownership checks also allow admins through `User.isAdmin()`, which is true when
+the user's `Role` is `ROLE_ADMIN`.
 
 There are also two independent ways a user reaches an authenticated state:
 password login (`/api/v1/auth/login`, backed by `UserDetailsService` +
@@ -77,15 +75,12 @@ rethrows on any decode failure.
 - Expiry = now + `project.jwt.access-token-validity-in-seconds`.
 - Two overloads exist: one takes the login `Authentication` (reads
   `CustomUserDetailloading`); the other takes a `User` directly (used by the
-  Google-login/session-completion flows) and **hardcodes
-  `.claim("role", RoleEnum.CUSTOMER)` regardless of the user's real role**
-  (`JwtUtils.java:117`).
+  Google-login/session-completion flows). Neither sets a `role` claim.
 
 **Refresh token** (`JwtUtils.createRefToken`):
-- Same subject/`user` claim shape, plus a `role` claim.
+- Same subject/`user` claim shape.
 - The `Authentication`-based overload correctly uses
-  `refreshTokenValidityInSeconds` for expiry and sets `role` from
-  `CustomUserDetailloading.getRole()` (the legacy `RoleEnum`).
+  `refreshTokenValidityInSeconds` for expiry.
 - The `User`-based overload (used by Google login / session completion) has
   two bugs: it computes expiry from `this.accessTokenValidityInSeconds`
   instead of `refreshTokenValidityInSeconds` (`JwtUtils.java:126`), and it
@@ -182,7 +177,7 @@ Browser/Frontend                Spring app                          Google
    Redis key exists (else `ExceptMessage("Session not found")`), reads back
    the cached session, **deletes the Redis key** (single-use), and calls
    `AuthService.createAccountFromProvider`, which creates a new `User`
-   (`role = RoleEnum.CUSTOMER`, `password = null`, email/name from the cached
+   (`password = null`, email/name from the cached
    Google session, username/phone from the request), issues access + refresh
    tokens, sets the cookie, and returns the login DTO.
 
@@ -223,23 +218,10 @@ codes — never `hasRole(...)`, never `hasPermission(...)` (no
   check by string-comparing `SecurityContextHolder` authorities against the
   literal `"USER_UPDATE"` — a third, ad hoc pattern alongside `@PreAuthorize`.
 
-**Legacy `RoleEnum`** (`util/constant/RoleEnum.java`: `CUSTOMER`, `ADMIN`) —
-still live, stored on `User.role`, but never used in `@PreAuthorize` or the
-JWT converter. Actual usages:
-- `UserService`/`AuthService` default new users' `role` to `CUSTOMER`
-  (explicitly documented in `UserService` as "just a display enum, grants no
-  real permission").
-- **Manual ownership-or-admin checks** duplicating/bypassing the
-  Permission-based checks: `ReviewService` (`review.getUser().getId().equals(user_id) || currentUser.getRole() == RoleEnum.ADMIN`) and `BookingService`
-  (same pattern in `fetch_id`) — these run *in addition to* the
-  `@PreAuthorize("hasAuthority('REVIEW_DELETE')")`/similar checks already on
-  the corresponding controller methods.
-- `StartupRunner` seeds admin/owner accounts with both `RoleEnum.ADMIN` set
-  *and* the corresponding `Role` entity (`ROLE_ADMIN`/`ROLE_OWNER`) assigned —
-  the two systems are populated in parallel for seed data but are not kept in
-  sync by any code path.
-- `JwtUtils.createAccessToken(User)` hardcodes `role = RoleEnum.CUSTOMER`
-  regardless of the real user (see [JWT](#jwt)).
+**Manual ownership-or-admin checks**: `ReviewService.delete_review`,
+`BookingService.fetch_id` and `PaymentSyncService.authorize` allow the owner or
+`User.isAdmin()`. These run *in addition to* any `@PreAuthorize` check on the
+corresponding controller methods.
 
 ## Endpoint Security
 
@@ -322,9 +304,9 @@ There is no separate `RefreshToken` entity or table.
   in-code comment on `User` records that this was a deliberate fix after a
   confirmed leak: `Review.user` previously serialized the full `User` object
   (including password hash and refresh token) in public review responses.
-- `User.role` (legacy `RoleEnum`) and `User.roleEntity` (the `Role`/
-  `Permission` graph — `User↔Role` is now a real one-to-many, not the old
-  many-to-many `roles` collection) are **not** excluded from serialization.
+- `User.roleEntity` (the `Role`/`Permission` graph — `User↔Role` is now a real
+  one-to-many, not the old many-to-many `roles` collection) is **not** excluded
+  from serialization.
   `Role.permissions` and `Permission` fields are also not excluded (only
   their inverse `mappedBy` sides — `Role.users`, `Permission.roles` — carry
   `@JsonIgnore`). Concretely, `UserController.getById`
@@ -336,17 +318,9 @@ There is no separate `RefreshToken` entity or table.
 
 ## Security Risks / Inconsistencies
 
-- **Dual authorization systems**: legacy `RoleEnum.ADMIN` manual checks in
-  `ReviewService`/`BookingService` run independently of, and can disagree
-  with, the `@PreAuthorize`/Permission-based checks on the same endpoints — a
-  user's `RoleEnum` and their assigned `Role`/`Permission` set are not kept in
-  sync by any code path.
 - `CustomUserDetailloading.getAuthorities()` is hardcoded to `ROLE_USER`,
   discarding its constructor-supplied authorities — currently harmless only
   because nothing consults it for authorization, but misleading dead code.
-- `JwtUtils.createAccessToken(User)` hardcodes the `role` claim to
-  `RoleEnum.CUSTOMER` regardless of the actual user (affects Google-login and
-  session-completion issued tokens).
 - `JwtUtils.createRefToken(User)` computes its expiry from the *access*-token
   validity constant instead of the refresh-token one, and hardcodes
   `role = "Role-user"` as a literal string.

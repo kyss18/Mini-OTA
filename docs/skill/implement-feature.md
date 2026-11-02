@@ -96,8 +96,8 @@ Identify the minimum set of files to add or edit across the layers:
   filter already does it", still keep any `@PreAuthorize` that is already on
   the existing method; do the record-level check in the service.
 - **Role hierarchy** (when the spec mentions levels): smaller `Role.level`
-  number = higher privilege. Use the `Role`/`Permission` graph, **not** the
-  legacy `RoleEnum`, to compute hierarchy.
+  number = higher privilege. Use the `Role`/`Permission` graph to compute
+  hierarchy.
 - **DI**: constructor injection with `final` fields. No field `@Autowired` on
   new classes.
 - **Transactions**: if the new service method writes across more than one
