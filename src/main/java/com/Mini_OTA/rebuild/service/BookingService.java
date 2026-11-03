@@ -398,6 +398,20 @@ public class BookingService {
         }
         throw new ExceptMessage("This booking is not exist");
     }
+    // GET /bookings/{id}: trả ResBookingDTO (không lộ entity Booking/User).
+    // Chủ booking hoặc ADMIN xem được; không tồn tại / không có quyền đều
+    // trả cùng 1 lỗi để không lộ booking id nào có thật.
+    public ResBookingDTO fetchDetail(Long id) throws ExceptMessage {
+        Booking booking = this.bookingRepository.findById(id)
+                .orElseThrow(() -> new ExceptMessage("This booking is not exist"));
+        User user = this.userRepository.findByEmail(JwtUtils.getCurrentUserLogin().orElse(""))
+                .orElseThrow(() -> new ExceptMessage("This booking is not exist"));
+        boolean isOwner = booking.getUser() != null && Objects.equals(booking.getUser().getId(), user.getId());
+        if (!isOwner && !user.isAdmin()) {
+            throw new ExceptMessage("This booking is not exist");
+        }
+        return toDTO(booking);
+    }
     // Gọi từ webhook SePay (không có JWT) — khác markPaid(id) ở chỗ SePay
     // không có khái niệm "payment intent" ràng buộc 1-1 với đúng booking như
     // Stripe (metadata.bookingId do chính mình đặt lúc tạo intent, đáng tin
