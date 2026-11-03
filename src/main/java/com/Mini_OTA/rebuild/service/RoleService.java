@@ -4,12 +4,16 @@ import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
+import com.Mini_OTA.rebuild.records.CachedSystemConfig;
 import com.Mini_OTA.rebuild.repository.PermissionsRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashSet;
 import java.util.List;
@@ -18,18 +22,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionsRepository permissionsRepository;
     private final UserRepository userRepository;
-
-
-
-    public RoleService(RoleRepository roleRepository, PermissionsRepository permissionsRepository, UserRepository userRepository) {
-        this.roleRepository = roleRepository;
-        this.permissionsRepository = permissionsRepository;
-        this.userRepository = userRepository;
-    }
+    private final SystemConfigService systemConfigService;
     //create role
     //assign permission to role
     @Transactional
@@ -112,7 +110,18 @@ public class RoleService {
     @Transactional
     public void delete_role(Long id) throws NotFound{
         Role role=this.roleRepository.findRoleById(id).orElseThrow(()->new NotFound("Role not found"));
-        this.roleRepository.unlinkRoleFromAllUsers(id);
+        CachedSystemConfig config=this.systemConfigService.getConfig();
+        if (id.equals(config.customerRoleId())
+                || id.equals(config.guestRoleId())) {
+            throw new Confict("Cannot delete a default role. Change system configuration first.");
+        }
+        Long userid=JwtUtils.getIdUserLogin();
+        User user=this.userRepository.findById(userid).orElseThrow(()->new NotFound("User not found"));
+        Role userRole=user.getRoleEntity();
+        if (userRole.getLevel()>=role.getLevel()){
+            throw new Forbidden("You don't have permission to delete role at this level");
+        }
+        //this.roleRepository.unlinkRoleFromAllUsers(id);
         this.roleRepository.delete(role);
 
     }
