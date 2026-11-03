@@ -54,4 +54,9 @@ public class PanoramaScene {
     private boolean entry;
 
     private int sortOrder;
+
+    // Phương vị thật (độ, 0 = Bắc, tăng theo chiều kim đồng hồ) của yaw 0 trong ảnh này.
+    // Mỗi ảnh có gốc yaw riêng, nên viewer cần cột này để giữ đúng hướng nhìn khi đổi
+    // scene. null = chưa biết, viewer giữ nguyên con số yaw.
+    private Double heading;
 }

@@ -44,13 +44,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-// Đồ thị tour 360° của 1 hotel. NGUỒN SỰ THẬT của "có những panorama nào, thuộc
-// đâu" là module media (ảnh PANORAMA + chủ sở hữu hotel/room, upload ở trang
-// quản lý hotel/room). Mỗi ảnh PANORAMA có đúng 1 PanoramaScene = metadata phía
-// tour (tên vi/en, cờ điểm bắt đầu) + đầu mút cho hotspot; scene được TỰ SINH
-// (xem provisionForMedia/ensureScenes) và phạm vi của nó luôn khớp chủ ảnh —
-// không tạo/chuyển/xoá scene bằng tay nữa. Xoá panorama xử lý ở module media
-// (MediaService.delete + TourMediaDeleteHook).
+
 @Service
 public class TourService {
     private static final Logger log = LoggerFactory.getLogger(TourService.class);
@@ -76,11 +70,6 @@ public class TourService {
         this.authorizeUtil = authorizeUtil;
     }
 
-    // ---------- đọc (public) ----------
-
-    // roomId == null: xem từ gốc (thumbnail hotel) -> bắt đầu ở scene entry cấp
-    // hotel. roomId != null: xem trực tiếp 1 phòng -> bắt đầu ở scene entry của
-    // phòng đó. Cả 2 trường hợp đều trả CẢ đồ thị hotel để đi tiếp qua hotspot.
     @Transactional(readOnly = true)
     public TourResponse getTour(Long hotelId, Long roomId) {
         return buildTour(hotelId, roomId);
@@ -114,10 +103,6 @@ public class TourService {
                 .getId();
     }
 
-    // ---------- editor (cần quyền sửa hotel) ----------
-
-    // Mở editor: bảo đảm MỌI ảnh PANORAMA của hotel (cấp hotel + các phòng) đều có
-    // scene (ảnh upload từ trước, hoặc sự kiện tự sinh bị lỗi) rồi trả tour.
     @Transactional
     public TourResponse syncTour(Long hotelId) throws Exception {
         Hotel hotel = hotelRepository.findById(hotelId).orElseThrow(() -> new NotFound("Hotel not found"));
@@ -126,8 +111,6 @@ public class TourService {
         return buildTour(hotelId, null);
     }
 
-    // Đổi tên vi/en và/hoặc đặt làm scene bắt đầu của phạm vi. Phạm vi KHÔNG đổi
-    // được ở đây — nó do nơi upload ảnh quyết định.
     @Transactional
     public SceneDto updateScene(String sceneId, UpdateSceneRequest req) throws Exception {
         PanoramaScene scene = findScene(sceneId);
@@ -136,6 +119,7 @@ public class TourService {
         scene.setNameVi(req.nameVi().trim());
         scene.setNameEn(blankToNull(req.nameEn()));
         if (req.sortOrder() != null) scene.setSortOrder(req.sortOrder());
+        if (req.heading() != null) scene.setHeading(normalizeYaw(req.heading()));
         if (Boolean.TRUE.equals(req.entry()) && !scene.isEntry()) {
             clearEntry(scopeScenes(scene.getHotel().getId(), scene.getRoom()));
             scene.setEntry(true);
@@ -144,8 +128,6 @@ public class TourService {
         return toDto(scene, loadHotspots(List.of(scene)).getOrDefault(scene.getId(), List.of()));
     }
 
-    // Ghi ĐÈ toàn bộ hotspot của 1 scene. rollbackFor=Exception: 1 hotspot sai
-    // (kể cả lỗi FK lúc flush) thì giữ nguyên danh sách cũ, không ghi dở.
     @Transactional(rollbackFor = Exception.class)
     public List<HotspotDto> saveHotspots(String sceneId, SaveHotspotsRequest req) throws Exception {
         PanoramaScene scene = findScene(sceneId);
@@ -383,7 +365,7 @@ public class TourService {
     private SceneDto toDto(PanoramaScene s, List<HotspotDto> hotspots) {
         return new SceneDto(s.getId(), s.getMedia().getId(), s.getMedia().getUrl(),
                 s.getRoom() == null ? null : s.getRoom().getId(),
-                s.getNameVi(), s.getNameEn(), s.isEntry(), s.getSortOrder(), hotspots);
+                s.getNameVi(), s.getNameEn(), s.isEntry(), s.getSortOrder(), s.getHeading(), hotspots);
     }
 
     private HotspotDto toDto(PanoramaHotspot h) {
