@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.config;
 
 import com.Mini_OTA.rebuild.domain.User;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -28,9 +27,6 @@ public class CustomUserDetailloading implements UserDetails {
     }
     public User getUser() {
         return user;
-    }
-    public RoleEnum getRole() {
-        return user.getRole();
     }
     public String getName() {
         return user.getFullName();

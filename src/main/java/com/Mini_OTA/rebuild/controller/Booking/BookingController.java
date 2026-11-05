@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqREADHOTELDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResMyBookingDTO;
+import com.Mini_OTA.rebuild.service.BookingCancellationService;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
@@ -20,8 +21,10 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class BookingController {
     private final BookingService bookingService;
-    public BookingController(BookingService bookingService) {
+    private final BookingCancellationService bookingCancellationService;
+    public BookingController(BookingService bookingService, BookingCancellationService bookingCancellationService) {
         this.bookingService = bookingService;
+        this.bookingCancellationService = bookingCancellationService;
     }
     // Public — đặt phòng không cần tài khoản (xem BookingService.create:
     // có JWT thì gắn user, không thì bắt buộc guestFullName/guestEmail/
@@ -30,15 +33,20 @@ public class BookingController {
     @PostMapping("/bookings")
     @ResponseBody
     @ApiMessage("Create a booking")
-    public ResponseEntity<ResBookingDTO> create(@Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(this.bookingService.create(reqCreateBookingDTO));
+    // Header Idempotency-Key bắt buộc (FE sinh UUID mỗi lần bấm "Đặt phòng",
+    // retry thì gửi lại đúng key): 201 = booking mới, 200 = trả lại booking
+    // cũ của key đó (xem BookingService.create).
+    public ResponseEntity<ResBookingDTO> create(@RequestHeader("Idempotency-Key") String idempotencyKey,
+                                                @Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) {
+        BookingService.CreateResult result = this.bookingService.create(idempotencyKey, reqCreateBookingDTO);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.booking());
     }
     // Public — tra cứu booking bằng chính booking id + email đã đặt (không
     // cần đăng nhập), đúng model "quản lý bằng email, sđt, booking id".
     @GetMapping("/bookings/lookup")
     @ResponseBody
     @ApiMessage("Look up a booking by id and email")
-    public ResponseEntity<Booking> lookup(@RequestParam("id") Long id, @RequestParam("email") String email) throws Exception {
+    public ResponseEntity<ResBookingDTO> lookup(@RequestParam("id") Long id, @RequestParam("email") String email) throws Exception {
         return ResponseEntity.ok(this.bookingService.lookup(id, email));
     }
     @GetMapping("/bookings")
@@ -68,16 +76,16 @@ public class BookingController {
     @PreAuthorize("hasAnyAuthority('BOOKING_CANCEL_OWN', 'BOOKING_CANCEL_ROOM', 'BOOKING_CANCEL_ALL')")
     @ResponseBody
     @ApiMessage("User cancel a booking")
-    public ResponseEntity<Void> cancelBooking(@PathVariable("id") Long bookingId) throws Exception {
-        this.bookingService.cancel(bookingId);
+    public ResponseEntity<Void> cancelBooking(@PathVariable("id") Long bookingId) {
+        this.bookingCancellationService.cancel(bookingId);
         return ResponseEntity.ok().build();
     }
     @GetMapping("/bookings/{id}")
     @PreAuthorize("hasAnyAuthority('BOOKING_READ_ALL','BOOKING_READ_OWN','BOOKING_READ_HOTEL')")
     @ResponseBody
     @ApiMessage("Get a booking")
-    public ResponseEntity<Booking> getBookingById(@PathVariable("id") Long bookingId) throws Exception {
-        return ResponseEntity.ok(this.bookingService.fetch_id(bookingId));
+    public ResponseEntity<ResBookingDTO> getBookingById(@PathVariable("id") Long bookingId) throws Exception {
+        return ResponseEntity.ok(this.bookingService.fetchDetail(bookingId));
     }
 
 }

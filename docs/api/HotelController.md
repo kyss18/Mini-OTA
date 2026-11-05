@@ -73,9 +73,10 @@ Source: [HotelController.java](../../src/main/java/com/Mini_OTA/rebuild/controll
 
 ## `DELETE /api/v1/hotels/{id}`
 
-- **Auth:** `HOTEL_DELETE`
+- **Auth:** `HOTEL_DELETE_OWN` (own hotel only) or `HOTEL_DELETE_ALL`
 - **Path param:** `id` (Long)
-- **Response:** `200`, no body. Also removes on-disk uploaded images for the hotel (`app.storage.hotel-root`), if any.
+- **Also deletes** all images of the hotel and of every one of its rooms (`media_assets`: thumbnails + 360° panoramas — the R2 objects are removed once the transaction commits) plus the hotel's whole 360° tour. One transaction: if the delete fails, nothing is removed. No `409`: hotspots only link panoramas of the same hotel, so nothing outside is left pointing in.
+- **Response:** `200`, no body.
 
 ## Not currently active
 

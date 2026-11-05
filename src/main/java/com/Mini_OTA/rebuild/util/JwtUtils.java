@@ -4,7 +4,6 @@ import com.Mini_OTA.rebuild.config.CustomUserDetailloading;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +19,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.security.Key;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,6 +39,18 @@ public class JwtUtils {
     private long accessTokenValidityInSeconds;
     @Value("${project.jwt.refresh-token-validity-in-seconds}")
     private long refreshTokenValidityInSeconds;
+    public String guestToken(String emailVerified) {
+        Instant now = Instant.now();
+        Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuedAt(now)
+                .expiresAt(validity)
+                .subject(emailVerified)
+                .claim("role", "GUEST") //extra content
+                .build();
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
+    }
 
     public static Optional<String> getCurrentUserLogin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -91,7 +103,6 @@ public class JwtUtils {
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(userDetailloading.getEmail())
-                .claim("role", userDetailloading.getRole()) //extra content
                 .claim("user", restLoginDTO)
                 .build();
 
@@ -114,7 +125,6 @@ public class JwtUtils {
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(user.getEmail())
-                .claim("role", RoleEnum.CUSTOMER) //extra content
                 .claim("user", restLoginDTO)
                 .build();
 

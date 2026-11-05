@@ -15,11 +15,10 @@ Account registration and management. Passwords are BCrypt-hashed server-side.
     "username": "janedoe",
     "email": "jane@example.com",
     "password": "P@ssw0rd!",
-    "phone": "0912345678",
-    "role": "CUSTOMER"
+    "phone": "0912345678"
   }
   ```
-  `fullName`, `username`, `email`, `password`, `phone` are required; `email` must be valid; `phone` must match `^\+?[0-9]{10,15}$`. `role` is one of `RoleEnum`: `CUSTOMER`, `ADMIN` (optional — defaults are service-controlled).
+  `fullName`, `username`, `email`, `password`, `phone` are required; `email` must be valid; `phone` must match `^\+?[0-9]{10,15}$`.
 - **Response** — `data`: created user as [`ResUser`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUser.java):
   ```json
   {
@@ -28,7 +27,6 @@ Account registration and management. Passwords are BCrypt-hashed server-side.
     "fullName": "Jane Doe",
     "username": "janedoe",
     "phone": "0912345678",
-    "role": "CUSTOMER",
     "createdAt": "2026-08-24T10:00:00Z",
     "updatedAt": "2026-08-24T10:00:00Z",
     "createdBy": null,

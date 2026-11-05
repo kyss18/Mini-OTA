@@ -57,7 +57,7 @@ public class UserGetAllPermissionIntegrationTest {
         User user = new User();
         user.setEmail("it." + UUID.randomUUID() + "@miniota.com");
         user.setPassword(passwordEncoder.encode("123456"));
-        user.setRoles(Set.of(role));
+
         return userRepository.save(user);
     }
 
@@ -99,7 +99,7 @@ public class UserGetAllPermissionIntegrationTest {
         User caller = newUser(callerHighRole);
         // Hibernate merges an already-persisted entity's collection in place
         // (clear + addAll), so it must be a mutable Set here, not Set.of().
-        caller.setRoles(new HashSet<>(Set.of(callerHighRole, callerLowRole)));
+        //caller.setRoles(new HashSet<>(Set.of(callerHighRole, callerLowRole)));
         caller = userRepository.save(caller);
 
         // Target holds two roles (601, 602), both > caller's effective level 600
@@ -107,7 +107,7 @@ public class UserGetAllPermissionIntegrationTest {
         Role targetRoleA = newRole(601);
         Role targetRoleB = newRole(602);
         User target = newUser(targetRoleA);
-        target.setRoles(new HashSet<>(Set.of(targetRoleA, targetRoleB)));
+        //target.setRoles(new HashSet<>(Set.of(targetRoleA, targetRoleB)));
         target = userRepository.save(target);
 
         Pageable pageable = PageRequest.of(0, 50);

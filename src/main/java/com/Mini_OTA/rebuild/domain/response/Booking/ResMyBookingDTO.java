@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.domain.response.Booking;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import lombok.Data;
 
@@ -18,6 +19,9 @@ public class ResMyBookingDTO {
     private LocalDate checkOut;
     private BigDecimal amount;
     private PaymentStatus paymentStatus;
+    // null = chưa bắt đầu thanh toán (xem Booking.getPaymentProvider()).
+    private PaymentProvider paymentProvider;
+    private String stripePaymentIntentId;
     private List<BookingRoomItem> bookingRooms;
 
     @Data
@@ -42,6 +46,8 @@ public class ResMyBookingDTO {
         dto.setCheckOut(b.getCheckOut());
         dto.setAmount(b.getAmount());
         dto.setPaymentStatus(b.getPaymentStatus());
+        dto.setPaymentProvider(b.getPaymentProvider());
+        dto.setStripePaymentIntentId(b.getStripePaymentId());
         dto.setBookingRooms(b.getBookingRooms() == null ? List.of() : b.getBookingRooms().stream().map(br -> {
             BookingRoomItem item = new BookingRoomItem();
             item.setId(br.getId());

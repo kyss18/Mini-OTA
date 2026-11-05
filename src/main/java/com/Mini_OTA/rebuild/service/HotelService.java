@@ -9,6 +9,7 @@ import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -32,10 +34,11 @@ public class HotelService {
 
     private final RoomRepository roomRepository;
     private final RoomService roomService;
+    private final MediaService mediaService;
 
     public HotelService(HotelRepository hotelRepository, ProvinceRepository provinceRepository,
                         HotelStorage hotelStorage, WardRepository wardRepository, UserRepository userRepository, AuthorizeUtil authorizeUtil,
-                        RoomRepository roomRepository, RoomService roomService) {
+                        RoomRepository roomRepository, RoomService roomService, MediaService mediaService) {
         this.hotelRepository = hotelRepository;
         this.wardRepository = wardRepository;
         this.userRepository = userRepository;
@@ -43,6 +46,7 @@ public class HotelService {
 
         this.roomRepository = roomRepository;
         this.roomService = roomService;
+        this.mediaService = mediaService;
 
     }
 
@@ -172,6 +176,11 @@ public class HotelService {
         return resUserPagniate;
 
     }
+    // Xoá khách sạn kéo theo TOÀN BỘ ảnh của nó và của mọi phòng (thumbnail + panorama;
+    // file R2 xoá sau khi commit) cùng tour 360° (khoá ngoại ON DELETE CASCADE), tất cả
+    // trong một transaction — lỗi thì rollback hết. Không cần cảnh báo hotspot như xoá
+    // phòng: hotspot chỉ nối trong cùng khách sạn nên không còn gì tham chiếu ở ngoài.
+    @Transactional(rollbackFor = Exception.class)
     public void delete_hotel(Long id) throws IOException,NotFound,Forbidden{
         //this.fileService.delete_HotelImg(id);
         Long user_id= JwtUtils.getIdUserLogin();
@@ -187,6 +196,10 @@ public class HotelService {
                 throw new Forbidden("You are not authorized to update this hotel");
             }
         }
+        for (Room room : this.roomRepository.findByHotel_Id(id)) {
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
+        }
+        this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
         this.hotelRepository.deleteById(hotel.get().getId());
         //this.fileService.delete_hotel(id);
     }

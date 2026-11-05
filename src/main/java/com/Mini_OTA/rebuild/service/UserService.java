@@ -10,7 +10,6 @@ import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
@@ -45,7 +44,6 @@ public class UserService {
         User user=new User();
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
-        user.setRole(req.getRole() != null ? req.getRole() : RoleEnum.CUSTOMER);
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
     user.setUserName(req.getUsername());
@@ -71,7 +69,6 @@ public class UserService {
         resUserCreate.setFullName(save_user.getFullName());
         resUserCreate.setPhone(save_user.getPhone());
         resUserCreate.setUsername(save_user.getUserName());
-        resUserCreate.setRole(save_user.getRole());
         resUserCreate.setCreatedAt(save_user.getCreatedAt());
         resUserCreate.setUpdatedAt(save_user.getUpdatedAt());
         resUserCreate.setCreatedBy(save_user.getCreatedBy());
@@ -127,7 +124,6 @@ public class UserService {
             resUserCreate.setFullName(optionalUser.get().getFullName());
             resUserCreate.setPhone(optionalUser.get().getPhone());
             resUserCreate.setUsername(optionalUser.get().getUserName());
-            resUserCreate.setRole(optionalUser.get().getRole());
             resUserCreate.setCreatedAt(optionalUser.get().getCreatedAt());
             resUserCreate.setUpdatedAt(optionalUser.get().getUpdatedAt());
             resUserCreate.setCreatedBy(optionalUser.get().getCreatedBy());
@@ -199,19 +195,11 @@ public class UserService {
             if (req.getPassword() != null && !req.getPassword().isBlank()) {
                 user.setPassword(passwordEncoder.encode(req.getPassword()));
             }
-            // Tự sửa hồ sơ mình (không có USER_UPDATE) thì KHÔNG được đổi role
-            // — chặn đường tự nâng quyền lên ADMIN qua chính API sửa hồ sơ này.
-            // Admin/staff có USER_UPDATE sửa user khác thì vẫn đổi role được
-            // như cũ.
-            if (hasUpdateAuthority) {
-                user.setRole(req.getRole());
-            }
             user.setFullName(req.getFullName());
             user.setPhone(req.getPhone());
             user.setUserName(req.getUsername());
             User save_user= this.userRepository.save(user);
             ResUser resUserUpdate=new ResUser();
-            resUserUpdate.setRole(save_user.getRole());
             resUserUpdate.setCreatedAt(save_user.getCreatedAt());
             resUserUpdate.setUpdatedAt(save_user.getUpdatedAt());
             resUserUpdate.setCreatedBy(save_user.getCreatedBy());
@@ -244,7 +232,6 @@ public class UserService {
             resUser.setFullName(t.getFullName());
             resUser.setPhone(t.getPhone());
             resUser.setUsername(t.getUserName());
-            resUser.setRole(t.getRole());
             resUser.setCreatedAt(t.getCreatedAt());
             resUser.setUpdatedAt(t.getUpdatedAt());
             resUser.setCreatedBy(t.getCreatedBy());
@@ -255,9 +242,7 @@ public class UserService {
             // fetch_all chạy trong request HTTP bình thường (có Hibernate
             // session mở sẵn, khác StartupRunner) nên load lazy ở đây an toàn.
             resUser.setHotelId(t.getHotel() != null ? t.getHotel().getId() : null);
-            // Vai trò THẬT (khác field "role" cosmetic ở trên) — cho trang
-            // Quản lý user hiển thị cột "Vai trò" theo yêu cầu, thay vì chỉ
-            // trưng RoleEnum không có ý nghĩa phân quyền thật.
+            // Vai trò THẬT — cho trang Quản lý user hiển thị cột "Vai trò" theo yêu cầu.
             resUser.setRoleId(t.getRoleEntity() != null ? t.getRoleEntity().getId() : null);
             resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
@@ -295,7 +280,6 @@ public class UserService {
             resUser.setFullName(t.getFullName());
             resUser.setPhone(t.getPhone());
             resUser.setUsername(t.getUserName());
-            resUser.setRole(t.getRole());
             resUser.setCreatedAt(t.getCreatedAt());
             resUser.setUpdatedAt(t.getUpdatedAt());
             resUser.setCreatedBy(t.getCreatedBy());
@@ -483,7 +467,6 @@ public class UserService {
         resUser.setFullName(saved.getFullName());
         resUser.setPhone(saved.getPhone());
         resUser.setUsername(saved.getUserName());
-        resUser.setRole(saved.getRole());
         resUser.setCreatedAt(saved.getCreatedAt());
         resUser.setUpdatedAt(saved.getUpdatedAt());
         resUser.setCreatedBy(saved.getCreatedBy());

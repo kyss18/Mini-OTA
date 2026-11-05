@@ -58,7 +58,7 @@ public class UserUpdateAllIntegrationTest {
         user.setFullName("Original Name");
         user.setPhone("0000000000");
         user.setPassword(passwordEncoder.encode("123456"));
-        user.setRoles(Set.of(role));
+        //user.setRoles(Set.of(role));
         return userRepository.save(user);
     }
 

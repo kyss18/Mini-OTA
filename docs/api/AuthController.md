@@ -71,3 +71,34 @@ curl http://localhost:8080/api/v1/auth/refresh \
   All fields required.
 - **Behavior:** looks up `social:<sessionId>` in Redis; `404`/error if not found or expired. On success, creates the user, deletes the Redis session key, and returns a normal login payload.
 - **Response** — `data`: same shape as `/login`'s `data` (`access_token` + `user`), and sets the refresh-token cookie.
+
+## `POST /api/v1/auth/guest/send-otp`
+
+- **Auth:** Public
+- **Purpose:** emails a six-digit OTP so a guest can confirm a booking. The email's subject is "Confirm Booking" and the code expires in 15 minutes.
+- **Body:**
+  ```json
+  {
+    "email": "abc@gmail.com"
+  }
+  ```
+  Required; must be a valid lowercase email.
+- **Behavior:** stores an HMAC-SHA-256 hash of the email and OTP in Redis under `guest_booking:<email>` with a 15-minute TTL. A resend replaces the previous OTP and restarts the TTL.
+- **Response** — `200` with `message: "Send Email success"` and no `data`, only after the mail server accepts the email. The OTP and its hash are never returned.
+- **Errors:** `400` for an invalid email; `503` if the email could not be sent.
+
+## `POST /api/v1/auth/guest/verify-otp`
+
+- **Auth:** Public
+- **Purpose:** checks the OTP sent by `/guest/send-otp`. A code works only once.
+- **Body:**
+  ```json
+  {
+    "email": "abc@gmail.com",
+    "otp": "012345"
+  }
+  ```
+  Both required. `otp` is a string of exactly six digits.
+- **Behavior:** compares the OTP with the hash in `guest_booking:<email>` and deletes the entry on success. The fifth wrong guess invalidates the OTP; a resend issues a new OTP with a fresh count, stored under `guest_booking_attempts:<email>:<hash>`.
+- **Response** — `200` with `message: "Verified success"` and no `data`.
+- **Errors:** `400` with `error: "This OTP invalid"` if the OTP is wrong, expired, already used, invalidated, or was never issued. `400` with a validation message if the email or OTP is malformed.

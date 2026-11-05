@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
 import com.Mini_OTA.rebuild.util.JwtUtils;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -28,8 +27,6 @@ public class User {
     @JsonIgnore
     private String password;
     private String phone;
-    @Enumerated(EnumType.STRING)
-    private RoleEnum role;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "America/Los_Angeles")
     private Instant createdAt;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "UTC")
@@ -47,6 +44,7 @@ public class User {
     private String createdBy;
 
     private String updatedBy;
+    private Boolean isRegister=false;
 
     // Set by an admin (UserService.require_password_change); PasswordChangeRequiredFilter blocks
     // every protected API until the user completes the forced password change.
@@ -87,6 +85,12 @@ public class User {
     public void updateDate(){
         this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
         this.updatedAt=Instant.now();
+    }
+
+    // Admin is decided by the real Role (role_id), not by a separate column.
+    @JsonIgnore
+    public boolean isAdmin() {
+        return roleEntity != null && "ROLE_ADMIN".equals(roleEntity.getRoleName());
     }
 }
 

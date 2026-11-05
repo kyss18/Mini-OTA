@@ -61,7 +61,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
     @Test
     void computes_window_now_plus_36h_and_now_plus_2_months_with_no_bookings() throws Exception {
         when(roomRepository.findById(1L)).thenReturn(Optional.of(roomWithId(1L)));
-        when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any())).thenReturn(List.of());
+        when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any(), any())).thenReturn(List.of());
 
         LocalDate expectedMin = LocalDateTime.now().plusHours(36).toLocalDate();
         LocalDate expectedMax = LocalDate.now().plusMonths(2);
@@ -88,7 +88,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         Booking straddlesMax = booking(maxDate.minusDays(2), maxDate.plusDays(10));
 
         when(roomRepository.findById(1L)).thenReturn(Optional.of(roomWithId(1L)));
-        when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any()))
+        when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any(), any()))
                 .thenReturn(List.of(straddlesMin, inside, straddlesMax));
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
@@ -104,7 +104,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
             assertEquals(maxDate.minusDays(2), ranges.get(2).getStartDate());
             assertEquals(maxDate, ranges.get(2).getEndDate());
 
-            verify(bookingRepository, times(1)).findOverlappingByRoom(eq(1L), any(), any());
+            verify(bookingRepository, times(1)).findOverlappingByRoom(eq(1L), any(), any(), any());
         }
     }
 
@@ -114,6 +114,6 @@ public class RoomFetchIdUnavailableBookingLocalTest {
 
         assertThrows(ExceptMessage.class, () -> roomService.fetch_id(99L));
 
-        verify(bookingRepository, never()).findOverlappingByRoom(any(), any(), any());
+        verify(bookingRepository, never()).findOverlappingByRoom(any(), any(), any(), any());
     }
 }

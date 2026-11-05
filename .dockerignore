@@ -1,0 +1,28 @@
+# Những thứ KHÔNG gửi vào build context của Docker
+
+# Output build & cache Gradle - được tạo lại bên trong image
+build/
+.gradle/
+bin/
+out/
+
+# Bí mật: KHÔNG BAO GIỜ để lọt vào image
+.env
+.env.*
+
+# Dữ liệu chạy local
+uploads/
+*.log
+
+# IDE, git, tài liệu
+.git/
+.idea/
+.vscode/
+*.iml
+docs/
+HELP.md
+README.md
+
+# Chính các file Docker
+Dockerfile
+.dockerignore

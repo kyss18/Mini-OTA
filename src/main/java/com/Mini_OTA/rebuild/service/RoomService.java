@@ -14,6 +14,7 @@ import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import jakarta.transaction.Transactional;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -51,12 +52,13 @@ public class RoomService {
     private final WishlistRepository wishlistRepository;
     private final BookingRepository bookingRepository;
     private final BookingRoomRepository bookingRoomRepository;
+    private final MediaService mediaService;
 
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
                        RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
                        UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
-                       BookingRoomRepository bookingRoomRepository) {
+                       BookingRoomRepository bookingRoomRepository, MediaService mediaService) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.fileService = fileService;
@@ -70,6 +72,7 @@ public class RoomService {
         this.wishlistRepository = wishlistRepository;
         this.bookingRepository = bookingRepository;
         this.bookingRoomRepository = bookingRoomRepository;
+        this.mediaService = mediaService;
     }
 //before create room check if hotel exits in this user first
 
@@ -195,7 +198,7 @@ public class RoomService {
         // Cắt (clamp) từng booking về trong window ngay trong bộ nhớ:
         //   startDate = MAX(checkIn, minDate), endDate = MIN(checkOut, maxDate).
         List<ResUnavailableRange> unavailableRanges = new ArrayList<>();
-        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate)) {
+        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate, LocalDateTime.now())) {
             LocalDate startDate = booking.getCheckIn().isBefore(minDate) ? minDate : booking.getCheckIn();
             LocalDate endDate = booking.getCheckOut().isAfter(maxDate) ? maxDate : booking.getCheckOut();
             unavailableRanges.add(new ResUnavailableRange(startDate, endDate));
@@ -280,8 +283,14 @@ public class RoomService {
         return res;
     }
 
+    // Xoá phòng kéo theo TOÀN BỘ ảnh của phòng (thumbnail + panorama; file R2 xoá sau khi
+    // commit) và tour của phòng (khoá ngoại ON DELETE CASCADE) — cùng transaction, lỗi
+    // thì rollback hết.
+    // cascade = false (mặc định): nếu panorama của phòng đang được hotspot Ở NGOÀI phòng
+    // trỏ tới (thường là hotspot "vào phòng" ở hành lang) thì CHẶN bằng 409 kèm danh sách
+    // để người dùng xác nhận. cascade = true: xoá luôn, các hotspot đó biến mất theo.
     @Transactional
-    public void delete_room(Long room_id) throws Exception,Forbidden {
+    public void delete_room(Long room_id, boolean cascade) throws Exception,Forbidden {
         Optional<Room> optionalRoom=this.roomRepository.findDetail(room_id);
         if (optionalRoom.isPresent()){
             Long roomHotelId=optionalRoom.get().getHotel().getId();
@@ -292,7 +301,14 @@ public class RoomService {
                     throw new Forbidden("You are not authorized to delete this room");
                 }
             }
+            if (!cascade){
+                List<String> blockers = this.mediaService.findOwnerBlockers(MediaOwnerType.ROOM, room_id);
+                if (!blockers.isEmpty()){
+                    throw new Confict(blockers);
+                }
+            }
             Room room=optionalRoom.get();
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room_id);
             this.roomRepository.deleteById(room_id);
            // this.fileService.delete_room(room.getHotel().getId(),room.getId());
             recalculateAveragePrice(roomHotelId);
@@ -457,7 +473,7 @@ public class RoomService {
         // gồm nhiều room — roomId đúng phải lấy từ BookingRoom.room, không
         // còn Booking.getRoom() (đã bỏ khi 1 booking hỗ trợ nhiều room).
         LocalDate today = LocalDate.now();
-        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today);
+        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today, LocalDateTime.now());
 
         Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
         for (BookingRoom bookingRoom : bookingRooms) {

@@ -98,7 +98,10 @@ public class PasswordResetService {
         if (optionalUser.isEmpty()) {
             return new ResPasswordResetVerify(false, null, false);
         }
-        return new ResPasswordResetVerify(true, session.getExpiresAt(), requiresOldPassword(session, optionalUser.get()));
+        // Possessing the link (CHANGE_PASSWORD or FORGOT_PASSWORD) is now sufficient proof on its
+        // own — no longer re-asks for the current password. requireOldPassword stays in the
+        // response shape (always false) so older FE builds that still branch on it keep working.
+        return new ResPasswordResetVerify(true, session.getExpiresAt(), false);
     }
 
     public void changePassword(ReqPasswordChangeDTO req) throws ExceptMessage, MessagingException {
@@ -108,15 +111,6 @@ public class PasswordResetService {
         }
         User user = this.userRepository.findById(session.getUserId())
                 .orElseThrow(() -> new ExceptMessage("Reset token is invalid or expired"));
-        // The token is not consumed on a wrong old password, so the user can retry while the link is valid.
-        if (requiresOldPassword(session, user)) {
-            if (req.getOldPassword() == null || req.getOldPassword().isBlank()) {
-                throw new ExceptMessage("Old password is required");
-            }
-            if (!passwordEncoder.matches(req.getOldPassword(), user.getPassword())) {
-                throw new ExceptMessage("Old password is incorrect");
-            }
-        }
         // OAuth-only users have no password yet, so there is nothing to compare against.
         if (user.getPassword() != null && passwordEncoder.matches(req.getNewPassword(), user.getPassword())) {
             throw new ExceptMessage("New password must be different from the current password");
@@ -128,12 +122,6 @@ public class PasswordResetService {
         redisTemplate.delete(PASSWORD_RESET_PREFIX + HashUtils.sha256Hex(req.getToken()));
         redisTemplate.delete(PASSWORD_RESET_USER_PREFIX + session.getUserId());
         this.emailService.sendPasswordChangedEmail(user.getEmail(), CHANGED_AT_FORMAT.format(Instant.now()));
-    }
-
-    // Only a logged-in change request asks for the old password; a forgot-password link can't,
-    // and OAuth-only users have no password to check.
-    private boolean requiresOldPassword(PasswordResetSession session, User user) {
-        return session.getPurpose() == PasswordResetPurpose.CHANGE_PASSWORD && user.getPassword() != null;
     }
 
     private PasswordResetSession findSession(String rawToken) {

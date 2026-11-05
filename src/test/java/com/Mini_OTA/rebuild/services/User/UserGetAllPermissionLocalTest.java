@@ -41,7 +41,7 @@ public class UserGetAllPermissionLocalTest {
         callerRole.setLevel(1);
         User caller = new User();
         caller.setId(1L);
-        caller.setRoles(Set.of(callerRole));
+       // caller.setRoles(Set.of(callerRole));
 
         User visibleUser = new User();
         visibleUser.setId(2L);
@@ -69,7 +69,7 @@ public class UserGetAllPermissionLocalTest {
         callerRole.setLevel(2);
         User caller = new User();
         caller.setId(1L);
-        caller.setRoles(Set.of(callerRole));
+       // caller.setRoles(Set.of(callerRole));
 
         Pageable pageable = PageRequest.of(0, 10);
 

@@ -85,6 +85,18 @@ only enforced in `BookingService.create`, not by a DB constraint.
 
 Booking.room is NOT NULL — every booking must reference a room.
 
+Booking.stripePaymentId (`stripe_payment_id`, String, nullable, unique) — the
+Stripe PaymentIntent id (`pi_xxx`); NULL when the booking is not paid via Stripe.
+
+Booking.captureStatus (`capture_status`, enum `CaptureStatus`
+NOT_STARTED/IN_PROGRESS/SUCCEEDED/FAILED, nullable — NULL = NOT_STARTED) and
+Booking.captureStartedAt (`capture_started_at`, LocalDateTime, nullable) — the
+Stripe manual-capture claim. Only written while holding a PESSIMISTIC_WRITE
+lock (`BookingRepository.findByIdForUpdate`, via `CaptureTransactionService`).
+
+PaymentStatus.PROCESSING — Stripe payment processing or authorized but not yet
+captured; the booking is not cancelled on expiry and still blocks its rooms.
+
 ## Amenities / View Rules
 
 `name` and `icon` are both NOT NULL, and `name` is unique, on both Amenities
@@ -93,9 +105,7 @@ and View.
 ## Role Rules
 
 `roleName` NOT NULL + unique. `active` NOT NULL, defaults to `true`. `level`
-NOT NULL (hierarchy rank). User also has its own `role` enum column
-(RoleEnum: CUSTOMER/ADMIN) independent of the User↔Role↔Permission RBAC
-relation — the two are not kept in sync by the entity code.
+NOT NULL (hierarchy rank).
 
 ## Review Rules
 
@@ -134,7 +144,6 @@ Discounts.discountValue. Never use double.
 
 ## Enums
 
-- RoleEnum (CUSTOMER, ADMIN) — User.role, stored as STRING
 - PaymentStatus (Pending, Completed, Cancelled) — Booking.paymentStatus, stored as STRING
 - DiscountUnit (PERCENT, FIXED_AMOUNT) — Discounts.unit, stored as STRING
 - AuthProvider (LOCAL, GOOGLE) — exists in util/constant but is not referenced by any entity field

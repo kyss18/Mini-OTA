@@ -43,5 +43,11 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         res.addHeader(HttpHeaders.SET_COOKIE, springCookie.toString());
         res.sendRedirect(frontendUrl);
 
+        // 1-time code, NOT a token — see AuthService.loginByGoogleOAuth. The FE
+        // exchanges it server-to-server for the real session; nothing usable
+        // on its own ever sits in the redirect URL or browser history.
+        String code = this.authService.loginByGoogleOAuth(email, name);
+        String separator = frontendUrl.contains("?") ? "&" : "?";
+        res.sendRedirect(frontendUrl + separator + "code=" + URLEncoder.encode(code, StandardCharsets.UTF_8));
     }
 }
