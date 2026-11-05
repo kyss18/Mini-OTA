@@ -347,7 +347,6 @@ public class BookingService {
         res.setPaymentProvider(booking.getPaymentProvider());
         res.setStripePaymentIntentId(booking.getStripePaymentId());
         res.setExpirationTime(booking.getExpirationTime());
-        res.setServerTime(LocalDateTime.now());
         res.setTotalAmount(booking.getAmount());
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
@@ -399,9 +398,8 @@ public class BookingService {
         }
         throw new ExceptMessage("This booking is not exist");
     }
-    // GET /bookings/{id}: trả ResBookingDTO (không lộ entity Booking/User).
-    // Chủ booking hoặc ADMIN xem được; không tồn tại / không có quyền đều
-    // trả cùng 1 lỗi để không lộ booking id nào có thật.
+    // Giống fetch_id (chủ booking hoặc admin) nhưng trả DTO cho trang thanh toán,
+    // không lộ entity thô (Booking + User + Room).
     public ResBookingDTO fetchDetail(Long id) throws ExceptMessage {
         Booking booking = this.bookingRepository.findById(id)
                 .orElseThrow(() -> new ExceptMessage("This booking is not exist"));
