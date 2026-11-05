@@ -24,6 +24,9 @@ public class ResBookingDTO {
     // Hạn chót thanh toán — quá giờ này cron tự huỷ booking (xem
     // BookingScheduler), FE dùng để hiện đồng hồ đếm ngược.
     private LocalDateTime expirationTime;
+    // Giờ hiện tại của server, cùng đồng hồ với expirationTime — FE lấy hiệu
+    // 2 mốc này để tính thời gian còn lại, không phải đoán múi giờ server.
+    private LocalDateTime serverTime;
     private BigDecimal totalAmount;
     private List<ResBookingRoomDTO> rooms;
     // Cho trang success (hiển thị hoá đơn trong lúc chờ webhook xác nhận

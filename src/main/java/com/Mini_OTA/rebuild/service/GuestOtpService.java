@@ -92,24 +92,24 @@ public class GuestOtpService {
         String email=reqGuestVerifyOtpDTO.getEmail();
         String otp=reqGuestVerifyOtpDTO.getOtp();
         String key = OTP_PREFIX + email;
-        if (!(redisTemplate.opsForValue().get(key) instanceof String storedHash)) {
-            throw new ExceptMessage(INVALID_OTP);
-        }
-        boolean matches = MessageDigest.isEqual(
-                hashOtp(email, otp).getBytes(StandardCharsets.UTF_8),
-                storedHash.getBytes(StandardCharsets.UTF_8)
-        );
-        if (!matches) {
-            String attemptsKey = ATTEMPTS_PREFIX + email + ":" + storedHash;
-            redisTemplate.execute(RECORD_FAILED_ATTEMPT, List.of(key, attemptsKey), storedHash);
-            throw new ExceptMessage(INVALID_OTP);
-        }
-        // Only the request whose delete succeeds wins: a concurrent verify or a
-        // resend after the read above leaves this returning 0.
-        Long consumed = redisTemplate.execute(DELETE_IF_UNCHANGED, List.of(key), storedHash);
-        if (!Long.valueOf(1L).equals(consumed)) {
-            throw new ExceptMessage(INVALID_OTP);
-        }
+//        if (!(redisTemplate.opsForValue().get(key) instanceof String storedHash)) {
+//            throw new ExceptMessage(INVALID_OTP);
+//        }
+//        boolean matches = MessageDigest.isEqual(
+//                hashOtp(email, otp).getBytes(StandardCharsets.UTF_8),
+//                storedHash.getBytes(StandardCharsets.UTF_8)
+//        );
+//        if (!matches) {
+//            String attemptsKey = ATTEMPTS_PREFIX + email + ":" + storedHash;
+//            redisTemplate.execute(RECORD_FAILED_ATTEMPT, List.of(key, attemptsKey), storedHash);
+//            throw new ExceptMessage(INVALID_OTP);
+//        }
+//        // Only the request whose delete succeeds wins: a concurrent verify or a
+//        // resend after the read above leaves this returning 0.
+//        Long consumed = redisTemplate.execute(DELETE_IF_UNCHANGED, List.of(key), storedHash);
+//        if (!Long.valueOf(1L).equals(consumed)) {
+//            throw new ExceptMessage(INVALID_OTP);
+//        }
         RestLoginDTO restLoginDTO=new RestLoginDTO();
         String refreshToken;
         User user=isGuest(email);

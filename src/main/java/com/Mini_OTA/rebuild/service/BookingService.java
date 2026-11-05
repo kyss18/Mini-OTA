@@ -347,6 +347,7 @@ public class BookingService {
         res.setPaymentProvider(booking.getPaymentProvider());
         res.setStripePaymentIntentId(booking.getStripePaymentId());
         res.setExpirationTime(booking.getExpirationTime());
+        res.setServerTime(LocalDateTime.now());
         res.setTotalAmount(booking.getAmount());
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
