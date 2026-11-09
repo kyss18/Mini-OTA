@@ -103,7 +103,8 @@ public class RoleDefaultCreateUserIntegrationTest extends RoleDefaultFixture {
                 + "}";
 
         mockMvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.roleId").value(member.getId()));
 
         Long savedRole = jdbc.queryForObject("SELECT role_id FROM users WHERE email = ?", Long.class, email);
         assertEquals(member.getId(), savedRole, "signup must get the default, never the requested Admin role");

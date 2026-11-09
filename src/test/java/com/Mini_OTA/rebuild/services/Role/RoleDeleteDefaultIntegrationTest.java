@@ -54,11 +54,15 @@ public class RoleDeleteDefaultIntegrationTest extends RoleDefaultFixture {
     void delete_eligible_role_with_no_users() throws Exception {
         Role spare = newRoleCommitted("SPARE", 3, "WISHLIST_READ", "VIEW_READ");
         Map<Long, Long> usersBefore = userRoleSnapshot();
+        Map<Long, Boolean> flagsBefore = roleFlagSnapshot();
 
         deleteRole(adminUser, spare.getId()).andExpect(status().isOk());
 
         assertFalse(roleExists(spare.getId()));
         assertEquals(usersBefore, userRoleSnapshot());
+        flagsBefore.remove(spare.getId());
+        assertEquals(flagsBefore, roleFlagSnapshot(), "other roles untouched");
+        assertEquals(List.of(member.getId()), defaultIds());
     }
 
     @Test
@@ -134,8 +138,29 @@ public class RoleDeleteDefaultIntegrationTest extends RoleDefaultFixture {
         Map<Long, Boolean> flags = roleFlagSnapshot();
         Map<Long, Long> users = userRoleSnapshot();
 
-        deleteRole(null, editor.getId()).andExpect(status().isUnauthorized());
+        deleteRole(null, editor.getId())
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.statuscode").value(401));
+        mockMvc.perform(delete("/api/v1/roles/" + editor.getId()).header("Authorization", "Bearer not-a-real-token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.statuscode").value(401));
 
+        assertNothingChanged(flags, users);
+    }
+
+    @Test
+    void caller_with_no_assigned_role_is_rejected() throws Exception {
+        User noRole = newUserCommitted(null);
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
+
+        deleteRole(noRole, editor.getId())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.statuscode").value(403));
+        loginAs(noRole);
+        assertThrows(com.Mini_OTA.rebuild.domain.Forbidden.class, () -> roleService.delete_role(editor.getId()));
+
+        assertTrue(roleExists(editor.getId()));
         assertNothingChanged(flags, users);
     }
 
@@ -160,13 +185,15 @@ public class RoleDeleteDefaultIntegrationTest extends RoleDefaultFixture {
 
     @Test
     void delete_nonexistent_role_is_not_found() throws Exception {
+        Map<Long, Boolean> flags = roleFlagSnapshot();
         Map<Long, Long> users = userRoleSnapshot();
 
         deleteRole(adminUser, nonExistentRoleId())
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.statuscode").value(404));
+                .andExpect(jsonPath("$.statuscode").value(404))
+                .andExpect(jsonPath("$.error").value("Role not found"));
 
-        assertEquals(users, userRoleSnapshot());
+        assertNothingChanged(flags, users);
     }
 
     @Test

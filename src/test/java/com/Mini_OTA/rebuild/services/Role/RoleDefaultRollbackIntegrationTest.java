@@ -30,6 +30,8 @@ public class RoleDefaultRollbackIntegrationTest extends RoleDefaultFixture {
     void set_viewer_default_fails_after_clearing_member_flag_rolls_back() {
         Long viewerId = viewer.getId();
         Long memberId = member.getId();
+        Map<Long, Boolean> flagsBefore = roleFlagSnapshot();
+        Map<Long, Long> usersBefore = userRoleSnapshot();
         doThrow(new RuntimeException("injected failure: flag new default"))
                 .when(roleRepositorySpy).save(argThat((Role r) ->
                         r != null && viewerId.equals(r.getId()) && Boolean.TRUE.equals(r.getIsDefault())));
@@ -43,6 +45,8 @@ public class RoleDefaultRollbackIntegrationTest extends RoleDefaultFixture {
                 r != null && memberId.equals(r.getId()) && Boolean.FALSE.equals(r.getIsDefault())));
         // ...and the rollback restored it.
         assertEquals(List.of(memberId), defaultIds());
+        assertEquals(flagsBefore, roleFlagSnapshot());
+        assertEquals(usersBefore, userRoleSnapshot());
     }
 
     @Test

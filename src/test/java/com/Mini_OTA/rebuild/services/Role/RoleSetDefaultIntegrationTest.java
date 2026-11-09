@@ -36,24 +36,40 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
         assertEquals(List.of(member.getId()), defaultIds(), "Member must stay the only default");
     }
 
+    // Rejected requests: Member stays the only default AND no role flag or
+    // user assignment moved.
+    private void assertRejectedWithoutChanges(Map<Long, Boolean> flagsBefore, Map<Long, Long> usersBefore) {
+        assertMemberStillOnlyDefault();
+        assertEquals(flagsBefore, roleFlagSnapshot(), "role default flags must be unchanged");
+        assertEquals(usersBefore, userRoleSnapshot(), "user assignments must be unchanged");
+    }
+
     @Test
     void admin_sets_viewer_as_default() throws Exception {
         Map<Long, Long> usersBefore = userRoleSnapshot();
 
         putDefault(adminUser, viewer.getId())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.id").value(viewer.getId()));
+                .andExpect(jsonPath("$.data.id").value(viewer.getId()))
+                .andExpect(jsonPath("$.data.isDefault").value(true));
 
         assertEquals(List.of(viewer.getId()), defaultIds());
         assertFalse(roleFlagSnapshot().get(member.getId()));
+        assertTrue(roleFlagSnapshot().get(viewer.getId()));
         assertEquals(usersBefore, userRoleSnapshot());
     }
 
     @Test
     void admin_sets_editor_level3_as_default() throws Exception {
-        putDefault(adminUser, editor.getId()).andExpect(status().isOk());
+        Map<Long, Long> usersBefore = userRoleSnapshot();
+
+        putDefault(adminUser, editor.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(editor.getId()));
 
         assertEquals(List.of(editor.getId()), defaultIds());
+        assertFalse(roleFlagSnapshot().get(member.getId()));
+        assertEquals(usersBefore, userRoleSnapshot());
     }
 
     @Test
@@ -70,20 +86,26 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
 
     @Test
     void admin_selects_owner_level1_is_rejected() throws Exception {
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
+
         putDefault(adminUser, owner.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
 
-        assertMemberStillOnlyDefault();
+        assertRejectedWithoutChanges(flags, users);
     }
 
     @Test
     void admin_selects_admin_level2_is_rejected() throws Exception {
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
+
         putDefault(adminUser, admin.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
 
-        assertMemberStillOnlyDefault();
+        assertRejectedWithoutChanges(flags, users);
     }
 
     @Test
@@ -110,25 +132,40 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
     void caller_without_role_management_permission_is_rejected() throws Exception {
         Role adminNoPerm = newRoleCommitted("ADMIN_NOPERM", 2, "ROLE_READ");
         User caller = newUserCommitted(adminNoPerm);
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
 
         putDefault(caller, viewer.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
+        // Also when the target is the current default (no-op request).
+        putDefault(caller, member.getId())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.statuscode").value(403));
 
-        assertMemberStillOnlyDefault();
+        assertRejectedWithoutChanges(flags, users);
     }
 
     @Test
     void unauthenticated_caller_is_rejected() throws Exception {
-        putDefault((String) null, "{\"roleId\":" + viewer.getId() + "}")
-                .andExpect(status().isUnauthorized());
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
 
-        assertMemberStillOnlyDefault();
+        putDefault((String) null, "{\"roleId\":" + viewer.getId() + "}")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.statuscode").value(401));
+        putDefault("Bearer not-a-real-token", "{\"roleId\":" + viewer.getId() + "}")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.statuscode").value(401));
+
+        assertRejectedWithoutChanges(flags, users);
     }
 
     @Test
     void caller_with_no_assigned_role_is_rejected() throws Exception {
         User noRole = newUserCommitted(null);
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
 
         // HTTP: no role -> no permissions -> @PreAuthorize denies.
         putDefault(noRole, viewer.getId())
@@ -138,23 +175,40 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
         loginAs(noRole);
         assertThrows(Forbidden.class, () -> roleService.set_default_role(viewer.getId()));
 
-        assertMemberStillOnlyDefault();
+        assertRejectedWithoutChanges(flags, users);
     }
 
     @Test
     void missing_null_boolean_or_badly_formatted_roleId_is_validation_error() throws Exception {
         String auth = bearer(adminUser);
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
+        String vid = String.valueOf(viewer.getId());
+        // missing / null -> bean validation message
+        for (String body : List.of("{}", "{\"roleId\":null}")) {
+            putDefault(auth, body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.statuscode").value(400))
+                    .andExpect(jsonPath("$.error").value("Role ID is required"));
+            assertRejectedWithoutChanges(flags, users);
+        }
+        // wrong type / invalid format -> unreadable body
         for (String body : List.of(
-                "{}",
-                "{\"roleId\":null}",
                 "{\"roleId\":true}",
+                "{\"roleId\":false}",
                 "{\"roleId\":\"abc\"}",
+                "{\"roleId\":\"" + vid + "\"}",           // numeric string is not a JSON integer
                 "{\"roleId\":{}}",
-                "{\"roleId\":[1]}")) {
+                "{\"roleId\":[" + vid + "]}",
+                "{\"roleId\":" + vid + "e0}",               // exponent form -> float token
+                "{\"roleId\":99999999999999999999999}",     // overflows a long
+                "{\"roleId\":}",                             // malformed JSON
+                "not json",
+                "")) {
             putDefault(auth, body)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.statuscode").value(400));
-            assertMemberStillOnlyDefault();
+            assertRejectedWithoutChanges(flags, users);
         }
     }
 
@@ -162,19 +216,26 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
     void decimal_roleId_is_validation_error() throws Exception {
         // A fractional value is not a valid ID; it must not be truncated to
         // some other role's ID.
-        putDefault(bearer(adminUser), "{\"roleId\":" + viewer.getId() + ".5}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.statuscode").value(400));
-
-        assertMemberStillOnlyDefault();
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
+        for (String num : List.of(viewer.getId() + ".5", viewer.getId() + ".0", viewer.getId() - 1 + ".9")) {
+            putDefault(bearer(adminUser), "{\"roleId\":" + num + "}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.statuscode").value(400));
+            assertRejectedWithoutChanges(flags, users);
+        }
     }
 
     @Test
     void nonexistent_roleId_is_role_not_found() throws Exception {
+        Map<Long, Boolean> flags = roleFlagSnapshot();
+        Map<Long, Long> users = userRoleSnapshot();
+
         putDefault(adminUser, nonExistentRoleId())
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.statuscode").value(404));
+                .andExpect(jsonPath("$.statuscode").value(404))
+                .andExpect(jsonPath("$.error").value("Role not found"));
 
-        assertMemberStillOnlyDefault();
+        assertRejectedWithoutChanges(flags, users);
     }
 }

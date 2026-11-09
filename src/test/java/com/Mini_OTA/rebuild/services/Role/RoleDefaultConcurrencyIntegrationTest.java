@@ -48,6 +48,47 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
     }
 
     @Test
+    void db_rejects_two_concurrent_direct_default_writes_on_separate_connections() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            if (round > 0) freshFixture();
+            jdbc.update("UPDATE roles SET is_default = 0 WHERE is_default = 1"); // committed: no default
+            assertTrue(defaultIds().isEmpty());
+
+            List<String> results = race(List.<Callable<?>>of(
+                    () -> tx().execute(st -> {
+                        jdbc.update("UPDATE roles SET is_default = 1 WHERE roleid = ?", viewer.getId());
+                        sleepQuietly(200); // keep the transaction open so the writes overlap
+                        return null;
+                    }),
+                    () -> tx().execute(st -> {
+                        jdbc.update("UPDATE roles SET is_default = 1 WHERE roleid = ?", editor.getId());
+                        sleepQuietly(200);
+                        return null;
+                    })));
+
+            assertEquals(1, results.stream().filter("OK"::equals).count(), "round " + round + " " + results);
+            String failed = results.stream().filter(r -> !r.equals("OK")).findFirst().orElseThrow();
+            // InnoDB rejects the overlapping write either with a duplicate-key
+            // error on the unique guard or by rolling it back as a deadlock
+            // victim while it waits on that same index entry.
+            assertTrue(Set.of("DuplicateKeyException", "DataIntegrityViolationException",
+                            "CannotAcquireLockException", "DeadlockLoserDataAccessException").contains(failed),
+                    "round " + round + ": loser must be rejected by the database, got " + failed);
+            List<Long> defaults = defaultIds();
+            assertEquals(1, defaults.size(), "round " + round + " defaults=" + defaults);
+            assertTrue(Set.of(viewer.getId(), editor.getId()).contains(defaults.get(0)));
+        }
+    }
+
+    private static void sleepQuietly(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    @Test
     void two_concurrent_set_default_requests_leave_exactly_one_default() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
             if (round > 0) freshFixture();
@@ -60,6 +101,7 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
             assertEquals(1, defaults.size(), "round " + round + " defaults=" + defaults);
             assertTrue(Set.of(viewer.getId(), editor.getId()).contains(defaults.get(0)),
                     "round " + round + ": final default must be the last committed request's role");
+            assertFalse(roleFlagSnapshot().get(member.getId()), "round " + round + ": Member must be cleared");
         }
     }
 
