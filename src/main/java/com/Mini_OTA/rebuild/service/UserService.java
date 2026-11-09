@@ -41,15 +41,18 @@ public class UserService {
         if (optionalUser.isPresent()){
             throw new ExceptMessage("Email already exists");
         }
+        // Role is always the current default, chosen on the server — the
+        // request has no role field. Locked (FOR UPDATE) so a concurrent
+        // set-default / delete-role cannot change it under us. No default ->
+        // fail before anything is written.
+        Role defaultRole=this.find_default_role_for_update();
         User user=new User();
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
     user.setUserName(req.getUsername());
-        
-        this.roleRepository.findByRoleName("CUSTOMER")
-                .ifPresent(user::setRoleEntity);
+        user.setRoleEntity(defaultRole);
         if (req.getHotelId() != null) {
             if (req.getHotelId() == 0L) {
                 throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
@@ -88,6 +91,18 @@ public class UserService {
     // Get user by email
     public User save_user(User user) {
         return this.userRepository.save(user);
+    }
+    // Create a NEW user (guest, social sign-up) with the current default role,
+    // assigned here on the server. Any role already set on the entity is
+    // overwritten. No default -> Confict, nothing saved.
+    @Transactional
+    public User create_user_default_role(User user) {
+        user.setRoleEntity(this.find_default_role_for_update());
+        return this.userRepository.save(user);
+    }
+    private Role find_default_role_for_update() {
+        return this.roleRepository.findDefaultForUpdate()
+                .orElseThrow(() -> new Confict("No default role is configured"));
     }
     public User save_user_Provider(User user) {
         return this.userRepository.save(user);

@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.ServiceUnavailable;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqGuestVerifyOtpDTO;
@@ -115,14 +114,14 @@ public class GuestOtpService {
         return null;
     }
     public User createUser_Guest(ReqGuestVerifyOtpDTO reqGuestVerifyOtpDTO) throws ExceptMessage{
-        Role role=this.roleService.fetch_role(1L);
+        // Role comes from the current default (was hard-coded role id 1 =
+        // ROLE_ADMIN). Assigned and saved under the default-role lock.
         User user = new User();
         user.setEmail(reqGuestVerifyOtpDTO.getEmail());
         user.setFullName(reqGuestVerifyOtpDTO.getFullName());
         user.setPhone(reqGuestVerifyOtpDTO.getPhone());
         user.setIsRegister(true);
-        user.setRoleEntity(role);
-        return this.userService.save_user(user);
+        return this.userService.create_user_default_role(user);
     }
     private String hashOtp(String email, String otp) {
         return HashUtils.hmacSha256Hex(hmacSecret, email + ":" + otp);

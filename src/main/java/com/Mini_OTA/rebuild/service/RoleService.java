@@ -4,7 +4,6 @@ import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
-import com.Mini_OTA.rebuild.records.CachedSystemConfig;
 import com.Mini_OTA.rebuild.repository.PermissionsRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
@@ -27,7 +26,7 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionsRepository permissionsRepository;
     private final UserRepository userRepository;
-    private final SystemConfigService systemConfigService;
+
     //create role
     //assign permission to role
     @Transactional
@@ -101,29 +100,76 @@ public class RoleService {
         return this.roleRepository.save(role);
     }
     //detele role
-    // user_roles is owned by User.roles — Role.users is only the inverse side,
-    // so Hibernate does NOT clear the join rows when the Role is removed and
-    // MySQL rejects the delete (FK user_roles.role_id -> Roles.RoleID) as long
-    // as any user still holds the role. Drop all links in one bulk statement
-    // first, then delete the Role (Hibernate clears RolePermissions + Roles on
-    // flush).
+    // Users of the deleted role are moved to the current default role first
+    // (one bulk UPDATE), then the role is deleted — all in one transaction, so
+    // no user is ever left pointing at a missing role. Lock order matches
+    // set_default_role / UserService.create_user: default row first, then the
+    // role being deleted.
     @Transactional
     public void delete_role(Long id) throws NotFound{
-        Role role=this.roleRepository.findRoleById(id).orElseThrow(()->new NotFound("Role not found"));
-        CachedSystemConfig config=this.systemConfigService.getConfig();
-        if (id.equals(config.customerRoleId())
-                || id.equals(config.guestRoleId())) {
-            throw new Confict("Cannot delete a default role. Change system configuration first.");
-        }
-        Long userid=JwtUtils.getIdUserLogin();
-        User user=this.userRepository.findById(userid).orElseThrow(()->new NotFound("User not found"));
-        Role userRole=user.getRoleEntity();
+        Optional<Role> currentDefault=this.roleRepository.findDefaultForUpdate();
+        Role role=this.roleRepository.findByIdForUpdate(id).orElseThrow(()->new NotFound("Role not found"));
+
+        Role userRole=this.caller_role();
         if (userRole.getLevel()>=role.getLevel()){
             throw new Forbidden("You don't have permission to delete role at this level");
         }
-        //this.roleRepository.unlinkRoleFromAllUsers(id);
+        if (Boolean.TRUE.equals(role.getIsDefault())){
+            throw new Confict("Cannot delete the default role. Set another role as default first.");
+        }
+        Role defaultRole=currentDefault.orElseThrow(
+                ()->new Confict("No default role is configured. Set a default role before deleting roles."));
+        // Reassigning to the default must never grant more access than the
+        // deleted role had: smaller level = more privilege, and the default's
+        // permissions must be a subset of the deleted role's permissions.
+        if (defaultRole.getLevel()<role.getLevel()){
+            throw new Confict("Cannot delete role: the default role has a higher privilege level than this role");
+        }
+        if (!permission_ids(role).containsAll(permission_ids(defaultRole))){
+            throw new Confict("Cannot delete role: the default role grants permissions this role does not have");
+        }
+        this.userRepository.reassignRole(role,defaultRole);
         this.roleRepository.delete(role);
 
+    }
+    //set default role
+    // Lock the current default first, then the target (same order as
+    // delete_role / UserService.create_user). The old default is cleared and
+    // flushed BEFORE the target is flagged, so the unique "only_one_default"
+    // index never sees two defaults at once.
+    @Transactional
+    public Role set_default_role(Long roleId) throws NotFound,Forbidden{
+        Role callerRole=this.caller_role();
+        Optional<Role> currentDefault=this.roleRepository.findDefaultForUpdate();
+        Role target=this.roleRepository.findByIdForUpdate(roleId).orElseThrow(()->new NotFound("Role not found"));
+        if (target.getLevel()<=callerRole.getLevel()){
+            throw new Forbidden("You don't have permission to set a role at this level as default");
+        }
+        if (currentDefault.isPresent() && currentDefault.get().getId().equals(target.getId())){
+            return target;
+        }
+        if (currentDefault.isPresent()){
+            Role oldDefault=currentDefault.get();
+            oldDefault.setIsDefault(false);
+            this.roleRepository.saveAndFlush(oldDefault);
+        }
+        target.setIsDefault(true);
+        return this.roleRepository.save(target);
+    }
+    private Role caller_role() throws NotFound,Forbidden{
+        Long userid=JwtUtils.getIdUserLogin();
+        User user=this.userRepository.findById(userid).orElseThrow(()->new NotFound("User not found"));
+        Role userRole=user.getRoleEntity();
+        if (userRole==null){
+            throw new Forbidden("You don't have a role");
+        }
+        return userRole;
+    }
+    private Set<Long> permission_ids(Role role){
+        if (role.getPermissions()==null){
+            return Set.of();
+        }
+        return role.getPermissions().stream().map(Permission::getId).collect(Collectors.toSet());
     }
     //replace role permission from FE
     public Role replace_role_permission(RolePermissionRequest rolePermissionRequest,Long id) throws NotFound,ExceptMessage{
