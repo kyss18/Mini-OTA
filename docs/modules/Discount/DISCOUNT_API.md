@@ -146,6 +146,11 @@ FE tự tính **giá xem trước** theo đúng quy tắc mục 1 (file `src/lib
       "discounts": [
         { "discountId": 7, "name": "Ưu đãi mùa thu", "discountValue": 20, "discountUnit": "PERCENT",
           "nights": 2, "amount": 400000 }
+      ],
+      "nightly": [
+        { "date": "2026-10-30", "price": 1000000, "discount": 0,      "final": 1000000, "discountId": null },
+        { "date": "2026-10-31", "price": 1000000, "discount": 200000, "final": 800000,  "discountId": 7 },
+        { "date": "2026-11-01", "price": 1000000, "discount": 200000, "final": 800000,  "discountId": 7 }
       ]
     }
   ],
@@ -160,6 +165,7 @@ FE tự tính **giá xem trước** theo đúng quy tắc mục 1 (file `src/lib
 | `discountAmount` | Tổng tiền được giảm cả kỳ |
 | `payableAmount` | **Số tiền phải trả** = `subtotalAmount - discountAmount`. FE ưu tiên field này |
 | `rooms[].discounts[]` | Mỗi discount đã áp cho phòng đó: áp mấy đêm, giảm bao nhiêu (để in hoá đơn) |
+| `rooms[].nightly[]` | Giá **từng đêm** của phòng, theo thứ tự ngày: `date`, `price` (giá gốc), `discount` (số tiền giảm đêm đó), `final` (= `price - discount`), `discountId` (`null` nếu đêm đó không giảm). Σ `discount` = `rooms[].discountAmount`, Σ `final` = `rooms[].total`. Chốt lúc tạo booking (snapshot, bảng `booking_room_nights`); `lookup` và `GET /bookings/{id}` trả y hệt. Booking tạo trước khi có field này trả `[]`. |
 | `totalAmount` | **Số tiền khách thực trả** (đã trừ giảm giá) = `payableAmount` |
 
 `GET /api/v1/bookings/me` (trang "Đặt phòng của tôi"): mỗi booking thêm `subtotalAmount`, `discountAmount`, `payableAmount` (cùng nghĩa như trên).

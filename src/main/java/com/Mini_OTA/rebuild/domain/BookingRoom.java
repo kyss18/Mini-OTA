@@ -55,4 +55,12 @@ public class BookingRoom {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<BookingRoomDiscount> appliedDiscounts = new ArrayList<>();
+
+    // Giá từng đêm (snapshot lúc tạo booking), theo thứ tự ngày.
+    @OneToMany(mappedBy = "bookingRoom", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("nightDate ASC")
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<BookingRoomNight> nights = new ArrayList<>();
 }

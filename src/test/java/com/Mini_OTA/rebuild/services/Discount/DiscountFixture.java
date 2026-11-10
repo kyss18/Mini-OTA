@@ -156,6 +156,8 @@ abstract class DiscountFixture {
                 String b = in(bookings);
                 jdbc.update("DELETE FROM booking_room_discounts WHERE booking_room_id IN "
                         + "(SELECT id FROM booking_rooms WHERE booking_id IN (" + b + "))");
+                jdbc.update("DELETE FROM booking_room_nights WHERE booking_room_id IN "
+                        + "(SELECT id FROM booking_rooms WHERE booking_id IN (" + b + "))");
                 jdbc.update("DELETE FROM booking_rooms WHERE booking_id IN (" + b + ")");
                 jdbc.update("DELETE FROM bookings WHERE id IN (" + b + ")");
             }

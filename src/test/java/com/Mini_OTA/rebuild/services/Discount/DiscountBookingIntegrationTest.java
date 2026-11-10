@@ -186,6 +186,45 @@ class DiscountBookingIntegrationTest extends DiscountFixture {
         assertEquals(2, r.get("discounts").size(), r.toString());
         assertApplied(r, f, uname("F"), "150000", "FIXED_AMOUNT", 2, "300000");
         assertApplied(r, p, uname("P"), "20", "PERCENT", 2, "400000");
+
+        // nightly[]: one entry per night, in date order, with the discount chosen that night.
+        JsonNode nightly = r.get("nightly");
+        assertNotNull(nightly, r.toString());
+        assertEquals(4, nightly.size(), nightly.toString());
+        String[][] expected = {{"150000", "850000"}, {"200000", "800000"}, {"200000", "800000"}, {"150000", "850000"}};
+        long[] chosen = {f, p, p, f};
+        for (int i = 0; i < 4; i++) {
+            JsonNode n = nightly.get(i);
+            assertEquals(D.plusDays(i).toString(), n.get("date").asText(), "night " + i + " date");
+            assertMoney("1000000", n.get("price"), "night " + i + " price");
+            assertMoney(expected[i][0], n.get("discount"), "night " + i + " discount");
+            assertMoney(expected[i][1], n.get("final"), "night " + i + " final");
+            assertEquals(chosen[i], n.get("discountId").asLong(), "night " + i + " discountId");
+        }
+
+        // Same snapshot via lookup, and it survives deleting the discounts.
+        for (long id : new long[]{f, p}) {
+            Resp del = delete("/api/v1/discounts/" + id, admin);
+            assertEquals(200, del.status(), del.toString());
+        }
+        JsonNode again = lookup(b.get("bookingId").asLong());
+        JsonNode nightly2 = roomLine(again, a1).get("nightly");
+        assertEquals(nightly.toString(), nightly2.toString(), "nightly after discounts deleted");
+    }
+
+    @Test
+    void nightly_noDiscount_eachNightFullPrice_nullDiscountId() throws Exception {
+        JsonNode b = book(D, D.plusDays(2), a2);
+        JsonNode nightly = roomLine(b, a2).get("nightly");
+        assertEquals(2, nightly.size(), nightly.toString());
+        for (int i = 0; i < 2; i++) {
+            JsonNode n = nightly.get(i);
+            assertEquals(D.plusDays(i).toString(), n.get("date").asText());
+            assertMoney("500000", n.get("price"), "price");
+            assertMoney("0", n.get("discount"), "discount");
+            assertMoney("500000", n.get("final"), "final");
+            assertTrue(n.get("discountId").isNull(), "discountId must be null: " + n);
+        }
     }
 
     @Test

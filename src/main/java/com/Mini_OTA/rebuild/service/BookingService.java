@@ -6,6 +6,7 @@ import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDiscountDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomNightDTO;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
@@ -26,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.management.relation.Role;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -271,6 +273,18 @@ public class BookingService {
                 snapshot.setAmount(applied.amount());
                 bookingRoom.getAppliedDiscounts().add(snapshot);
             }
+            for (DiscountPricing.NightPrice night : price.nightly()) {
+                BookingRoomNight nightSnapshot = new BookingRoomNight();
+                nightSnapshot.setBookingRoom(bookingRoom);
+                nightSnapshot.setNightDate(night.date());
+                // scale 2 = scale cột DB: response lúc tạo và lúc lookup (đọc
+                // lại từ DB) serialize y hệt nhau (200000.00, không lúc 200000 lúc 200000.00).
+                nightSnapshot.setPrice(night.price().setScale(2, RoundingMode.HALF_UP));
+                nightSnapshot.setDiscountAmount(night.discountAmount().setScale(2, RoundingMode.HALF_UP));
+                nightSnapshot.setFinalPrice(night.finalPrice().setScale(2, RoundingMode.HALF_UP));
+                nightSnapshot.setDiscountId(night.discount() != null ? night.discount().getId() : null);
+                bookingRoom.getNights().add(nightSnapshot);
+            }
             bookingRooms.add(bookingRoom);
             totalAmount = totalAmount.add((room.getPrice().multiply(BigDecimal.valueOf(nights))));
             discountTotal = discountTotal.add(price.discountAmount());
@@ -432,6 +446,19 @@ public class BookingService {
                 }
             }
             roomRes.setDiscounts(discountsRes);
+            List<ResBookingRoomNightDTO> nightlyRes = new ArrayList<>();
+            if (bookingRoom.getNights() != null) {
+                for (BookingRoomNight night : bookingRoom.getNights()) {
+                    ResBookingRoomNightDTO nightRes = new ResBookingRoomNightDTO();
+                    nightRes.setDate(night.getNightDate());
+                    nightRes.setPrice(night.getPrice());
+                    nightRes.setDiscount(night.getDiscountAmount());
+                    nightRes.setFinalPrice(night.getFinalPrice());
+                    nightRes.setDiscountId(night.getDiscountId());
+                    nightlyRes.add(nightRes);
+                }
+            }
+            roomRes.setNightly(nightlyRes);
             roomsRes.add(roomRes);
         }
         res.setRooms(roomsRes);

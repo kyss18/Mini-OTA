@@ -122,6 +122,42 @@ class DiscountPricingTest {
     }
 
     @Test
+    void nightly_oneEntryPerNight_withChosenDiscount() {
+        // BOOK-16 shape: F (150k fixed) on all 4 nights, P (20%) on the 2 middle nights.
+        Discounts f = discount(1, DiscountUnit.FIXED_AMOUNT, "150000", D, D.plusDays(3), a1);
+        Discounts p = discount(2, DiscountUnit.PERCENT, "20", D.plusDays(1), D.plusDays(2), a1);
+        RoomPrice r = DiscountPricing.priceRoom(a1, D, D.plusDays(4), List.of(f, p));
+        assertEquals(4, r.nightly().size());
+        String[][] expected = {
+                {"150000", "850000"}, {"200000", "800000"}, {"200000", "800000"}, {"150000", "850000"}};
+        Discounts[] chosen = {f, p, p, f};
+        for (int i = 0; i < 4; i++) {
+            DiscountPricing.NightPrice n = r.nightly().get(i);
+            assertEquals(D.plusDays(i), n.date(), "night " + i + " date");
+            money("1000000", n.price(), "night " + i + " price");
+            money(expected[i][0], n.discountAmount(), "night " + i + " discount");
+            money(expected[i][1], n.finalPrice(), "night " + i + " final");
+            assertSame(chosen[i], n.discount(), "night " + i + " discount");
+        }
+        BigDecimal sumDiscount = r.nightly().stream().map(DiscountPricing.NightPrice::discountAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal sumFinal = r.nightly().stream().map(DiscountPricing.NightPrice::finalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        money("700000", sumDiscount, "sum of nightly discount = discountAmount");
+        money("3300000", sumFinal, "sum of nightly final = total");
+    }
+
+    @Test
+    void nightly_noDiscount_finalEqualsPrice_andNullDiscount() {
+        RoomPrice r = DiscountPricing.priceRoom(a2, D, D.plusDays(2), List.of());
+        assertEquals(2, r.nightly().size());
+        for (DiscountPricing.NightPrice n : r.nightly()) {
+            money("500000", n.price(), "price");
+            money("0", n.discountAmount(), "discount");
+            money("500000", n.finalPrice(), "final");
+            assertNull(n.discount());
+        }
+    }
+
+    @Test
     void book15_tie_sameStart_smallerIdWins() {
         Discounts big = discount(9, DiscountUnit.FIXED_AMOUNT, "200000", D, D.plusDays(1), a1);
         Discounts small = discount(3, DiscountUnit.PERCENT, "20", D, D.plusDays(1), a1);

@@ -16,7 +16,9 @@
           "// VN is UTC+7 with no DST: shift now by +7h and read the UTC date.",
           "const base = new Date(Date.now() + 7 * 3600000);",
           "const add = n => { const x = new Date(base.getTime() + n * 86400000); return x.toISOString().slice(0, 10); };",
-          "for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(30 + i));",
+          "// D = today + dOffset days (env `dOffset`, default 30). Raise it if existing discounts overlap D..D+7.",
+          "const off = Number(pm.environment.get('dOffset')) || 30;",
+          "for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(off + i));",
           "pm.environment.set('D50', add(80)); pm.environment.set('D60', add(90));",
           "pm.environment.set('today', add(0)); pm.environment.set('yesterday', add(-1));"
         ]
@@ -68,7 +70,7 @@
                   "// reset per-run state",
                   "['ownerToken','mgrToken','ownerScoped','ownerHotelId','hotelAId','hotelBId','roomA1Id','roomA1Price','roomB1Id','createdRoom',",
                   " 'discountId','tempDiscountId','discountBId','hotelWideDiscountId','bookingId','bookingSubtotal','bookingDiscount','payableAmount',",
-                  " 'booking2Id','booking2Payable'].forEach(k => pm.environment.set(k, ''));",
+                  " 'booking2Id','booking2Payable','bookingNightly'].forEach(k => pm.environment.set(k, ''));",
                   "pm.environment.set('cleanupDiscountIds', '[]');",
                   "pm.environment.set('mgrToken', d.access_token);"
                 ]
@@ -155,7 +157,9 @@
                   "// VN is UTC+7 with no DST: shift now by +7h and read the UTC date.",
                   "const base = new Date(Date.now() + 7 * 3600000);",
                   "const add = n => { const x = new Date(base.getTime() + n * 86400000); return x.toISOString().slice(0, 10); };",
-                  "for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(30 + i));",
+                  "// D = today + dOffset days (env `dOffset`, default 30). Raise it if existing discounts overlap D..D+7.",
+                  "const off = Number(pm.environment.get('dOffset')) || 30;",
+                  "for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(off + i));",
                   "pm.environment.set('D50', add(80)); pm.environment.set('D60', add(90));",
                   "pm.environment.set('today', add(0)); pm.environment.set('yesterday', add(-1));"
                 ]
@@ -3063,7 +3067,15 @@
                   "  pm.expect(num(x.nights)).to.eql(2);",
                   "  pm.expect(num(x.amount)).to.eql(disc);",
                   "  pm.expect(x.name).to.eql('Postman test 20% (updated)');",
-                  "});"
+                  "});",
+                  "const nightly = (room && room.nightly) || [];",
+                  "const days = [env('D0'), env('D1'), env('D2')];",
+                  "pm.test('rooms[].nightly has 3 entries in date order', () => { pm.expect(nightly).to.be.an('array').with.lengthOf(3); pm.expect(nightly.map(n => n.date)).to.eql(days); });",
+                  "pm.test('each night has date/price/discount/final/discountId', () => nightly.forEach(n => ['date','price','discount','final','discountId'].forEach(k => pm.expect(n).to.have.property(k))));",
+                  "pm.test('night D: no discount (discount 0, final = price, discountId null)', () => { const n = nightly[0]; pm.expect(num(n.price)).to.eql(p); pm.expect(num(n.discount)).to.eql(0); pm.expect(num(n.final)).to.eql(p); pm.expect(n.discountId).to.eql(null); });",
+                  "pm.test('nights D+1, D+2: P applied (discount ' + per + ', final ' + (p - per) + ')', () => [1, 2].forEach(i => { const n = nightly[i]; pm.expect(num(n.price)).to.eql(p); pm.expect(num(n.discount)).to.eql(per); pm.expect(num(n.final)).to.eql(p - per); pm.expect(num(n.discountId)).to.eql(num(env('discountId'))); }));",
+                  "pm.test('sum(nightly.discount) = room discountAmount, sum(nightly.final) = room total', () => { pm.expect(nightly.reduce((a, n) => a + num(n.discount), 0)).to.eql(num(room.discountAmount)); pm.expect(nightly.reduce((a, n) => a + num(n.final), 0)).to.eql(num(room.total)); });",
+                  "pm.environment.set('bookingNightly', JSON.stringify(nightly.map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)])));"
                 ]
               }
             }
@@ -3075,7 +3087,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
-            "description": "SNAP-01 (public, id + email)."
+            "description": "SNAP-01 (public, id + email). nightly[] must equal the create response."
           },
           "event": [
             {
@@ -3092,7 +3104,9 @@
                   "",
                   "pm.test('same amounts as create', () => { pm.expect(num(d.subtotalAmount)).to.eql(num(env('bookingSubtotal'))); pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))); pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))); });",
                   "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
-                  "pm.test('per-room discount detail present', () => pm.expect(room && room.discounts && room.discounts.length).to.eql(1));"
+                  "pm.test('per-room discount detail present', () => pm.expect(room && room.discounts && room.discounts.length).to.eql(1));",
+                  "const nightlyKey = r => JSON.stringify((r && r.nightly || []).map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)]));",
+                  "pm.test('rooms[].nightly unchanged (snapshot)', () => { const r = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id'))); pm.expect(nightlyKey(r)).to.eql(env('bookingNightly')); });"
                 ]
               }
             }
@@ -3179,7 +3193,12 @@
                   "pm.test('2 x price / 0 / 2 x price', () => { pm.expect(num(d.subtotalAmount)).to.eql(2 * p); pm.expect(num(d.discountAmount)).to.eql(0); pm.expect(num(d.payableAmount)).to.eql(2 * p); });",
                   "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
                   "pm.test('rooms[].discounts = []', () => pm.expect(room.discounts).to.eql([]));",
-                  "pm.test('totalAmount = payableAmount (no discount = 2 x price)', () => pm.expect(num(d.totalAmount)).to.eql(2 * p));"
+                  "pm.test('totalAmount = payableAmount (no discount = 2 x price)', () => pm.expect(num(d.totalAmount)).to.eql(2 * p));",
+                  "pm.test('rooms[].nightly: 2 nights at full price, discountId null', () => {",
+                  "  pm.expect(room.nightly).to.be.an('array').with.lengthOf(2);",
+                  "  pm.expect(room.nightly.map(n => n.date)).to.eql([env('D5'), env('D6')]);",
+                  "  room.nightly.forEach(n => { pm.expect(num(n.price)).to.eql(p); pm.expect(num(n.discount)).to.eql(0); pm.expect(num(n.final)).to.eql(p); pm.expect(n.discountId).to.eql(null); });",
+                  "});"
                 ]
               }
             }
@@ -3248,7 +3267,9 @@
                   "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "pm.test('payableAmount unchanged (snapshot)', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));",
-                  "pm.test('discount detail kept', () => pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))));"
+                  "pm.test('discount detail kept', () => pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))));",
+                  "const nightlyKey = r => JSON.stringify((r && r.nightly || []).map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)]));",
+                  "pm.test('rooms[].nightly unchanged (snapshot)', () => { const r = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id'))); pm.expect(nightlyKey(r)).to.eql(env('bookingNightly')); });"
                 ]
               }
             }
@@ -3743,7 +3764,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
-            "description": "SNAP-04"
+            "description": "SNAP-04. nightly[] keeps date/price/discount/final/discountId after the discount is deleted."
           },
           "event": [
             {
@@ -3760,7 +3781,9 @@
                   "",
                   "pm.test('payableAmount unchanged', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));",
                   "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
-                  "pm.test('discount snapshot (name/value/unit/nights/amount) kept', () => { const x = room.discounts[0]; pm.expect(x.name).to.eql('Postman test 20% (updated)'); pm.expect(num(x.discountValue)).to.eql(20); pm.expect(x.discountUnit).to.eql('PERCENT'); pm.expect(num(x.nights)).to.eql(2); });"
+                  "pm.test('discount snapshot (name/value/unit/nights/amount) kept', () => { const x = room.discounts[0]; pm.expect(x.name).to.eql('Postman test 20% (updated)'); pm.expect(num(x.discountValue)).to.eql(20); pm.expect(x.discountUnit).to.eql('PERCENT'); pm.expect(num(x.nights)).to.eql(2); });",
+                  "const nightlyKey = r => JSON.stringify((r && r.nightly || []).map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)]));",
+                  "pm.test('rooms[].nightly unchanged (snapshot)', () => { const r = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id'))); pm.expect(nightlyKey(r)).to.eql(env('bookingNightly')); });"
                 ]
               }
             }

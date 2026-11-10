@@ -18,4 +18,7 @@ public class ResBookingRoomDTO {
     private BigDecimal total;
     // Mỗi discount đã áp cho phòng (snapshot lúc tạo booking). Không có thì [].
     private List<ResBookingRoomDiscountDTO> discounts = new ArrayList<>();
+    // Giá từng đêm ở: {date, price, discount, final, discountId}, theo thứ tự
+    // ngày. [] với booking tạo trước khi có snapshot từng đêm.
+    private List<ResBookingRoomNightDTO> nightly = new ArrayList<>();
 }

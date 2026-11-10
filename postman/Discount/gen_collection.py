@@ -88,7 +88,7 @@ pm.environment.set('adminToken', d.access_token);
 // reset per-run state
 ['ownerToken','mgrToken','ownerScoped','ownerHotelId','hotelAId','hotelBId','roomA1Id','roomA1Price','roomB1Id','createdRoom',
  'discountId','tempDiscountId','discountBId','hotelWideDiscountId','bookingId','bookingSubtotal','bookingDiscount','payableAmount',
- 'booking2Id','booking2Payable'].forEach(k => pm.environment.set(k, ''));
+ 'booking2Id','booking2Payable','bookingNightly'].forEach(k => pm.environment.set(k, ''));
 pm.environment.set('cleanupDiscountIds', '[]');
 pm.environment.set('mgrToken', d.access_token);
 """,
@@ -123,7 +123,9 @@ const fmt = x => x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.get
 // VN is UTC+7 with no DST: shift now by +7h and read the UTC date.
 const base = new Date(Date.now() + 7 * 3600000);
 const add = n => { const x = new Date(base.getTime() + n * 86400000); return x.toISOString().slice(0, 10); };
-for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(30 + i));
+// D = today + dOffset days (env `dOffset`, default 30). Raise it if existing discounts overlap D..D+7.
+const off = Number(pm.environment.get('dOffset')) || 30;
+for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(off + i));
 pm.environment.set('D50', add(80)); pm.environment.set('D60', add(90));
 pm.environment.set('today', add(0)); pm.environment.set('yesterday', add(-1));""",
         tests=STATUS(200) + "pm.test('D0 is set (today + 30)', () => pm.expect(env('D0')).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));\n",
@@ -422,13 +424,23 @@ pm.test('rooms[].discounts[] = P x 2 nights', () => {
   pm.expect(num(x.amount)).to.eql(disc);
   pm.expect(x.name).to.eql('Postman test 20% (updated)');
 });
+const nightly = (room && room.nightly) || [];
+const days = [env('D0'), env('D1'), env('D2')];
+pm.test('rooms[].nightly has 3 entries in date order', () => { pm.expect(nightly).to.be.an('array').with.lengthOf(3); pm.expect(nightly.map(n => n.date)).to.eql(days); });
+pm.test('each night has date/price/discount/final/discountId', () => nightly.forEach(n => ['date','price','discount','final','discountId'].forEach(k => pm.expect(n).to.have.property(k))));
+pm.test('night D: no discount (discount 0, final = price, discountId null)', () => { const n = nightly[0]; pm.expect(num(n.price)).to.eql(p); pm.expect(num(n.discount)).to.eql(0); pm.expect(num(n.final)).to.eql(p); pm.expect(n.discountId).to.eql(null); });
+pm.test('nights D+1, D+2: P applied (discount ' + per + ', final ' + (p - per) + ')', () => [1, 2].forEach(i => { const n = nightly[i]; pm.expect(num(n.price)).to.eql(p); pm.expect(num(n.discount)).to.eql(per); pm.expect(num(n.final)).to.eql(p - per); pm.expect(num(n.discountId)).to.eql(num(env('discountId'))); }));
+pm.test('sum(nightly.discount) = room discountAmount, sum(nightly.final) = room total', () => { pm.expect(nightly.reduce((a, n) => a + num(n.discount), 0)).to.eql(num(room.discountAmount)); pm.expect(nightly.reduce((a, n) => a + num(n.final), 0)).to.eql(num(room.total)); });
+pm.environment.set('bookingNightly', JSON.stringify(nightly.map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)])));
 """, desc="BOOK-02 / E2E-03. Booked with the admin token so it shows up in /bookings/me (admin has BOOKING_READ_OWN). With A1 at 1,000,000: 3,000,000 / 400,000 / 2,600,000. Money serializes as 2600000.00, so all comparisons are numeric. totalAmount = payableAmount (the amount the guest actually pays, after discount). Values are computed from `roomA1Price` so the fallback room also works. Room must be free on D..D+3."),
     req("Lookup booking", "GET", "/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
         tests=STATUS(200) + """
 pm.test('same amounts as create', () => { pm.expect(num(d.subtotalAmount)).to.eql(num(env('bookingSubtotal'))); pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))); pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))); });
 const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));
 pm.test('per-room discount detail present', () => pm.expect(room && room.discounts && room.discounts.length).to.eql(1));
-""", desc="SNAP-01 (public, id + email)."),
+const nightlyKey = r => JSON.stringify((r && r.nightly || []).map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)]));
+pm.test('rooms[].nightly unchanged (snapshot)', () => { const r = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id'))); pm.expect(nightlyKey(r)).to.eql(env('bookingNightly')); });
+""", desc="SNAP-01 (public, id + email). nightly[] must equal the create response."),
     req("My bookings", "GET", "/api/v1/bookings/me", token="adminToken",
         tests=STATUS(200) + """
 const b = (d || []).find(x => Number(x.id) === num(env('bookingId')));
@@ -444,11 +456,18 @@ pm.test('2 x price / 0 / 2 x price', () => { pm.expect(num(d.subtotalAmount)).to
 const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));
 pm.test('rooms[].discounts = []', () => pm.expect(room.discounts).to.eql([]));
 pm.test('totalAmount = payableAmount (no discount = 2 x price)', () => pm.expect(num(d.totalAmount)).to.eql(2 * p));
+pm.test('rooms[].nightly: 2 nights at full price, discountId null', () => {
+  pm.expect(room.nightly).to.be.an('array').with.lengthOf(2);
+  pm.expect(room.nightly.map(n => n.date)).to.eql([env('D5'), env('D6')]);
+  room.nightly.forEach(n => { pm.expect(num(n.price)).to.eql(p); pm.expect(num(n.discount)).to.eql(0); pm.expect(num(n.final)).to.eql(p); pm.expect(n.discountId).to.eql(null); });
+});
 """, desc="BOOK-01 / PAY-06 fixture (used by the Stripe request)."),
     req("Disable P after booking (snapshot check)", "PUT", "/api/v1/discounts/{{discountId}}", token="mgrToken",
         body=dbody(name='"Postman test 20% (updated)"', active='false'), tests=STATUS(200)),
     req("Lookup booking after P disabled: amounts unchanged", "GET", "/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
-        tests=STATUS(200) + "pm.test('payableAmount unchanged (snapshot)', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));\npm.test('discount detail kept', () => pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))));\n",
+        tests=STATUS(200) + "pm.test('payableAmount unchanged (snapshot)', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));\npm.test('discount detail kept', () => pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))));\n" + """const nightlyKey = r => JSON.stringify((r && r.nightly || []).map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)]));
+pm.test('rooms[].nightly unchanged (snapshot)', () => { const r = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id'))); pm.expect(nightlyKey(r)).to.eql(env('bookingNightly')); });
+""",
         desc="SNAP-03 / E2E-05"),
     req("Re-enable P", "PUT", "/api/v1/discounts/{{discountId}}", token="mgrToken",
         body=dbody(name='"Postman test 20% (updated)"', active='true'), tests=STATUS(200)),
@@ -529,7 +548,9 @@ pm.environment.set('cleanupDiscountIds', '[]');
 pm.test('payableAmount unchanged', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));
 const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));
 pm.test('discount snapshot (name/value/unit/nights/amount) kept', () => { const x = room.discounts[0]; pm.expect(x.name).to.eql('Postman test 20% (updated)'); pm.expect(num(x.discountValue)).to.eql(20); pm.expect(x.discountUnit).to.eql('PERCENT'); pm.expect(num(x.nights)).to.eql(2); });
-""", desc="SNAP-04"),
+const nightlyKey = r => JSON.stringify((r && r.nightly || []).map(n => [n.date, Number(n.price), Number(n.discount), Number(n.final), n.discountId == null ? null : Number(n.discountId)]));
+pm.test('rooms[].nightly unchanged (snapshot)', () => { const r = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id'))); pm.expect(nightlyKey(r)).to.eql(env('bookingNightly')); });
+""", desc="SNAP-04. nightly[] keeps date/price/discount/final/discountId after the discount is deleted."),
     req("Cancel booking 1", "PATCH", "/api/v1/bookings/{{bookingId}}/cancel", token="adminToken",
         tests="pm.test('cancelled, or not cancellable any more (paid)', () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 409]));\n",
         desc="Frees the room nights. Non-200 is tolerated (e.g. already paid via the webhook)."),
@@ -548,7 +569,9 @@ const fmt = x => x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.get
 // VN is UTC+7 with no DST: shift now by +7h and read the UTC date.
 const base = new Date(Date.now() + 7 * 3600000);
 const add = n => { const x = new Date(base.getTime() + n * 86400000); return x.toISOString().slice(0, 10); };
-for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(30 + i));
+// D = today + dOffset days (env `dOffset`, default 30). Raise it if existing discounts overlap D..D+7.
+const off = Number(pm.environment.get('dOffset')) || 30;
+for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(off + i));
 pm.environment.set('D50', add(80)); pm.environment.set('D60', add(90));
 pm.environment.set('today', add(0)); pm.environment.set('yesterday', add(-1));"""
 
@@ -576,9 +599,9 @@ env_vals = [
     ("discountId", "", "default"), ("tempDiscountId", "", "default"), ("discountBId", "", "default"), ("hotelWideDiscountId", "", "default"),
     ("cleanupDiscountIds", "[]", "default"),
     ("bookingId", "", "default"), ("bookingSubtotal", "", "default"), ("bookingDiscount", "", "default"), ("payableAmount", "", "default"),
-    ("booking2Id", "", "default"), ("booking2Payable", "", "default"),
+    ("booking2Id", "", "default"), ("booking2Payable", "", "default"), ("bookingNightly", "", "default"),
     ("webhookContent", "", "default"), ("webhookAmount", "", "default"),
-    ("today", "", "default"), ("yesterday", "", "default"),
+    ("dOffset", "30", "default"), ("today", "", "default"), ("yesterday", "", "default"),
 ] + [("D%d" % i, "", "default") for i in range(8)] + [("D50", "", "default"), ("D60", "", "default")] + [
     ("runStripe", "false", "default"),
     ("stripeSecretKey", "", "secret"),

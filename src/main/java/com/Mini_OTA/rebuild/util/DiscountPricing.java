@@ -40,11 +40,17 @@ public final class DiscountPricing {
     public record AppliedDiscount(Discounts discount, int nights, BigDecimal amount) {
     }
 
+    // Giá 1 đêm của 1 phòng: price = giá gốc, discount = số tiền giảm đêm đó,
+    // finalPrice = price - discount. discount = null nếu đêm đó không được giảm.
+    public record NightPrice(LocalDate date, BigDecimal price, BigDecimal discountAmount,
+                             BigDecimal finalPrice, Discounts discount) {
+    }
+
     // Kết quả 1 phòng cho cả kỳ ở. total = subtotal - discountAmount.
-    // applied theo thứ tự đêm đầu tiên được áp.
+    // applied theo thứ tự đêm đầu tiên được áp; nightly theo thứ tự ngày.
     public record RoomPrice(Room room, BigDecimal pricePerNight, int nights,
                             BigDecimal subtotal, BigDecimal discountAmount, BigDecimal total,
-                            List<AppliedDiscount> applied) {
+                            List<AppliedDiscount> applied, List<NightPrice> nightly) {
         // Discount "chính" = giảm nhiều tiền nhất (hoà -> cái áp trước). null nếu không có.
         public AppliedDiscount primary() {
             AppliedDiscount best = null;
@@ -113,16 +119,16 @@ public final class DiscountPricing {
         // key = discount instance (cùng persistence context -> cùng instance cho cùng id)
         Map<Discounts, int[]> nightsBy = new LinkedHashMap<>();
         Map<Discounts, BigDecimal> amountBy = new LinkedHashMap<>();
+        List<NightPrice> nightly = new ArrayList<>();
         for (LocalDate night = checkIn; night.isBefore(checkOut); night = night.plusDays(1)) {
             nights++;
             Discounts best = pickBest(price, room, night, pool);
-            if (best == null) {
-                continue;
-            }
-            BigDecimal amount = nightAmount(price, best);
+            BigDecimal amount = best == null ? BigDecimal.ZERO : nightAmount(price, best);
             if (amount.signum() <= 0) {
+                nightly.add(new NightPrice(night, price, BigDecimal.ZERO, price, null));
                 continue;
             }
+            nightly.add(new NightPrice(night, price, amount, price.subtract(amount), best));
             discountTotal = discountTotal.add(amount);
             nightsBy.computeIfAbsent(best, k -> new int[1])[0]++;
             amountBy.merge(best, amount, BigDecimal::add);
@@ -132,6 +138,6 @@ public final class DiscountPricing {
             applied.add(new AppliedDiscount(e.getKey(), e.getValue()[0], amountBy.get(e.getKey())));
         }
         BigDecimal subtotal = price.multiply(BigDecimal.valueOf(nights));
-        return new RoomPrice(room, price, nights, subtotal, discountTotal, subtotal.subtract(discountTotal), applied);
+        return new RoomPrice(room, price, nights, subtotal, discountTotal, subtotal.subtract(discountTotal), applied, nightly);
     }
 }
