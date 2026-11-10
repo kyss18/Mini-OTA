@@ -1,270 +1,301 @@
 package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.*;
-
-import com.Mini_OTA.rebuild.domain.request.Discount.Detail.ReqDiscountDetailDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqCreateDiscountDTO;
-import com.Mini_OTA.rebuild.domain.request.Discount.ReqDeleteDiscountRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqUpdateDiscountDTO;
-import com.Mini_OTA.rebuild.repository.DisCountDetailRepository;
+import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountDTO;
+import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountPaginate;
 import com.Mini_OTA.rebuild.repository.DiscountRepository;
+import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.*;
 
+// docs/modules/Discount/DISCOUNT_API.md mục 3 — CRUD discount theo hotel.
+// Phạm vi theo hotel của người gọi (User.hotel):
+//   - hotelId = 0 (admin hệ thống): thấy/sửa/xoá mọi discount, lúc tạo phải chọn hotel.
+//   - hotelId != 0 (owner/staff): chỉ discount của đúng hotel mình; hotelId trong
+//     body bị bỏ qua (ép về hotel mình).
+// Hotel khác -> GET/{id} 404 (không lộ là có tồn tại), PUT/DELETE 403.
 @Service
 public class DiscountService {
+    private static final long SYSTEM_HOTEL_ID = 0L;
+    private static final int NAME_MAX_LENGTH = 50;
+
     private final DiscountRepository discountRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
-    private final DisCountDetailRepository disCountDetailRepository;
+    private final HotelRepository hotelRepository;
 
-    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository, UserRepository userRepository, DisCountDetailRepository disCountDetailRepository) {
+    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository,
+                           UserRepository userRepository, HotelRepository hotelRepository) {
         this.discountRepository = discountRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
-
-        this.disCountDetailRepository = disCountDetailRepository;
+        this.hotelRepository = hotelRepository;
     }
 
-    public Discounts create(ReqCreateDiscountDTO reqdiscount) throws ExceptMessage {
-        DiscountUnit discountUnit=reqdiscount.getDiscountUnit();
-        BigDecimal discountValue=reqdiscount.getDiscountValue();
-        User user =this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
-        if (discountUnit.equals(DiscountUnit.PERCENT)&&
-                (discountValue.compareTo(BigDecimal.ZERO) <= 0
-                        || discountValue.compareTo(BigDecimal.valueOf(100)) >= 0)){
-                    throw new ExceptMessage("Discount value must be between 0 and 100");
+    // hotelId của người gọi: 0 = admin, khác 0 = owner/staff. Không thuộc hotel nào -> 403.
+    private Long callerHotelId() {
+        User caller = this.userRepository.findById(JwtUtils.getIdUserLogin())
+                .orElseThrow(() -> new Forbidden("You are not allowed to manage discounts"));
+        if (caller.getHotel() == null || caller.getHotel().getId() == null) {
+            throw new Forbidden("You are not allowed to manage discounts");
         }
-        if (discountUnit.equals(DiscountUnit.FIXED_AMOUNT)){
-            if (discountValue.compareTo(BigDecimal.ZERO) <= 0){
-                throw new ExceptMessage("Discount value must be greater than 0");
-            }
-        }
-        Discounts discount=new Discounts();
-        discount.setDiscountValue(reqdiscount.getDiscountValue());
-        discount.setUnit(reqdiscount.getDiscountUnit());
-        discount.setUser(user);
-        return this.discountRepository.save(discount);
+        return caller.getHotel().getId();
     }
 
-    public Discounts update(ReqUpdateDiscountDTO reqdiscount) throws ExceptMessage,Forbidden {
-        //querry User
-        Long idUser=JwtUtils.getIdUserLogin();
-        Optional<Discounts> optionalDiscounts=this.discountRepository.findById(reqdiscount.getId());
-        if (optionalDiscounts.isPresent()){
-            Discounts discount=optionalDiscounts.get();
-            Long idUser_discount=discount.getUser().getId();
-            if (idUser!=idUser_discount){
-                throw new Forbidden("You are not allowed to update this discount");
-            }
-            discount.setDiscountValue(reqdiscount.getDiscountValue());
-            discount.setUnit(reqdiscount.getDiscountUnit());
-
-            return this.discountRepository.save(discount);
-        }
-        else {
-            throw new ExceptMessage("This discount is not exist");
-        }
+    private static boolean isAdmin(Long callerHotelId) {
+        return callerHotelId == SYSTEM_HOTEL_ID;
     }
-    public void delete(Long id) throws ExceptMessage,Forbidden{
-        Long idUser=JwtUtils.getIdUserLogin();
-        Optional<Discounts> optionalDiscounts=this.discountRepository.findById(id);
-        if (optionalDiscounts.isPresent()){
-            Discounts discount=optionalDiscounts.get();
-            Long idUser_discount=discount.getUser().getId();
-            if (idUser!=idUser_discount){
-                throw new Forbidden("You are not allowed to delete this discount");
-            }
-            this.discountRepository.deleteById(id);
-        }
-        else {
-            throw new ExceptMessage("This discount is not exist");
-        }
 
+    private static boolean sameHotel(Discounts discount, Long hotelId) {
+        return discount.getHotel() != null && Objects.equals(discount.getHotel().getId(), hotelId);
     }
+
     @Transactional
-    public void delete_arr_room(ReqDeleteDiscountRoomDTO reqDisCountRoomDTO) throws Forbidden,NotFound{
-        List<Discounts> discounts=this.discountRepository.findAllByIds(reqDisCountRoomDTO.getDiscountId());
-        List<Long> discount_id_DTO=discounts.stream().map(Discounts::getId).toList();
-        Optional<Room> optionalRoom=this.roomRepository.findById(reqDisCountRoomDTO.getRoomId());
-        List<String> error=new ArrayList<>();
-        if (reqDisCountRoomDTO.getDiscountId().size()==1&& discounts.isEmpty()){
-            error.add("This discount is not exist");
+    public ResDiscountPaginate fetch_all(Specification<Discounts> spec, Pageable pageable, Long hotelIdFilter) {
+        Long callerHotelId = callerHotelId();
+        // Owner/staff: luôn ép về hotel mình, bỏ qua ?hotelId=. Admin: lọc khi có gửi.
+        Long scopeHotelId = isAdmin(callerHotelId) ? hotelIdFilter : callerHotelId;
+        Specification<Discounts> finalSpec = spec;
+        if (scopeHotelId != null) {
+            Specification<Discounts> byHotel = (root, query, cb) -> cb.equal(root.get("hotel").get("id"), scopeHotelId);
+            finalSpec = finalSpec == null ? byHotel : finalSpec.and(byHotel);
         }
-        if (!discount_id_DTO.containsAll(reqDisCountRoomDTO.getDiscountId())){
-            error.add("Some discounts are not found");
-        }
-        if (optionalRoom.isEmpty()){
-            error.add("This room is not exist");
-        }
-        if (!error.isEmpty()){
-            throw new NotFound(error);
-        }
-        Room room=optionalRoom.get();
-//        discounts.forEach(discount -> {
-//            room.getDiscounts().remove(discount);
-//        });
-        Long idUser=JwtUtils.getIdUserLogin();
-        // "user này có thuộc hotel của room không" giờ tra qua User.hotel
-        // (1 user chỉ thuộc đúng 1 hotel), không còn Hotel.user.
-        User caller_room = this.userRepository.getReferenceById(idUser);
-        if (caller_room.getHotel() == null || !caller_room.getHotel().getId().equals(room.getHotel().getId())){
-            throw new Forbidden("You are not allowed to delete this discount in this room");
-        }
-        for (Discounts discount_Owner:discounts){
-            Long idUser_discount=discount_Owner.getUser().getId();
-            if (idUser!=idUser_discount){
-                throw new Forbidden("You are not allowed to delete this discount");
-            }
-        }
+        // Luôn sắp startDate giảm dần (mới nhất lên đầu), id giảm dần cho ổn định.
+        Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Order.desc("startDate"), Sort.Order.desc("id")));
+        Page<Discounts> page = this.discountRepository.findAll(finalSpec, sorted);
 
-        this.disCountDetailRepository.deleteByRoomIdAndDiscountIds(
+        Meta meta = new Meta();
+        meta.setCurrent(pageable.getPageNumber() + 1);
+        meta.setPageSize(pageable.getPageSize());
+        meta.setTotalPages(page.getTotalPages());
+        meta.setTotal(page.getTotalElements());
 
-                room.getId(),
-
-                discount_id_DTO
-
-        );
-
-    }
-    public Discounts fetch_id(Long id) throws ExceptMessage{
-       return this.discountRepository.findById(id).orElseThrow(()->new ExceptMessage("This discount is not exist"));
-    }
-    public List<Discounts> fetch_all(){
-        return this.discountRepository.findAll();
+        List<ResDiscountDTO> result = new ArrayList<>();
+        for (Discounts discount : page.getContent()) {
+            result.add(toDTO(discount));
+        }
+        ResDiscountPaginate res = new ResDiscountPaginate();
+        res.setMeta(meta);
+        res.setResult(result);
+        return res;
     }
 
-    public Boolean overlap( DiscountDetail newDiscount,
-                            DiscountDetail oldDiscount) {
-
-        return !newDiscount.getStartDate().isAfter(oldDiscount.getEndDate())
-
-                    && !newDiscount.getEndDate().isBefore(oldDiscount.getStartDate());
+    @Transactional
+    public ResDiscountDTO fetch_id(Long id) throws NotFound {
+        Long callerHotelId = callerHotelId();
+        Discounts discount = this.discountRepository.findById(id)
+                .orElseThrow(() -> new NotFound("This discount is not exist"));
+        if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
+            throw new NotFound("This discount is not exist");
+        }
+        return toDTO(discount);
     }
 
-    public Room add_discount_in_room(List<ReqDiscountDetailDTO> listReqDiscountDetailDTO,Long roomId) throws Confict, NotFound, ExceptMessage,Forbidden {
-        List<String> error=new ArrayList<>();
-        Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
-        if (optionalRoom.isEmpty()){
-            error.add("This room is not exist");
-        }
-        if (error.size()>0){
-            throw new NotFound(error);
-        }
-        Room room=optionalRoom.get();
-        //check room for this user
-        Long idUser=JwtUtils.getIdUserLogin();
-        User caller = this.userRepository.getReferenceById(idUser);
-        if (caller.getHotel() == null || !caller.getHotel().getId().equals(room.getHotel().getId())){
-            throw new Forbidden("You are not allowed to add discount in this room");
-        }
-        List<Long> discount_id_DTO=new ArrayList<>();
-        listReqDiscountDetailDTO.forEach(reqDiscountDetailDTO -> {
-            discount_id_DTO.add(reqDiscountDetailDTO.getDiscountId());
-        });
-        List<Discounts> discounts=this.discountRepository.findAllByIdsAndOwnerId(discount_id_DTO,idUser);
-        List<Long> discount_id= discounts.stream().map(Discounts::getId).toList();
-        if (!discount_id.containsAll(discount_id_DTO)&& listReqDiscountDetailDTO.size()==1){
-            error.add("This discount is not exist on this Owner");
-        }
-        if(!discount_id.containsAll(discount_id_DTO)){
-            error.add("Some discounts are not found on this Owner");
-        }
-        boolean check_owner=true;
-        discounts.forEach(discount -> {
+    @Transactional
+    public ResDiscountDTO create(ReqCreateDiscountDTO req) throws ExceptionMessageArrayList, Forbidden {
+        Long callerHotelId = callerHotelId();
+        List<String> error = new ArrayList<>();
 
-        });
-        if (!error.isEmpty()){
-            throw new NotFound(error);
-        }
-        List <DiscountDetail> discountDetailslist=new ArrayList<>();
-        for (ReqDiscountDetailDTO reqDiscountDetailDTO:listReqDiscountDetailDTO){
-            Discounts discounts_filter=discounts.stream().filter(discount -> discount.getId()
-                    .equals(reqDiscountDetailDTO
-                            .getDiscountId())).findFirst()
-                    .orElseThrow(()->new ExceptMessage("This discount is not exist"));
-
-            DiscountDetail discountDetail=new DiscountDetail();
-            discountDetail.setRoom(room);
-            discountDetail.setStartDate(reqDiscountDetailDTO.getStartDate());
-            discountDetail.setEndDate(reqDiscountDetailDTO.getEndDate());
-            discountDetail.setDiscounts(discounts_filter);
-            discountDetailslist.add(discountDetail);
-        }
-
-        //need to convert n^2 to nlogn
-        //check overlap with each other
-        for (int i=0;i<discountDetailslist.size()-1;i++){
-            DiscountDetail d1 = discountDetailslist.get(i);
-            BigDecimal discountValuei=discountDetailslist.get(i).getDiscounts().getDiscountValue();
-            DiscountUnit discountUniti=discountDetailslist.get(i).getDiscounts().getUnit();
-            for (int j=i+1;j<discountDetailslist.size();j++){
-                DiscountDetail d2 = discountDetailslist.get(j);
-                BigDecimal discountValuej=discountDetailslist.get(j).getDiscounts().getDiscountValue();
-                DiscountUnit discountUnitj=discountDetailslist.get(j).getDiscounts().getUnit();
-                if (discountValuei.equals(discountValuej)&&discountUniti.equals(discountUnitj)){
-                    if(overlap(discountDetailslist.get(i),discountDetailslist.get(j))){
-                        error.add(
-                                "Discount " + d2.getDiscounts().getId()
-                                        + " (" + d2.getStartDate() + " to " + d2.getEndDate() + ")"
-                                        + " overlaps with discount " + d1.getDiscounts().getId()
-                                        + " (" + d1.getStartDate() + " to " + d1.getEndDate() + ")"
-                        );                  }
+        Hotel hotel = null;
+        if (isAdmin(callerHotelId)) {
+            if (req.getHotelId() == null || req.getHotelId() == SYSTEM_HOTEL_ID) {
+                error.add("Hotel is required");
+            } else {
+                hotel = this.hotelRepository.findById(req.getHotelId()).orElse(null);
+                if (hotel == null) {
+                    error.add("This hotel is not exist");
                 }
             }
+        } else {
+            // Owner/staff: hotelId trong body bị bỏ qua, luôn tạo cho hotel mình.
+            hotel = this.hotelRepository.getReferenceById(callerHotelId);
         }
-        if (!error.isEmpty()){
-            throw new Confict(error);
+
+        String name = validateFields(req.getName(), req.getDiscountValue(), req.getDiscountUnit(),
+                req.getStartDate(), req.getEndDate(), req.getRoomIds(), true, error);
+        Set<Room> rooms = hotel == null ? new HashSet<>() : resolveRooms(req.getRoomIds(), hotel.getId(), error);
+        if (!error.isEmpty()) {
+            throw new ExceptionMessageArrayList(error, true);
         }
-        //check price price_room-discount_price>0
 
+        Discounts discount = new Discounts();
+        discount.setHotel(hotel);
+        discount.setName(name);
+        discount.setDiscountValue(req.getDiscountValue());
+        discount.setDiscountUnit(req.getDiscountUnit());
+        discount.setStartDate(req.getStartDate());
+        discount.setEndDate(req.getEndDate());
+        discount.setActive(req.getActive() == null ? Boolean.TRUE : req.getActive());
+        discount.setRooms(rooms);
+        Discounts saved = this.discountRepository.save(discount);
+        return toDTO(saved);
+    }
 
+    @Transactional
+    public ResDiscountDTO update(Long id, ReqUpdateDiscountDTO req) throws ExceptionMessageArrayList, Forbidden, NotFound {
+        Long callerHotelId = callerHotelId();
+        Discounts discount = this.discountRepository.findById(id)
+                .orElseThrow(() -> new NotFound("This discount is not exist"));
+        if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
+            throw new Forbidden("You are not allowed to update this discount");
+        }
+        // hotelId trong body bị bỏ qua — discount không đổi hotel được.
+        List<String> error = new ArrayList<>();
+        String name = validateFields(req.getName(), req.getDiscountValue(), req.getDiscountUnit(),
+                req.getStartDate(), req.getEndDate(), req.getRoomIds(), false, error);
+        if (req.getActive() == null) {
+            error.add("Active is required");
+        }
+        Set<Room> rooms = discount.getHotel() == null
+                ? new HashSet<>()
+                : resolveRooms(req.getRoomIds(), discount.getHotel().getId(), error);
+        if (discount.getHotel() == null) {
+            // Dòng dữ liệu cũ không có hotel (không còn sinh ra được) — không sửa được, chỉ xoá.
+            error.add("Hotel is required");
+        }
+        if (!error.isEmpty()) {
+            throw new ExceptionMessageArrayList(error, true);
+        }
 
+        discount.setName(name);
+        discount.setDiscountValue(req.getDiscountValue());
+        discount.setDiscountUnit(req.getDiscountUnit());
+        discount.setStartDate(req.getStartDate());
+        discount.setEndDate(req.getEndDate());
+        discount.setActive(req.getActive());
+        discount.getRooms().clear();
+        discount.getRooms().addAll(rooms);
+        // @PreUpdate không chạy khi chỉ đổi danh sách phòng — set tay cho chắc.
+        discount.setUpdatedAt(Instant.now());
+        discount.setUpdatedBy(JwtUtils.getCurrentUserLogin().orElse(""));
+        Discounts saved = this.discountRepository.save(discount);
+        return toDTO(saved);
+    }
 
-        //check overlap with room discount
-        //Room,discount,discount_id_DTO
-        List<DiscountDetail> discountDetailList_room=room.getDiscountDetails();
-        for (int i=0;i<discountDetailslist.size();i++){
-            DiscountDetail d1 = discountDetailslist.get(i);
-            BigDecimal discountValuei=discountDetailslist.get(i).getDiscounts().getDiscountValue();
-            DiscountUnit discountUniti=discountDetailslist.get(i).getDiscounts().getUnit();
-            for (int j=0;j<discountDetailList_room.size();j++){
-                DiscountDetail d2 = discountDetailList_room.get(j);
-                BigDecimal discountValuej=d2.getDiscounts().getDiscountValue();
-                DiscountUnit discountUnitj=d2.getDiscounts().getUnit();
-                if (discountValuei.equals(discountValuej)&&discountUniti.equals(discountUnitj)){
-                    if(overlap(d1,d2)){
-                        error.add(
-                                "Discount " + d2.getDiscounts().getId()
-                                        + " (" + d2.getStartDate() + " to " + d2.getEndDate() + ")"
-                                        + " overlaps with discount " + d1.getDiscounts().getId()
-                                        + " (" + d1.getStartDate() + " to " + d1.getEndDate() + ")"
-                        );                  }
+    // Booking cũ đã snapshot (tên/giá trị/đơn vị/số đêm/số tiền) nên chỉ gỡ
+    // khoá ngoại về null rồi xoá — cùng 1 transaction. Dòng discount_rooms do
+    // Hibernate tự dọn (Discounts là phía sở hữu ManyToMany).
+    @Transactional
+    public void delete(Long id) throws Forbidden, NotFound {
+        Long callerHotelId = callerHotelId();
+        Discounts discount = this.discountRepository.findById(id)
+                .orElseThrow(() -> new NotFound("This discount is not exist"));
+        if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
+            throw new Forbidden("You are not allowed to delete this discount");
+        }
+        this.discountRepository.detachFromBookingRooms(id);
+        this.discountRepository.detachFromBookingRoomDiscounts(id);
+        this.discountRepository.delete(discount);
+    }
 
-                }
+    // Validate các field chung của POST/PUT, gom lỗi vào error. Trả tên đã trim.
+    private String validateFields(String rawName, BigDecimal value, DiscountUnit unit,
+                                  LocalDate startDate, LocalDate endDate, List<Long> roomIds,
+                                  boolean creating, List<String> error) {
+        String name = rawName == null ? null : rawName.trim();
+        if (name == null || name.isEmpty()) {
+            error.add("Discount name is required");
+        } else if (name.length() > NAME_MAX_LENGTH) {
+            error.add("Discount name must be at most 50 characters");
+        }
+
+        if (unit == null) {
+            error.add("Discount unit is required");
+        }
+        if (value == null) {
+            error.add("Discount value is required");
+        } else if (unit == DiscountUnit.PERCENT
+                && (value.compareTo(BigDecimal.ZERO) <= 0 || value.compareTo(BigDecimal.valueOf(100)) >= 0)) {
+            error.add("Discount value must be between 0 and 100");
+        } else if (unit == DiscountUnit.FIXED_AMOUNT && value.compareTo(BigDecimal.ZERO) <= 0) {
+            error.add("Discount value must be greater than 0");
+        }
+
+        if (startDate == null) {
+            error.add("Start date is required");
+        }
+        if (endDate == null) {
+            error.add("End date is required");
+        }
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            error.add("Start date must be before or equal to end date");
+        }
+        if (creating && endDate != null && endDate.isBefore(DiscountPricing.today())) {
+            error.add("End date must not be in the past");
+        }
+
+        if (roomIds == null) {
+            error.add("Room ids are required");
+        }
+        return name;
+    }
+
+    // Mọi roomId phải là phòng có thật của hotelId (phòng không tồn tại cũng
+    // báo cùng câu). [] / null -> Set rỗng = mọi phòng.
+    private Set<Room> resolveRooms(List<Long> roomIds, Long hotelId, List<String> error) {
+        Set<Room> rooms = new HashSet<>();
+        if (roomIds == null || roomIds.isEmpty()) {
+            return rooms;
+        }
+        List<Long> distinctIds = new ArrayList<>(new LinkedHashSet<>(roomIds));
+        Map<Long, Room> found = new HashMap<>();
+        List<Long> nonNullIds = distinctIds.stream().filter(Objects::nonNull).toList();
+        for (Room room : this.roomRepository.findAllById(nonNullIds)) {
+            found.put(room.getId(), room);
+        }
+        for (Long roomId : distinctIds) {
+            Room room = roomId == null ? null : found.get(roomId);
+            if (room == null || room.getHotel() == null || !Objects.equals(room.getHotel().getId(), hotelId)) {
+                error.add("Room " + roomId + " does not belong to this hotel");
+            } else {
+                rooms.add(room);
             }
         }
-        if (!error.isEmpty()){
-            throw new Confict(error);
+        return rooms;
+    }
+
+    private ResDiscountDTO toDTO(Discounts discount) {
+        ResDiscountDTO dto = new ResDiscountDTO();
+        dto.setId(discount.getId());
+        if (discount.getHotel() != null) {
+            dto.setHotelId(discount.getHotel().getId());
+            dto.setHotelName(discount.getHotel().getName());
         }
-        discountDetailList_room.addAll(discountDetailslist);
-        this.disCountDetailRepository.saveAll(discountDetailslist);
-
-        room.setDiscountDetails(discountDetailList_room);
-
-
-
-    return this.roomRepository.save(room);
-
+        dto.setName(discount.getName());
+        dto.setDiscountValue(discount.getDiscountValue());
+        dto.setDiscountUnit(discount.getDiscountUnit());
+        dto.setStartDate(discount.getStartDate());
+        dto.setEndDate(discount.getEndDate());
+        dto.setActive(discount.getActive());
+        List<Long> roomIds = new ArrayList<>();
+        if (discount.getRooms() != null) {
+            for (Room room : discount.getRooms()) {
+                roomIds.add(room.getId());
+            }
+        }
+        Collections.sort(roomIds);
+        dto.setRoomIds(roomIds);
+        dto.setCreatedAt(discount.getCreatedAt());
+        dto.setUpdatedAt(discount.getUpdatedAt());
+        dto.setCreatedBy(discount.getCreatedBy());
+        return dto;
     }
 }

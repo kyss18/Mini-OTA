@@ -1,0 +1,3880 @@
+{
+  "info": {
+    "name": "Mini-OTA Discount",
+    "description": "Discount API (docs/modules/Discount/DISCOUNT_API.md) + effect on room tags, booking price and payment amount. Run folders in order. D = today + 30 days. Discount management uses `mgrToken` = owner token when the owner has a hotel, else the admin token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const pad = n => String(n).padStart(2, '0');",
+          "const fmt = x => x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());",
+          "// 'today' = server business date (Asia/Ho_Chi_Minh, see DiscountPricing.ZONE), not the runner's local zone.",
+          "// VN is UTC+7 with no DST: shift now by +7h and read the UTC date.",
+          "const base = new Date(Date.now() + 7 * 3600000);",
+          "const add = n => { const x = new Date(base.getTime() + n * 86400000); return x.toISOString().slice(0, 10); };",
+          "for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(30 + i));",
+          "pm.environment.set('D50', add(80)); pm.environment.set('D60', add(90));",
+          "pm.environment.set('today', add(0)); pm.environment.set('yesterday', add(-1));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Auth",
+      "item": [
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Login with the seeded admin. Token field is `data.access_token` (RestLoginDTO wrapped by FormatResponse). Also resets the per-run env vars.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('access_token returned', () => pm.expect(d.access_token).to.be.a('string').and.not.empty);",
+                  "pm.test('admin hotelId = 0 (system admin)', () => pm.expect(num(d.user.hotelId)).to.eql(0));",
+                  "pm.environment.set('adminToken', d.access_token);",
+                  "// reset per-run state",
+                  "['ownerToken','mgrToken','ownerScoped','ownerHotelId','hotelAId','hotelBId','roomA1Id','roomA1Price','roomB1Id','createdRoom',",
+                  " 'discountId','tempDiscountId','discountBId','hotelWideDiscountId','bookingId','bookingSubtotal','bookingDiscount','payableAmount',",
+                  " 'booking2Id','booking2Payable'].forEach(k => pm.environment.set(k, ''));",
+                  "pm.environment.set('cleanupDiscountIds', '[]');",
+                  "pm.environment.set('mgrToken', d.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Owner login. If `data.user.hotelId` is a real hotel, the owner becomes the manager (`mgrToken`) and hotel A = owner's hotel. Otherwise the admin manages discounts for an existing hotel (seed owner `utkim113` is created without a hotel in StartupRunner).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('access_token returned', () => pm.expect(d.access_token).to.be.a('string').and.not.empty);",
+                  "if (d && d.access_token) {",
+                  "  pm.environment.set('ownerToken', d.access_token);",
+                  "  const hid = d.user ? d.user.hotelId : null;",
+                  "  pm.environment.set('ownerHotelId', hid == null ? '' : String(hid));",
+                  "  if (hid != null && Number(hid) !== 0) {",
+                  "    pm.environment.set('ownerScoped', 'true');",
+                  "    pm.environment.set('mgrToken', d.access_token);",
+                  "  } else {",
+                  "    pm.environment.set('ownerScoped', 'false');",
+                  "    console.log('Owner has no hotel (hotelId=' + hid + '); discount management falls back to admin token.');",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 Setup",
+      "item": [
+        {
+          "name": "Compute dates D..D+7",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/hotels?page=1&size=1",
+            "description": "Pre-request computes D = today + 30 days and D+1..D+7, D50 (=today+80), D60 (=today+90), today, yesterday (YYYY-MM-DD). The GET is only a harmless ping."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Also done at collection level; repeated here so the folder can run alone.",
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const fmt = x => x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());",
+                  "// 'today' = server business date (Asia/Ho_Chi_Minh, see DiscountPricing.ZONE), not the runner's local zone.",
+                  "// VN is UTC+7 with no DST: shift now by +7h and read the UTC date.",
+                  "const base = new Date(Date.now() + 7 * 3600000);",
+                  "const add = n => { const x = new Date(base.getTime() + n * 86400000); return x.toISOString().slice(0, 10); };",
+                  "for (let i = 0; i <= 7; i++) pm.environment.set('D' + i, add(30 + i));",
+                  "pm.environment.set('D50', add(80)); pm.environment.set('D60', add(90));",
+                  "pm.environment.set('today', add(0)); pm.environment.set('yesterday', add(-1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('D0 is set (today + 30)', () => pm.expect(env('D0')).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve hotel A and hotel B",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/hotels?page=1&size=30",
+            "description": "Hotel A = owner's hotel (when the owner has one) or the first hotel with rooms. Hotel B = another hotel with at least one room; B1 = its first room."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const hotels = (d && d.result) || [];",
+                  "const ownerHid = env('ownerHotelId');",
+                  "let a = null;",
+                  "if (env('ownerScoped') === 'true') {",
+                  "  a = Number(ownerHid);",
+                  "} else {",
+                  "  const h = hotels.find(h => Number(h.id) !== 0 && (h.rooms || []).length > 0);",
+                  "  a = h ? Number(h.id) : null;",
+                  "}",
+                  "pm.test('hotel A resolved', () => pm.expect(a).to.be.a('number').and.not.eql(0));",
+                  "pm.environment.set('hotelAId', a == null ? '' : String(a));",
+                  "const b = hotels.find(h => Number(h.id) !== 0 && Number(h.id) !== a && (h.rooms || []).length > 0);",
+                  "pm.test('hotel B (with a room) resolved', () => pm.expect(b).to.be.ok);",
+                  "if (b) { pm.environment.set('hotelBId', String(b.id)); pm.environment.set('roomB1Id', String(b.rooms[0].id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create room A1 (1,000,000/night)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/rooms",
+            "description": "ReqCreateRoomDTO. Only the hotel's own user can create a room (RoomService.create_room), so this is skipped when the owner has no hotel.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman A1 {{$timestamp}}\",\n  \"price\": 1000000,\n  \"capacity\": 2,\n  \"allowSmoking\": false,\n  \"allowPets\": false,\n  \"thumbnail\": \"https://picsum.photos/seed/postman-a1/600/400\",\n  \"cancellationPolicy\": true,\n  \"description\": \"Room created by the Discount Postman collection\",\n  \"amenities_id\": [],\n  \"viewIds\": [],\n  \"discount_id\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'true') {",
+                  "  console.log('SKIP: rooms can only be created by a user of hotel A; will pick an existing room instead');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test('room price = 1000000', () => pm.expect(num(d.price)).to.eql(1000000));",
+                  "if (d && d.id) { pm.environment.set('roomA1Id', String(d.id)); pm.environment.set('roomA1Price', String(num(d.price))); pm.environment.set('createdRoom', 'true'); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fallback: pick existing room of hotel A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/hotel/{{hotelAId}}/rooms?page=1&size=10",
+            "description": "Only runs when A1 could not be created. Stores the existing room's price; booking assertions are computed from `roomA1Price`. The room must be free on D..D+7."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('roomA1Id')) { console.log('SKIP: room A1 already created'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const rooms = (d && d.result) || [];",
+                  "pm.test('hotel A has at least one room', () => pm.expect(rooms.length).to.be.above(0));",
+                  "if (rooms.length) { pm.environment.set('roomA1Id', String(rooms[0].id)); pm.environment.set('roomA1Price', String(num(rooms[0].price))); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Discount CRUD",
+      "item": [
+        {
+          "name": "Create discount P (20%, A1, D+1..D+2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "CRUD-01 / E2E. Spec 3.3. `hotelId` is ignored for owners and required for admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('envelope has statuscode/error/message/data', () => { ['statuscode','error','message','data'].forEach(k => pm.expect(j).to.have.property(k)); });",
+                  "pm.test('Discount object shape (discountUnit, roomIds, audit)', () => {",
+                  "  ['id','hotelId','name','discountValue','discountUnit','startDate','endDate','active','roomIds','createdAt'].forEach(k => pm.expect(d).to.have.property(k));",
+                  "  pm.expect(d).to.not.have.property('unit');",
+                  "  pm.expect(d.roomIds).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('belongs to hotel A', () => pm.expect(num(d.hotelId)).to.eql(num(env('hotelAId'))));",
+                  "pm.test('values echoed', () => { pm.expect(d.name).to.eql('Postman test 20%'); pm.expect(num(d.discountValue)).to.eql(20); pm.expect(d.discountUnit).to.eql('PERCENT'); pm.expect(d.startDate).to.eql(env('D1')); pm.expect(d.endDate).to.eql(env('D2')); pm.expect(d.active).to.eql(true); });",
+                  "pm.test('roomIds = [A1]', () => pm.expect(d.roomIds.map(Number)).to.eql([num(env('roomA1Id'))]));",
+                  "if (d && d.id) pm.environment.set('discountId', String(d.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get discount by id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('envelope has statuscode/error/message/data', () => { ['statuscode','error','message','data'].forEach(k => pm.expect(j).to.have.property(k)); });",
+                  "pm.test('Discount object shape (discountUnit, roomIds, audit)', () => {",
+                  "  ['id','hotelId','name','discountValue','discountUnit','startDate','endDate','active','roomIds','createdAt'].forEach(k => pm.expect(d).to.have.property(k));",
+                  "  pm.expect(d).to.not.have.property('unit');",
+                  "  pm.expect(d.roomIds).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('same id and hotel', () => { pm.expect(num(d.id)).to.eql(num(env('discountId'))); pm.expect(num(d.hotelId)).to.eql(num(env('hotelAId'))); });",
+                  "pm.test('hotelName present', () => pm.expect(d.hotelName).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List discounts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?page=1&size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('envelope has statuscode/error/message/data', () => { ['statuscode','error','message','data'].forEach(k => pm.expect(j).to.have.property(k)); });",
+                  "",
+                  "pm.test('paginated meta/result', () => { ['current','pageSize','totalPages','total'].forEach(k => pm.expect(d.meta).to.have.property(k)); pm.expect(d.result).to.be.an('array'); });",
+                  "pm.test('contains discount P', () => pm.expect(d.result.map(x => Number(x.id))).to.include(num(env('discountId'))));",
+                  "pm.test('sorted by startDate desc', () => { const s = d.result.map(x => x.startDate); for (let i = 1; i < s.length; i++) pm.expect(s[i - 1] >= s[i]).to.eql(true); });",
+                  "if (env('ownerScoped') === 'true') pm.test('owner sees only hotel A', () => d.result.forEach(x => pm.expect(num(x.hotelId)).to.eql(num(env('hotelAId')))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List with filter name~'*test*'",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?filter=name~'*test*'&page=1&size=100",
+            "description": "LIST-03"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('every result name contains \"test\"', () => d.result.forEach(x => pm.expect(x.name.toLowerCase()).to.include('test')));",
+                  "pm.test('contains discount P', () => pm.expect(d.result.map(x => Number(x.id))).to.include(num(env('discountId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List with filter that matches nothing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?filter=name~'*zzq-no-match-qzz*'&page=1&size=10",
+            "description": "LIST-03 (no match)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('result is []', () => pm.expect(d.result).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List paging page=1&size=2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?page=1&size=2",
+            "description": "LIST-04 (shape only; exact 3-item fixture not guaranteed)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('meta.current = 1, pageSize = 2', () => { pm.expect(num(d.meta.current)).to.eql(1); pm.expect(num(d.meta.pageSize)).to.eql(2); });",
+                  "pm.test('at most 2 results', () => pm.expect(d.result.length).to.be.at.most(2));",
+                  "pm.test('totalPages = ceil(total/2)', () => pm.expect(num(d.meta.totalPages)).to.eql(Math.ceil(num(d.meta.total) / 2)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List paging page=2&size=2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?page=2&size=2"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('meta.current = 2', () => pm.expect(num(d.meta.current)).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update discount P (rename)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "description": "CRUD-03 / spec 3.4",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Discount object shape (discountUnit, roomIds, audit)', () => {",
+                  "  ['id','hotelId','name','discountValue','discountUnit','startDate','endDate','active','roomIds','createdAt'].forEach(k => pm.expect(d).to.have.property(k));",
+                  "  pm.expect(d).to.not.have.property('unit');",
+                  "  pm.expect(d.roomIds).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('name updated', () => pm.expect(d.name).to.eql('Postman test 20% (updated)'));",
+                  "pm.test('other fields unchanged', () => { pm.expect(num(d.discountValue)).to.eql(20); pm.expect(d.startDate).to.eql(env('D1')); pm.expect(d.endDate).to.eql(env('D2')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin update with hotelId of B (hotel must not change)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "description": "CRUD-04",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelBId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('still belongs to hotel A', () => pm.expect(num(d.hotelId)).to.eql(num(env('hotelAId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Toggle P active=false",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('active = false', () => pm.expect(d.active).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Toggle P active=true",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('active = true', () => pm.expect(d.active).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create temp discount (to delete)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "Separate discount for the delete flow, so P stays for booking tests. Dated D50 so it never touches the bookings.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman temp delete\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "if (d && d.id) { pm.environment.set('tempDiscountId', String(d.id)); pushCleanup(d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete temp discount",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{tempDiscountId}}",
+            "description": "CRUD-05 / spec 3.5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('data is null', () => pm.expect(d).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get temp discount after delete -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{tempDiscountId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List no longer contains temp discount",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?page=1&size=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('temp discount gone', () => pm.expect(d.result.map(x => Number(x.id))).to.not.include(num(env('tempDiscountId'))));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Validation",
+      "item": [
+        {
+          "name": "VAL-01 name empty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount name is required', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount name is required\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-01 name whitespace only",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"   \",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount name is required', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount name is required\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-01 name 51 chars",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount name must be at most 50 characters', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount name must be at most 50 characters\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-01 name 50 chars (valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('50-char name accepted', () => pm.expect(d && d.id).to.be.ok);",
+                  "if (d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-02 PERCENT -1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": -1,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount value must be between 0 and 100', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount value must be between 0 and 100\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-02 PERCENT 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 0,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount value must be between 0 and 100', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount value must be between 0 and 100\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-02 PERCENT 100",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 100,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount value must be between 0 and 100', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount value must be between 0 and 100\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-02 PERCENT 101",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 101,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount value must be between 0 and 100', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount value must be between 0 and 100\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-02 PERCENT 99 (valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman val 99\",\n  \"discountValue\": 99,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('99% accepted', () => pm.expect(d && d.id).to.be.ok);",
+                  "if (d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-03 FIXED_AMOUNT -1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": -1,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount value must be greater than 0', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount value must be greater than 0\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-03 FIXED_AMOUNT 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 0,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount value must be greater than 0', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount value must be greater than 0\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-03 FIXED_AMOUNT 1 (valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman val fixed 1\",\n  \"discountValue\": 1,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('FIXED_AMOUNT 1 accepted', () => pm.expect(d && d.id).to.be.ok);",
+                  "if (d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-04 startDate > endDate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D2}}\",\n  \"endDate\": \"{{D1}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Start date must be before or equal to end date', () => pm.expect(JSON.stringify(j.error)).to.include(\"Start date must be before or equal to end date\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-05 endDate yesterday",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{yesterday}}\",\n  \"endDate\": \"{{yesterday}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: End date must not be in the past', () => pm.expect(JSON.stringify(j.error)).to.include(\"End date must not be in the past\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-05 endDate today (valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "roomIds=[] and dated today, so it cannot affect the D..D+7 bookings.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman val today\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{today}}\",\n  \"endDate\": \"{{today}}\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('endDate = today accepted', () => pm.expect(d && d.id).to.be.ok);",
+                  "if (d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-06 roomIds contains room of hotel B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}, {{roomB1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: does not belong to this hotel', () => pm.expect(JSON.stringify(j.error)).to.include(\"does not belong to this hotel\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-06 roomIds contains unknown room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [999999999],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Room 999999999 does not belong to this hotel', () => pm.expect(JSON.stringify(j.error)).to.include(\"Room 999999999 does not belong to this hotel\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-07 admin create without hotelId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Hotel is required', () => pm.expect(JSON.stringify(j.error)).to.include(\"Hotel is required\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-07 admin create with hotelId 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": 0,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Hotel is required', () => pm.expect(JSON.stringify(j.error)).to.include(\"Hotel is required\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-07 admin create with unknown hotelId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": 999999999,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: This hotel is not exist', () => pm.expect(JSON.stringify(j.error)).to.include(\"This hotel is not exist\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-08 unknown discountUnit enum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "Bad enum -> HttpMessageNotReadable -> error is a single string.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"BOGUS\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is a single string (malformed body -> HttpMessageNotReadable handler)', () => pm.expect(j.error).to.be.a('string').and.not.empty);",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-08 legacy field 'unit' instead of discountUnit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "`unit` is ignored, so discountUnit is missing -> validation array.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"unit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Discount unit is required', () => pm.expect(JSON.stringify(j.error)).to.include(\"Discount unit is required\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-08 wrong type for discountValue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": \"twenty\",\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is a single string (malformed body -> HttpMessageNotReadable handler)', () => pm.expect(j.error).to.be.a('string').and.not.empty);",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-08 bad date format",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026/12/01\",\n  \"endDate\": \"2026/12/02\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is a single string (malformed body -> HttpMessageNotReadable handler)', () => pm.expect(j.error).to.be.a('string').and.not.empty);",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "VAL-08 PUT with missing fields",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman partial\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is an array of strings', () => { pm.expect(j.error).to.be.an('array'); j.error.forEach(e => pm.expect(e).to.be.a('string')); });",
+                  "pm.test('error mentions spec message: Active is required', () => pm.expect(JSON.stringify(j.error)).to.include(\"Active is required\"));",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Discount P unchanged after failed PUT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('name unchanged', () => pm.expect(d.name).to.eql('Postman test 20% (updated)'));",
+                  "pm.test('still active, 20%', () => { pm.expect(d.active).to.eql(true); pm.expect(num(d.discountValue)).to.eql(20); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Each invalid case expects 400 with `error` as an array of strings (spec 3.6). Valid boundary cases are dated far away (D50) or roomIds=[] today, and are deleted in 99 Cleanup."
+    },
+    {
+      "name": "04 Auth-Scope",
+      "item": [
+        {
+          "name": "No token: list discounts -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/discounts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No token: create discount -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid token: get discount -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer not-a-real-jwt"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner without hotel -> 403 on discount list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "A caller whose User.hotel is null gets 403. Runs only when the owner login has no hotelId."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'false') { console.log('SKIP: owner has a hotel'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error mentions not allowed to manage discounts', () => pm.expect(JSON.stringify(j.error)).to.include('You are not allowed to manage discounts'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin creates discount on hotel B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "Fixture for owner-scope tests and AUTH-06.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelBId}},\n  \"name\": \"Postman test hotel B\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [{{roomB1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('belongs to hotel B', () => pm.expect(num(d.hotelId)).to.eql(num(env('hotelBId'))));",
+                  "if (d && d.id) { pm.environment.set('discountBId', String(d.id)); pushCleanup(d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads discount of hotel B",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountBId}}",
+            "description": "AUTH-06"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin list filtered by hotelId=A",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?hotelId={{hotelAId}}&page=1&size=100",
+            "description": "LIST-01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only hotel A', () => d.result.forEach(x => pm.expect(num(x.hotelId)).to.eql(num(env('hotelAId')))));",
+                  "pm.test('contains P', () => pm.expect(d.result.map(x => Number(x.id))).to.include(num(env('discountId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner GET discount of hotel B -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountBId}}",
+            "description": "AUTH-03"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'true') {",
+                  "  console.log('SKIP: owner account has no hotel, owner-scope test not applicable');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner PUT discount of hotel B -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountBId}}",
+            "description": "AUTH-04",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelBId}},\n  \"name\": \"Hacked by owner A\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'true') {",
+                  "  console.log('SKIP: owner account has no hotel, owner-scope test not applicable');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner DELETE discount of hotel B -> 403",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountBId}}",
+            "description": "AUTH-04"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'true') {",
+                  "  console.log('SKIP: owner account has no hotel, owner-scope test not applicable');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Discount B unchanged",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountBId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('name unchanged', () => pm.expect(d.name).to.eql('Postman test hotel B'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner list with hotelId=B still only sees A",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts?hotelId={{hotelBId}}&page=1&size=100",
+            "description": "LIST-02"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'true') {",
+                  "  console.log('SKIP: owner account has no hotel, owner-scope test not applicable');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only hotel A', () => d.result.forEach(x => pm.expect(num(x.hotelId)).to.eql(num(env('hotelAId')))));",
+                  "pm.test('does not contain discount B', () => pm.expect(d.result.map(x => Number(x.id))).to.not.include(num(env('discountBId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner create with hotelId=B -> 403 or created for A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "AUTH-05: spec allows either.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelBId}},\n  \"name\": \"Postman owner wrong hotel\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D50}}\",\n  \"endDate\": \"{{D50}}\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('ownerScoped') !== 'true') {",
+                  "  console.log('SKIP: owner account has no hotel, owner-scope test not applicable');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('403, or 201 assigned to hotel A', () => {",
+                  "  pm.expect([201, 403]).to.include(pm.response.code);",
+                  "  if (pm.response.code === 201) pm.expect(num(d.hotelId)).to.eql(num(env('hotelAId')));",
+                  "});",
+                  "if (pm.response.code === 201 && d && d.id) pushCleanup(d.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Owner-scope requests are skipped when the owner account has no hotel."
+    },
+    {
+      "name": "05 Room tags",
+      "item": [
+        {
+          "name": "GET room A1 has tag P",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomA1Id}}",
+            "description": "Public, no token. Spec 4."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const r = d;",
+                  "const tags = (r && r.discounts) || [];",
+                  "pm.test('discounts[] is an array', () => pm.expect(r && r.discounts).to.be.an('array'));",
+                  "pm.test('discounts[] contains P', () => pm.expect(tags.map(t => Number(t.id))).to.include(num(env('discountId'))));",
+                  "const t = tags.find(t => Number(t.id) === num(env('discountId')));",
+                  "if (t) pm.test('tag shape (TAG-08)', () => { ['id','name','discountValue','discountUnit','startDate','endDate'].forEach(k => pm.expect(t).to.have.property(k)); pm.expect(t.discountUnit).to.eql('PERCENT'); pm.expect(num(t.discountValue)).to.eql(20); });",
+                  "pm.test('price unchanged', () => pm.expect(num(d.price)).to.eql(num(env('roomA1Price'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET hotel A detail: A1 has tag P",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/hotels/{{hotelAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const r = ((d && d.rooms) || []).find(x => Number(x.id) === num(env('roomA1Id')));",
+                  "pm.test('A1 present in hotel rooms', () => pm.expect(r).to.be.ok);",
+                  "const tags = (r && r.discounts) || [];",
+                  "pm.test('discounts[] is an array', () => pm.expect(r && r.discounts).to.be.an('array'));",
+                  "pm.test('discounts[] contains P', () => pm.expect(tags.map(t => Number(t.id))).to.include(num(env('discountId'))));",
+                  "const t = tags.find(t => Number(t.id) === num(env('discountId')));",
+                  "if (t) pm.test('tag shape (TAG-08)', () => { ['id','name','discountValue','discountUnit','startDate','endDate'].forEach(k => pm.expect(t).to.have.property(k)); pm.expect(t.discountUnit).to.eql('PERCENT'); pm.expect(num(t.discountValue)).to.eql(20); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET room B1 has no tag P",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomB1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const r = d;",
+                  "const tags = (r && r.discounts) || [];",
+                  "pm.test('discounts[] is an array', () => pm.expect(r && r.discounts).to.be.an('array'));",
+                  "pm.test('discounts[] does NOT contain P', () => pm.expect(tags.map(t => Number(t.id))).to.not.include(num(env('discountId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Toggle P off",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET room A1: tag hidden while inactive",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomA1Id}}",
+            "description": "TAG-05"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const r = d;",
+                  "const tags = (r && r.discounts) || [];",
+                  "pm.test('discounts[] is an array', () => pm.expect(r && r.discounts).to.be.an('array'));",
+                  "pm.test('discounts[] does NOT contain P', () => pm.expect(tags.map(t => Number(t.id))).to.not.include(num(env('discountId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Toggle P on",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET room A1: tag back",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomA1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const r = d;",
+                  "const tags = (r && r.discounts) || [];",
+                  "pm.test('discounts[] is an array', () => pm.expect(r && r.discounts).to.be.an('array'));",
+                  "pm.test('discounts[] contains P', () => pm.expect(tags.map(t => Number(t.id))).to.include(num(env('discountId'))));",
+                  "const t = tags.find(t => Number(t.id) === num(env('discountId')));",
+                  "if (t) pm.test('tag shape (TAG-08)', () => { ['id','name','discountValue','discountUnit','startDate','endDate'].forEach(k => pm.expect(t).to.have.property(k)); pm.expect(t.discountUnit).to.eql('PERCENT'); pm.expect(num(t.discountValue)).to.eql(20); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create hotel-wide discount (roomIds=[])",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts",
+            "description": "TAG-02. Dated D60 so it never touches the booking nights.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test hotel-wide\",\n  \"discountValue\": 50000,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"{{D60}}\",\n  \"endDate\": \"{{D60}}\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('roomIds = []', () => pm.expect(d.roomIds).to.eql([]));",
+                  "if (d && d.id) { pm.environment.set('hotelWideDiscountId', String(d.id)); pushCleanup(d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET room A1 has hotel-wide tag",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomA1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('contains hotel-wide discount', () => pm.expect((d.discounts || []).map(t => Number(t.id))).to.include(num(env('hotelWideDiscountId'))));",
+                  "pm.test('TAG-06: both tags present', () => pm.expect((d.discounts || []).map(t => Number(t.id))).to.include(num(env('discountId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET room B1 has no hotel-wide tag of A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomB1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('B1 does not show A hotel-wide discount', () => pm.expect((d.discounts || []).map(t => Number(t.id))).to.not.include(num(env('hotelWideDiscountId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wishlist: admin adds A1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/wishlist/rooms/{{roomA1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('added (2xx) or already there', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wishlist: A1 has tag P",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/wishlist"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "// Wishlist entity shape is not fixed by the spec: look for the A1 room object anywhere in the payload.",
+                  "let r = null;",
+                  "(function walk(o) { if (r || !o || typeof o !== 'object') return; if (Number(o.id) === num(env('roomA1Id')) && 'price' in o) { r = o; return; } Object.values(o).forEach(walk); })(d);",
+                  "pm.test('A1 found in wishlist', () => pm.expect(r).to.be.ok);",
+                  "const tags = (r && r.discounts) || [];",
+                  "pm.test('discounts[] is an array', () => pm.expect(r && r.discounts).to.be.an('array'));",
+                  "pm.test('discounts[] contains P', () => pm.expect(tags.map(t => Number(t.id))).to.include(num(env('discountId'))));",
+                  "const t = tags.find(t => Number(t.id) === num(env('discountId')));",
+                  "if (t) pm.test('tag shape (TAG-08)', () => { ['id','name','discountValue','discountUnit','startDate','endDate'].forEach(k => pm.expect(t).to.have.property(k)); pm.expect(t.discountUnit).to.eql('PERCENT'); pm.expect(num(t.discountValue)).to.eql(20); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wishlist: admin removes A1",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/wishlist/rooms/{{roomA1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Booking",
+      "item": [
+        {
+          "name": "Create booking A1 D..D+3 (P applies 2 nights)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings",
+            "description": "BOOK-02 / E2E-03. Booked with the admin token so it shows up in /bookings/me (admin has BOOKING_READ_OWN). With A1 at 1,000,000: 3,000,000 / 400,000 / 2,600,000. Money serializes as 2600000.00, so all comparisons are numeric. totalAmount = payableAmount (the amount the guest actually pays, after discount). Values are computed from `roomA1Price` so the fallback room also works. Room must be free on D..D+3.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomIds\": [{{roomA1Id}}],\n  \"checkIn\": \"{{D0}}\",\n  \"checkOut\": \"{{D3}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const p = num(env('roomA1Price'));",
+                  "const per = Math.round(p * 20 / 100);",
+                  "const sub = 3 * p, disc = 2 * per, pay = sub - disc;",
+                  "",
+                  "if (d && d.bookingId) { pm.environment.set('bookingId', String(d.bookingId)); pm.environment.set('bookingSubtotal', String(num(d.subtotalAmount))); pm.environment.set('bookingDiscount', String(num(d.discountAmount))); pm.environment.set('payableAmount', String(num(d.payableAmount))); }",
+                  "pm.test('subtotalAmount = 3 x price (' + sub + ')', () => pm.expect(num(d.subtotalAmount)).to.eql(sub));",
+                  "pm.test('discountAmount = 2 x round(price x 20%) (' + disc + ')', () => pm.expect(num(d.discountAmount)).to.eql(disc));",
+                  "pm.test('payableAmount = ' + pay, () => pm.expect(num(d.payableAmount)).to.eql(pay));",
+                  "pm.test('nights = 3', () => pm.expect(num(d.nights)).to.eql(3));",
+                  "pm.test('totalAmount = payableAmount (amount actually paid)', () => pm.expect(num(d.totalAmount)).to.eql(num(d.payableAmount)));",
+                  "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
+                  "pm.test('rooms[] has A1 with subtotal/discountAmount/total', () => { pm.expect(room).to.be.ok; pm.expect(num(room.subtotal)).to.eql(sub); pm.expect(num(room.discountAmount)).to.eql(disc); pm.expect(num(room.total)).to.eql(pay); });",
+                  "pm.test('rooms[].discounts[] = P x 2 nights', () => {",
+                  "  pm.expect(room.discounts).to.be.an('array').with.lengthOf(1);",
+                  "  const x = room.discounts[0];",
+                  "  pm.expect(num(x.discountId)).to.eql(num(env('discountId')));",
+                  "  pm.expect(x.discountUnit).to.eql('PERCENT');",
+                  "  pm.expect(num(x.discountValue)).to.eql(20);",
+                  "  pm.expect(num(x.nights)).to.eql(2);",
+                  "  pm.expect(num(x.amount)).to.eql(disc);",
+                  "  pm.expect(x.name).to.eql('Postman test 20% (updated)');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lookup booking",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
+            "description": "SNAP-01 (public, id + email)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('same amounts as create', () => { pm.expect(num(d.subtotalAmount)).to.eql(num(env('bookingSubtotal'))); pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))); pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))); });",
+                  "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
+                  "pm.test('per-room discount detail present', () => pm.expect(room && room.discounts && room.discounts.length).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings/me",
+            "description": "SNAP-01. ResMyBookingDTO uses `id` (not bookingId)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const b = (d || []).find(x => Number(x.id) === num(env('bookingId')));",
+                  "pm.test('booking present in /me', () => pm.expect(b).to.be.ok);",
+                  "pm.test('subtotalAmount/discountAmount/payableAmount on /me', () => { pm.expect(num(b.subtotalAmount)).to.eql(num(env('bookingSubtotal'))); pm.expect(num(b.discountAmount)).to.eql(num(env('bookingDiscount'))); pm.expect(num(b.payableAmount)).to.eql(num(env('payableAmount'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create booking A1 D+5..D+7 (no discount)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings",
+            "description": "BOOK-01 / PAY-06 fixture (used by the Stripe request).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomIds\": [{{roomA1Id}}],\n  \"checkIn\": \"{{D5}}\",\n  \"checkOut\": \"{{D7}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const p = num(env('roomA1Price'));",
+                  "if (d && d.bookingId) { pm.environment.set('booking2Id', String(d.bookingId)); pm.environment.set('booking2Payable', String(num(d.payableAmount))); }",
+                  "pm.test('2 x price / 0 / 2 x price', () => { pm.expect(num(d.subtotalAmount)).to.eql(2 * p); pm.expect(num(d.discountAmount)).to.eql(0); pm.expect(num(d.payableAmount)).to.eql(2 * p); });",
+                  "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
+                  "pm.test('rooms[].discounts = []', () => pm.expect(room.discounts).to.eql([]));",
+                  "pm.test('totalAmount = payableAmount (no discount = 2 x price)', () => pm.expect(num(d.totalAmount)).to.eql(2 * p));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disable P after booking (snapshot check)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lookup booking after P disabled: amounts unchanged",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
+            "description": "SNAP-03 / E2E-05"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('payableAmount unchanged (snapshot)', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));",
+                  "pm.test('discount detail kept', () => pm.expect(num(d.discountAmount)).to.eql(num(env('bookingDiscount'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Re-enable P",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mgrToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": {{hotelAId}},\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"{{D1}}\",\n  \"endDate\": \"{{D2}}\",\n  \"roomIds\": [{{roomA1Id}}],\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Payment",
+      "item": [
+        {
+          "name": "SePay create-payment-intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/payment/create-payment-intent",
+            "description": "PAY-02 / E2E-04. Path is public, but BookingService.fetch_id needs a logged-in user (optionalUser.get()), so the booking owner's token (admin) is sent; without it the NoSuchElementException is forwarded to /error and surfaces as 401. SePayPayment now uses Booking.resolvePayableAmount() (no x nights).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": {{bookingId}},\n  \"provider\": \"SEPAY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('provider SEPAY', () => pm.expect(d.paymentProvider).to.eql('SEPAY'));",
+                  "pm.test('amount == payableAmount', () => pm.expect(num(d.amount)).to.eql(num(env('payableAmount'))));",
+                  "pm.test('QR url amount == payableAmount', () => pm.expect(d.qrImageUrl).to.include('amount=' + num(env('payableAmount'))));",
+                  "pm.test('transferContent present', () => pm.expect(d.transferContent).to.match(/^MB\\d{6,8}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stripe create-payment-intent (booking without discount)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/payment/create-payment-intent",
+            "description": "EXPECTED TO BE SKIPPED by default. Stripe creates a real PaymentIntent against the key in STRIPE_SECRET_KEY; run only with a TEST key by setting env `runStripe=true`. The API response does not expose PaymentIntent.amount, so the amount assertion (expects PaymentIntent.amount == payableAmount in VND, no x100) only runs when env `stripeSecretKey` (a test sk_) is also set and the script can read the PaymentIntent from Stripe. Uses the no-discount booking (PAY-06) so the SePay booking stays untouched.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": {{booking2Id}},\n  \"provider\": \"STRIPE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('runStripe') !== 'true') {",
+                  "  console.log('SKIP: Stripe not enabled for this run (set env runStripe=true when a Stripe TEST key is configured)');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('clientSecret returned', () => pm.expect(d.clientSecret).to.be.a('string').and.not.empty);",
+                  "const sk = env('stripeSecretKey');",
+                  "if (sk && d && d.clientSecret) {",
+                  "  const pi = d.clientSecret.split('_secret_')[0];",
+                  "  pm.sendRequest({ url: 'https://api.stripe.com/v1/payment_intents/' + pi, method: 'GET', header: { Authorization: 'Bearer ' + sk } }, (err, res) => {",
+                  "    pm.test('Stripe PaymentIntent.amount == payableAmount (VND, zero-decimal)', () => { pm.expect(err).to.eql(null); const b = res.json(); pm.expect(b.amount).to.eql(num(env('booking2Payable'))); pm.expect(b.currency).to.eql('vnd'); });",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SePay webhook wrong amount (payable - 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Apikey {{sepayWebhookApiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/payment/sepay/webhook",
+            "description": "PAY-04. Webhook auth = header `Authorization: Apikey <SEPAY_WEBHOOK_API_KEY>`; skipped if env `sepayWebhookApiKey` is empty. Response is NOT wrapped in the envelope.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{$randomInt}}{{$randomInt}},\n  \"gateway\": \"MBBank\",\n  \"transactionDate\": \"2026-01-01 00:00:00\",\n  \"accountNumber\": \"0000\",\n  \"content\": \"{{webhookContent}}\",\n  \"transferType\": \"in\",\n  \"transferAmount\": {{webhookAmount}},\n  \"referenceCode\": \"PM-{{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('sepayWebhookApiKey')) { console.log('SKIP: sepayWebhookApiKey not set (must equal SEPAY_WEBHOOK_API_KEY of the app)'); pm.execution.skipRequest(); }",
+                  "pm.environment.set('webhookContent', 'MB' + String(pm.environment.get('bookingId')).padStart(6, '0'));",
+                  "pm.environment.set('webhookAmount', String(Number(pm.environment.get('payableAmount')) - 1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('AMOUNT_MISMATCH', () => pm.expect(j.outcome).to.eql('AMOUNT_MISMATCH'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SePay webhook wrong amount (payable + 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Apikey {{sepayWebhookApiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/payment/sepay/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{$randomInt}}{{$randomInt}},\n  \"content\": \"{{webhookContent}}\",\n  \"transferType\": \"in\",\n  \"transferAmount\": {{webhookAmount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('sepayWebhookApiKey')) { pm.execution.skipRequest(); }",
+                  "pm.environment.set('webhookAmount', String(Number(pm.environment.get('payableAmount')) + 1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('AMOUNT_MISMATCH', () => pm.expect(j.outcome).to.eql('AMOUNT_MISMATCH'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SePay webhook gross subtotal (should not match)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Apikey {{sepayWebhookApiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/payment/sepay/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{$randomInt}}{{$randomInt}},\n  \"content\": \"{{webhookContent}}\",\n  \"transferType\": \"in\",\n  \"transferAmount\": {{webhookAmount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('sepayWebhookApiKey')) { pm.execution.skipRequest(); }",
+                  "pm.environment.set('webhookAmount', String(pm.environment.get('bookingSubtotal')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('AMOUNT_MISMATCH (subtotal is not the payable amount)', () => pm.expect(j.outcome).to.eql('AMOUNT_MISMATCH'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Booking still Pending after mismatches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('sepayWebhookApiKey')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status Pending', () => pm.expect(d.paymentStatus).to.eql('Pending'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SePay webhook exact payableAmount -> MARKED_PAID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Apikey {{sepayWebhookApiKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/payment/sepay/webhook",
+            "description": "PAY-03",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{$randomInt}}{{$randomInt}},\n  \"content\": \"{{webhookContent}}\",\n  \"transferType\": \"in\",\n  \"transferAmount\": {{webhookAmount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('sepayWebhookApiKey')) { pm.execution.skipRequest(); }",
+                  "pm.environment.set('webhookAmount', String(pm.environment.get('payableAmount')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('MARKED_PAID', () => pm.expect(j.outcome).to.eql('MARKED_PAID'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Booking Completed after webhook",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('sepayWebhookApiKey')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status Completed', () => pm.expect(d.paymentStatus).to.eql('Completed'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "99 Cleanup",
+      "item": [
+        {
+          "name": "Delete discount P (+ extra discounts)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/discounts/{{discountId}}",
+            "description": "Deletes P with the admin token, then every other discount created by the run (ids collected in env `cleanupDiscountIds`)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const ids = JSON.parse(env('cleanupDiscountIds') || '[]').filter(id => String(id) !== env('discountId'));",
+                  "ids.forEach(id => pm.sendRequest({ url: env('baseUrl') + '/api/v1/discounts/' + id, method: 'DELETE', header: { Authorization: 'Bearer ' + env('adminToken') } }, (err, res) => {",
+                  "  pm.test('cleanup discount ' + id + ' (200 or already gone 404)', () => pm.expect([200, 404]).to.include(res.code));",
+                  "}));",
+                  "pm.environment.set('cleanupDiscountIds', '[]');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lookup booking after P deleted: snapshot kept",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bookings/lookup?id={{bookingId}}&email={{adminEmail}}",
+            "description": "SNAP-04"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('payableAmount unchanged', () => pm.expect(num(d.payableAmount)).to.eql(num(env('payableAmount'))));",
+                  "const room = (d.rooms || []).find(x => Number(x.roomId) === num(env('roomA1Id')));",
+                  "pm.test('discount snapshot (name/value/unit/nights/amount) kept', () => { const x = room.discounts[0]; pm.expect(x.name).to.eql('Postman test 20% (updated)'); pm.expect(num(x.discountValue)).to.eql(20); pm.expect(x.discountUnit).to.eql('PERCENT'); pm.expect(num(x.nights)).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel booking 1",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel",
+            "description": "Frees the room nights. Non-200 is tolerated (e.g. already paid via the webhook)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('cancelled, or not cancellable any more (paid)', () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel booking 2",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bookings/{{booking2Id}}/cancel"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('booking2Id')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('cancelled or tolerated', () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete room A1 (only if created by this run)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/rooms/{{roomA1Id}}?cascade=true",
+            "description": "Rooms with bookings may not be deletable (FK); that is tolerated and logged."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('createdRoom') !== 'true') { console.log('SKIP: room was not created by this run'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = (j && j.data !== undefined) ? j.data : undefined;",
+                  "const env = k => pm.environment.get(k);",
+                  "const num = v => (v === null || v === undefined || v === '') ? NaN : Number(v);",
+                  "const pushCleanup = id => { if (!id) return; const a = JSON.parse(env('cleanupDiscountIds') || '[]'); if (!a.includes(id)) a.push(id); pm.environment.set('cleanupDiscountIds', JSON.stringify(a)); };",
+                  "pm.test('room deleted, or kept because bookings reference it', () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 409, 500]));",
+                  "if (pm.response.code !== 200) console.log('Room A1 not deleted: ' + pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

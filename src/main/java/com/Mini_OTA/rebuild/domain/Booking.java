@@ -58,8 +58,22 @@ public class Booking {
     @Column(name = "CheckOut", nullable = false)
     private LocalDate checkOut;
 
+    // Tổng giá gốc cả kỳ ở = Σ phòng (giá/đêm × số đêm). Giữ nguyên nghĩa cũ
+    // (FE cũ đọc qua ResBookingDTO.totalAmount).
     @Column(name = "Amount", nullable = false)
     private BigDecimal amount;
+
+    // Snapshot giá lúc tạo booking (docs/modules/Discount/DISCOUNT_API.md mục 5).
+    // Nullable: booking tạo trước khi có discount không có 3 cột này — luôn
+    // đọc số tiền phải trả qua resolvePayableAmount(), không đọc thẳng field.
+    @Column(name = "SubtotalAmount")
+    private BigDecimal subtotalAmount;
+
+    @Column(name = "DiscountAmount")
+    private BigDecimal discountAmount;
+
+    @Column(name = "PayableAmount")
+    private BigDecimal payableAmount;
 
     @Column(name = "PaymentStatus")
     @Enumerated(EnumType.STRING)
@@ -101,6 +115,29 @@ public class Booking {
     @Column(name = "guest_access_token_hash", length = 64)
     @JsonIgnore
     private String guestAccessTokenHash;
+
+    // Số tiền khách phải trả — DÙNG CHUNG cho Stripe, SePay (QR + webhook) và
+    // response booking. Booking mới: payableAmount đã snapshot lúc tạo.
+    // Booking cũ (payableAmount null, chưa có discount): tính lại từ giá/đêm
+    // đã lưu ở từng BookingRoom × số đêm; không có dữ liệu phòng/ngày thì lùi
+    // về amount (từ commit f2ce9b2 amount đã là tổng cả kỳ ở). Không phải
+    // getter (không có tiền tố get) nên JPA/Jackson bỏ qua.
+    public BigDecimal resolvePayableAmount() {
+        if (payableAmount != null) {
+            return payableAmount;
+        }
+        if (bookingRooms != null && !bookingRooms.isEmpty() && checkIn != null && checkOut != null) {
+            long nights = Math.max(java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut), 1);
+            BigDecimal total = BigDecimal.ZERO;
+            for (BookingRoom bookingRoom : bookingRooms) {
+                if (bookingRoom.getPricePerNight() != null) {
+                    total = total.add(bookingRoom.getPricePerNight().multiply(BigDecimal.valueOf(nights)));
+                }
+            }
+            return total;
+        }
+        return amount;
+    }
 
     // Booking không lưu cổng thanh toán — suy ra: có PaymentIntent -> STRIPE;
     // đã nhận tiền mà không có intent -> SEPAY (chỉ webhook SePay đánh dấu trả

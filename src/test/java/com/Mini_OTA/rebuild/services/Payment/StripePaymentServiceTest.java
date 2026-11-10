@@ -41,7 +41,7 @@ public class StripePaymentServiceTest {
     private PaymentIntent intent() {
         PaymentIntent intent = new PaymentIntent();
         intent.setId(PI);
-        intent.setAmount(150000000L);
+        intent.setAmount(1500000L); // VND, zero-decimal: no ×100
         intent.setCurrency("vnd");
         intent.setMetadata(Map.of("bookingId", "1"));
         return intent;

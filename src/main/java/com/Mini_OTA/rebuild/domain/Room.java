@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -11,6 +12,7 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -61,8 +63,12 @@ public class Room {
     @JsonIgnore
     private List<View> views;
 
-   @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-   private List<DiscountDetail> discountDetails;
+    // Tag khuyến mãi hiển thị cho khách (docs/modules/Discount/DISCOUNT_API.md
+    // mục 4) — KHÔNG phải cột DB. Service đổ vào trước khi trả Room ra ngoài
+    // (chi tiết hotel, wishlist, ...) qua RoomService.attachDiscountTags;
+    // chưa đổ thì là [] chứ không null.
+    @Transient
+    private List<ResDiscountTagDTO> discounts = new ArrayList<>();
 
     @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
