@@ -16,7 +16,7 @@ All routes below are prefixed as shown. Unless noted as **Public**, every endpoi
 | [RoomTypeController](RoomTypeController.md) | `/api/v1/roomtype` | Room type CRUD | — |
 | [AmenityController](AmenityController.md) | `/api/v1/amenity` | Amenity CRUD | — |
 | [ViewController](ViewController.md) | `/api/v1/view` | View (e.g. sea view) CRUD | — |
-| [DiscountController](DiscountController.md) | `/api/v1/discounts` | Discount CRUD, attach discounts to rooms | — |
+| [DiscountController](DiscountController.md) | `/api/v1/discounts` | Hotel-scoped discount CRUD; tags on rooms; auto-applied at booking | — |
 | [BookingController](BookingController.md) | `/api/v1/bookings` | Create/list/cancel bookings | — |
 | [ReviewController](ReviewController.md) | `/api/v1` | Hotel & room reviews | — |
 | [WishlistController](WishlistController.md) | `/api/v1/wishlist` | Save/view/remove wishlisted rooms | — |

@@ -1,69 +1,230 @@
 # DiscountController
 
 Base path: `/api/v1`
-Source: [DiscountController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/DiscountController/DiscountController.java)
+Source: [DiscountController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/DiscountController/DiscountController.java) ·
+Service: [DiscountService.java](../../src/main/java/com/Mini_OTA/rebuild/service/DiscountService.java) ·
+Pricing: [DiscountPricing.java](../../src/main/java/com/Mini_OTA/rebuild/util/DiscountPricing.java)
 
-A `Discount` defines a value + unit (percentage or fixed amount). It's applied to specific rooms with a validity window via `DiscountDetail` records (`ReqDiscountDetailDTO`), created through the `/room/{id}/discounts` endpoint below.
+A hotel creates a discount, its rooms show a tag, and the price is reduced automatically when a booking is created. Guests never enter a code. Payments (Stripe and SePay) charge the discounted amount.
+
+Full business spec: [docs/modules/Discount/DISCOUNT_API.md](../modules/Discount/DISCOUNT_API.md). Test cases: [DiscountTest.md](../modules/Discount/DiscountTest.md).
+
+## How it works
+
+| Rule | Behavior |
+|---|---|
+| One discount | A name (the tag text), a value, a unit (`PERCENT` or `FIXED_AMOUNT`), a date range, a hotel, and a list of rooms. |
+| Rooms | `roomIds: []` applies the discount to **every room of the hotel**, including rooms created later. A non-empty list applies only to those rooms, and every room must belong to the hotel. |
+| Dates | Counted **per night stayed**. Night `D` is discounted when `startDate <= D <= endDate`; both ends are included. The check-out day is not a night. |
+| Amount per night | `PERCENT` is `round(price × value / 100)`, rounded half-up to whole đồng. `FIXED_AMOUNT` is `min(value, price)`, so a night never goes below 0. |
+| Overlapping discounts | Only **one** discount applies per room per night: the one that saves the most. On a tie, the earlier `startDate` wins, then the smaller `id`. Discounts never stack, and overlapping date ranges are allowed. |
+| `active: false` | The discount is paused. It shows no tag and is not applied to new bookings. |
+| Snapshot | Prices and discounts are fixed **when the booking is created**. Editing, disabling or deleting a discount later never changes existing bookings. |
+| "Today" | Means today in `Asia/Ho_Chi_Minh` time. |
+
+### Who can see and change what
+
+| Caller | Scope |
+|---|---|
+| System admin (`hotelId = 0`) | Every hotel. Must send `hotelId` when creating. Can filter the list with `?hotelId=`. |
+| Hotel owner/staff (`hotelId != 0`) | Only their own hotel. `hotelId` in the body or query is ignored. |
+| User with no hotel | `403 You are not allowed to manage discounts` |
+
+Permissions: `DISCOUNT_READ`, `DISCOUNT_CREATE`, `DISCOUNT_UPDATE`, `DISCOUNT_DELETE`.
+
+## Discount object
+
+Every admin endpoint returns this shape inside the usual envelope `{statuscode, error, message, data}`:
+
+```json
+{
+  "id": 7,
+  "hotelId": 3,
+  "hotelName": "Trạm Đà Lạt",
+  "name": "Ưu đãi mùa thu",
+  "discountValue": 20,
+  "discountUnit": "PERCENT",
+  "startDate": "2026-11-01",
+  "endDate": "2026-11-30",
+  "active": true,
+  "roomIds": [12, 13],
+  "createdAt": "2026-10-15T08:30:00Z",
+  "updatedAt": "2026-10-15T08:30:00Z",
+  "createdBy": "owner@hotel.vn"
+}
+```
+
+## `GET /api/v1/discounts`
+
+- **Auth:** `DISCOUNT_READ`
+- **Query:**
+  - `page`, starting at 1
+  - `size`
+  - `filter` (turkraft syntax, e.g. `name~'*thu*'`)
+  - `hotelId`, used only for an admin
+- **Sort:** always `startDate` newest first, then `id`.
+- **Response** — `data`:
+  ```json
+  {
+    "meta": { "current": 1, "pageSize": 10, "totalPages": 1, "total": 2 },
+    "result": [ { "...Discount": "..." } ]
+  }
+  ```
+
+## `GET /api/v1/discounts/{id}`
+
+- **Auth:** `DISCOUNT_READ`
+- **Response** — `data`: the Discount.
+- `404 This discount is not exist` if the id doesn't exist, or if it belongs to another hotel. The 404 hides that it exists.
 
 ## `POST /api/v1/discounts`
 
 - **Auth:** `DISCOUNT_CREATE`
 - **Body:**
   ```json
-  { "discountValue": 15, "discountUnit": "PERCENT" }
+  {
+    "hotelId": 3,
+    "name": "Ưu đãi mùa thu",
+    "discountValue": 20,
+    "discountUnit": "PERCENT",
+    "startDate": "2026-11-01",
+    "endDate": "2026-11-30",
+    "roomIds": [12, 13],
+    "active": true
+  }
   ```
-  `discountUnit` is one of `DiscountUnit`: `PERCENT`, `FIXED_AMOUNT`. Both fields required.
-- **Response:** `201 Created`, `data`: the created `Discounts`.
+  - `hotelId` is required for an admin and ignored for owner/staff.
+  - `roomIds` is required; send `[]` for the whole hotel.
+  - `active` defaults to `true`.
+- **Response:** `201 Created`, `data`: the created Discount.
+
+## `PUT /api/v1/discounts/{id}`
+
+- **Auth:** `DISCOUNT_UPDATE`
+- **Body:**
+  - Same as POST, and you must send **every field**, including `active`.
+  - `hotelId` is ignored; a discount never moves to another hotel.
+  - To turn a discount on or off from the dashboard, send the full body with `active` flipped.
+- **Response:** `200`, `data`: the updated Discount.
+- **Errors:**
+  - `404` if the id doesn't exist
+  - `403 You are not allowed to update this discount` if it belongs to another hotel
 
 ## `DELETE /api/v1/discounts/{id}`
 
 - **Auth:** `DISCOUNT_DELETE`
-- **Path param:** `id` (Long)
-- **Response:** `200`, no body.
+- **Response:** `200`, `data: null`. Bookings that already used this discount keep their saved prices and discount details.
+- **Errors:**
+  - `404` if the id doesn't exist
+  - `403 You are not allowed to delete this discount` if it belongs to another hotel
 
-## `PUT /api/v1/discounts`
+## Validation errors (POST / PUT)
 
-- **Auth:** `DISCOUNT_UPDATE`
-- **Body:**
-  ```json
-  { "id": 1, "discountValue": 20, "discountUnit": "PERCENT" }
-  ```
-  Only `id` is strictly required by validation; `discountValue`/`discountUnit` can be omitted to leave unchanged (service-dependent).
-- **Response** — `data`: the updated `Discounts`.
+All of these return `400`. `error` is an **array of strings**, so several problems can come back at once. The front end can show them as-is.
 
-## `GET /api/v1/discounts`
+| Problem | Message |
+|---|---|
+| Name empty or only spaces | `Discount name is required` |
+| Name longer than 50 characters | `Discount name must be at most 50 characters` |
+| Unit missing (also when the old field name `unit` is sent) | `Discount unit is required` |
+| Value missing | `Discount value is required` |
+| `PERCENT` value not strictly between 0 and 100 | `Discount value must be between 0 and 100` |
+| `FIXED_AMOUNT` value ≤ 0 | `Discount value must be greater than 0` |
+| Start or end date missing | `Start date is required` / `End date is required` |
+| `startDate > endDate` | `Start date must be before or equal to end date` |
+| Create with `endDate` before today | `End date must not be in the past` |
+| `roomIds` missing | `Room ids are required` |
+| A room from another hotel, or a room that doesn't exist | `Room 99 does not belong to this hotel` |
+| PUT without `active` | `Active is required` |
+| Admin create with `hotelId` missing or `0` | `Hotel is required` |
+| Admin create with a hotel that doesn't exist | `This hotel is not exist` |
 
-- **Auth:** `DISCOUNT_READ`
-- **Response** — `data`: array of all `Discounts`.
+Malformed JSON, an unknown enum value, a wrong type or a bad date format also return `400`. For these, `error` is a single string.
 
-## `GET /api/v1/discounts/{id}`
+## Where guests see discounts
 
-- **Auth:** `DISCOUNT_READ`
-- **Path param:** `id` (Long)
-- **Response** — `data`: the matching `Discounts`.
+Every room returned to guests has a `discounts` array. It is `[]` when no discount applies.
 
-## `DELETE /api/v1/discounts`
+```json
+"discounts": [
+  { "id": 7, "name": "Ưu đãi mùa thu", "discountValue": 20, "discountUnit": "PERCENT",
+    "startDate": "2026-11-01", "endDate": "2026-11-30" }
+]
+```
 
-- **Auth:** `DISCOUNT_DELETE`
-- **Purpose:** remove one or more discounts from a specific room (its `discountDetails`), rather than deleting the `Discounts` record itself.
-- **Body:**
-  ```json
-  { "roomId": 3, "discountId": [1, 2] }
-  ```
-  Both fields required.
-- **Response:** `200`, no body.
+- It appears on:
+  - `GET /api/v1/rooms/{id}`
+  - `GET /api/v1/hotel/{id}/rooms`
+  - `GET /api/v1/hotels/{id}` (`rooms[]`)
+  - the hotel list and nearby endpoints
+  - `GET /api/v1/wishlist`
+- It includes only discounts that are `active` and have `endDate >= today`. Discounts starting in the future are shown.
+- The room's `price` is always the original price. The front end can work out a preview price from the tags, but the **real** amount is the one the booking returns.
 
-## `POST /api/v1/room/{id}/discounts`
+## Booking and payment
 
-- **Auth:** `DISCOUNT_CREATE`
-- **Purpose:** attach one or more discounts to a room with a validity window.
-- **Path param:** `id` — the room id.
-- **Body:**
-  ```json
-  [
-    { "discountId": 1, "startDate": "2026-09-01", "endDate": "2026-09-30" }
+The booking request does **not** change. The backend applies discounts by itself.
+
+`POST /api/v1/bookings` and `GET /api/v1/bookings/lookup` return these extra fields:
+
+```json
+{
+  "nights": 3,
+  "subtotalAmount": 3000000,
+  "discountAmount": 400000,
+  "payableAmount": 2600000,
+  "totalAmount": 2600000,
+  "rooms": [
+    {
+      "roomId": 12, "roomName": "Deluxe Twin", "pricePerNight": 1000000,
+      "subtotal": 3000000, "discountAmount": 400000, "total": 2600000,
+      "discounts": [
+        { "discountId": 7, "name": "Ưu đãi mùa thu", "discountValue": 20,
+          "discountUnit": "PERCENT", "nights": 2, "amount": 400000 }
+      ],
+      "nightly": [
+        { "date": "2026-11-30", "price": 1000000, "discount": 0,      "final": 1000000, "discountId": null },
+        { "date": "2026-12-01", "price": 1000000, "discount": 200000, "final": 800000,  "discountId": 7 },
+        { "date": "2026-12-02", "price": 1000000, "discount": 200000, "final": 800000,  "discountId": 7 }
+      ]
+    }
   ]
-  ```
-  `discountId`, `startDate`, `endDate` all required per item (dates as `yyyy-MM-dd`).
-- **Response** — `data`: the updated `Room` with its `discountDetails`.
-- Returns `409 Conflict` if the room already has an overlapping/duplicate discount assignment.
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `subtotalAmount` | Original price for the whole stay: the sum over rooms of price per night × nights |
+| `discountAmount` | Total discount for the whole stay |
+| `payableAmount` | What the guest pays: `subtotalAmount - discountAmount` |
+| `totalAmount` | The amount the guest actually pays, after the discount. Equals `payableAmount`. |
+| `rooms[].discounts[]` | Each discount applied to that room: how many nights and how much was saved. Use this for invoices. |
+| `rooms[].nightly[]` | The price of **each night** for that room, in date order: `date`, `price` (original), `discount` (amount saved that night), `final` (`price - discount`), `discountId` (`null` when that night has no discount). The sum of `discount` equals the room's `discountAmount`, and the sum of `final` equals its `total`. Saved when the booking is created, so `lookup` and `GET /bookings/{id}` return the same values. Bookings created before this field existed return `[]`. |
+
+`GET /api/v1/bookings/me` also returns `subtotalAmount`, `discountAmount` and `payableAmount` for each booking.
+
+Payments always charge `payableAmount`:
+- **Stripe:** `PaymentIntent.amount = payableAmount`. VND has no decimals in Stripe, so the amount is sent **as-is, never multiplied by 100**.
+- **SePay:** the `amount` in the `create-payment-intent` response and the amount in the QR code are both `payableAmount`.
+- **SePay webhook:** marks the booking paid only when the transferred amount **exactly** equals `payableAmount`. Any other amount, higher or lower, leaves it Pending.
+- **Free booking:** a booking whose `payableAmount` is 0 (fully discounted) is created as `Completed`, and no payment session is needed.
+
+## Quick test in Postman
+
+The ready-made collection is in [postman/Discount/](../../postman/Discount/). Import `Discount.postman_collection.json` and `Discount.postman_environment.json`, start the app on `:8080`, and run it. To test by hand instead:
+
+1. **Log in:** `POST /api/v1/auth/login` with `{"email":"admin@gmail.com","password":"123456"}`. Copy `data.access_token` and send it as `Authorization: Bearer <token>` on the admin endpoints.
+2. **Create a discount:** `POST /api/v1/discounts` with `hotelId`, a 20% `PERCENT` value and `roomIds: []`. Expect `201`, and save `data.id`.
+3. **See the tag:** `GET /api/v1/rooms/{roomId}` for a room of that hotel. `discounts[]` contains your discount.
+4. **Book:** `POST /api/v1/bookings` covering the discounted nights. Check `subtotalAmount`, `discountAmount`, `payableAmount`, `rooms[].discounts[]` and `rooms[].nightly[]`.
+5. **Pay:** `POST /api/v1/payment/create-payment-intent` with `{"bookingId": <id>, "provider": "SEPAY"}`. The `amount` equals `payableAmount`.
+6. **Turn it off:** `PUT /api/v1/discounts/{id}` with the full body and `active: false`. The tag disappears, but `GET /api/v1/bookings/lookup` still shows the old price.
+7. **Delete:** `DELETE /api/v1/discounts/{id}` returns `200`. A `GET` on the same id now returns `404`, and the booking still keeps its discount details.
+
+## Removed endpoints
+
+These old endpoints no longer exist. Rooms are now chosen with `roomIds` when you create or update a discount.
+
+- `POST /api/v1/room/{id}/discounts` (attach a discount to a room)
+- `DELETE /api/v1/discounts` with a body (remove a discount from a room)
+- `PUT /api/v1/discounts` without an id (replaced by `PUT /api/v1/discounts/{id}`)
