@@ -6,7 +6,6 @@ import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.service.TourService;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -46,6 +45,7 @@ public class StartupRunner implements ApplicationRunner {
     private final MediaService mediaService;
     private final RoomService roomService;
     private final TourService tourService;
+    private final DiscountSchemaCleanup discountSchemaCleanup;
 
     private static final Logger log = LoggerFactory.getLogger(StartupRunner.class);
 
@@ -60,6 +60,10 @@ public class StartupRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) throws Exception {
         seedPermissions();
         seedRoles();
+        seedDefaultRole();
+        ensureSingleDefaultRoleGuard();
+        // Bỏ bảng/cột Discount cũ mà ddl-auto=update không tự xoá (xem DiscountSchemaCleanup).
+        discountSchemaCleanup.run();
         seedSystemHotel();
         String emailAdmin="admin@gmail.com";
         String emailOwner="utkim113@gmail.com";
@@ -72,7 +76,6 @@ public class StartupRunner implements ApplicationRunner {
            //123456
            user.setPassword(passwordEncoder.encode("123456"));
            user.setRoleEntity(adminRole);
-           user.setRole(RoleEnum.ADMIN);
            // hotelId = 0 = admin toàn hệ thống, quản lý tất cả hotel — phân
            // biệt với customer (hotelId = null, không gán field này khi tạo
            // tài khoản, xem UserService.create_user). owner/staff thật (hotel
@@ -100,7 +103,6 @@ public class StartupRunner implements ApplicationRunner {
             //123456
             user.setPassword(passwordEncoder.encode("123456"));
             user.setRoleEntity(ownerRole);
-            user.setRole(RoleEnum.ADMIN);
             this.userRepository.save(user);
         }
 
@@ -208,6 +210,47 @@ public class StartupRunner implements ApplicationRunner {
             role.setPermissions(customerPermissions(permissionByName));
             roleRepository.save(role);
         }
+    }
+
+    // Exactly one default role after startup. Fresh DB (or a DB from before
+    // Role.isDefault existed) -> CUSTOMER becomes the default. If somehow more
+    // than one default exists (DB without the unique guard yet), keep the
+    // least-privileged one (largest level) and clear the rest, so the unique
+    // index below can be created. Never touches a DB that already has one.
+    private void seedDefaultRole() {
+        List<Role> defaults = roleRepository.findAllByIsDefaultTrue();
+        if (defaults.isEmpty()) {
+            Role customer = roleRepository.findByRoleName("CUSTOMER")
+                    .orElseThrow(() -> new RuntimeException("CUSTOMER not found"));
+            customer.setIsDefault(true);
+            roleRepository.save(customer);
+            return;
+        }
+        if (defaults.size() > 1) {
+            Role keep = defaults.stream().max(Comparator.comparing(Role::getLevel)).get();
+            for (Role r : defaults) {
+                if (!r.getId().equals(keep.getId())) {
+                    r.setIsDefault(false);
+                    roleRepository.save(r);
+                }
+            }
+            log.warn("Found {} default roles, kept {} as the only default", defaults.size(), keep.getRoleName());
+        }
+    }
+
+    // DB-level "at most one default role": generated column default_guard =
+    // 1 when is_default, else NULL, with a UNIQUE index (MySQL allows many
+    // NULLs). ddl-auto=update cannot express this, so it is added here once,
+    // the same way seedSystemHotel() runs its MySQL-specific statements.
+    private void ensureSingleDefaultRoleGuard() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            if (roleRepository.countDefaultGuardColumn() == 0) {
+                roleRepository.addDefaultGuardColumn();
+            }
+            if (roleRepository.countDefaultGuardIndex() == 0) {
+                roleRepository.addDefaultGuardIndex();
+            }
+        });
     }
 
     private Set<Permission> permissionsByNames(Map<String, Permission> byName, String... names) {

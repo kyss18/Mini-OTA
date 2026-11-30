@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.Confict;
 import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.NotFound;
+import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.ServiceUnavailable;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Payment.ResPaymentSyncDTO;
@@ -17,7 +18,6 @@ import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.stripe.exception.ApiConnectionException;
 import com.stripe.model.PaymentIntent;
 import org.junit.jupiter.api.AfterEach;
@@ -84,10 +84,12 @@ public class PaymentSyncServiceTest {
         jwt.close();
     }
 
-    private User user(long id, RoleEnum role) {
+    private User user(long id, String roleName) {
+        Role role = new Role();
+        role.setRoleName(roleName);
         User user = new User();
         user.setId(id);
-        user.setRole(role);
+        user.setRoleEntity(role);
         return user;
     }
 
@@ -286,7 +288,7 @@ public class PaymentSyncServiceTest {
     // Token khách KHÔNG mở được booking của user có tài khoản.
     @Test
     void sync_tokenOnUserBooking_403() {
-        Booking booking = ownedBooking(user(5L, RoleEnum.CUSTOMER));
+        Booking booking = ownedBooking(user(5L, "CUSTOMER"));
         booking.setGuestAccessTokenHash(HashUtils.sha256Hex(TOKEN));
 
         assertThrows(Forbidden.class, () -> paymentSyncService.sync(1L, TOKEN));
@@ -294,16 +296,16 @@ public class PaymentSyncServiceTest {
 
     @Test
     void sync_otherUser_403() {
-        ownedBooking(user(5L, RoleEnum.CUSTOMER));
-        loginAs(user(6L, RoleEnum.CUSTOMER));
+        ownedBooking(user(5L, "CUSTOMER"));
+        loginAs(user(6L, "CUSTOMER"));
 
         assertThrows(Forbidden.class, () -> paymentSyncService.sync(1L, null));
     }
 
     @Test
     void sync_owner_allowed() throws Exception {
-        ownedBooking(user(5L, RoleEnum.CUSTOMER));
-        loginAs(user(5L, RoleEnum.CUSTOMER));
+        ownedBooking(user(5L, "CUSTOMER"));
+        loginAs(user(5L, "CUSTOMER"));
         intent("requires_action");
 
         ResPaymentSyncDTO res = paymentSyncService.sync(1L, null);
@@ -312,9 +314,17 @@ public class PaymentSyncServiceTest {
     }
 
     @Test
+    void sync_owner_role_forbidden() {
+        ownedBooking(user(5L, "CUSTOMER"));
+        loginAs(user(9L, "ROLE_OWNER"));
+
+        assertThrows(Forbidden.class, () -> paymentSyncService.sync(1L, null));
+    }
+
+    @Test
     void sync_admin_allowed() throws Exception {
-        ownedBooking(user(5L, RoleEnum.CUSTOMER));
-        loginAs(user(9L, RoleEnum.ADMIN));
+        ownedBooking(user(5L, "CUSTOMER"));
+        loginAs(user(9L, "ROLE_ADMIN"));
         intent("requires_action");
 
         ResPaymentSyncDTO res = paymentSyncService.sync(1L, null);

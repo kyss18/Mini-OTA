@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.interFace.implement.Payment;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
@@ -22,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -44,8 +46,9 @@ public class StripePayment  implements PaymentGateWay {
         this.bookingRepository = bookingRepository;
     }
 
-    public static Long toCents(BigDecimal amount) {
-        return amount.multiply(BigDecimal.valueOf(100)).longValueExact();
+    // VND là zero-decimal currency trên Stripe: gửi đúng số đồng, KHÔNG nhân 100.
+    public static Long toStripeAmount(BigDecimal amount) {
+        return amount.setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
     }
 
     @Override
@@ -59,6 +62,12 @@ public class StripePayment  implements PaymentGateWay {
             String paymentMethodId,
             boolean saveCard
     ) throws StripeException {
+        // Booking giảm hết tiền (payableAmount = 0) đã được xác nhận lúc tạo,
+        // không tạo phiên thanh toán.
+        BigDecimal payable = booking.resolvePayableAmount();
+        if (payable == null || payable.signum() <= 0) {
+            throw new ExceptionMessageArrayList(List.of("This booking has nothing to pay"));
+        }
         PaymentIntent paymentIntent = booking.getStripePaymentId() != null
                 ? PaymentIntent.retrieve(booking.getStripePaymentId())
                 : createOrReuseBaseIntent(booking);
@@ -81,7 +90,9 @@ public class StripePayment  implements PaymentGateWay {
     // different params makes Stripe return an error).
     private PaymentIntent createOrReuseBaseIntent(Booking booking) throws StripeException {
         PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
-                .setAmount(toCents(booking.getAmount()))
+                // Số tiền phải trả sau giảm giá (docs/modules/Discount/DISCOUNT_API.md
+                // mục 6) — StripePaymentService.verify so đúng cùng số này.
+                .setAmount(toStripeAmount(booking.resolvePayableAmount()))
                 .setCurrency(CURRENCY)
                 // Manual capture: the amount_capturable_updated webhook
                 // captures the funds (see docs/modules/Payment/Stripe/Webhook.md).

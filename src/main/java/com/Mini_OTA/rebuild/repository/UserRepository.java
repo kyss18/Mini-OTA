@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.repository;
 
+import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +35,12 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     List<User> findAllWithRoleByIdIn(@Param("ids") Set<Long> ids);
 
     boolean existsByIdAndRequirePasswordChangeTrue(Long id);
+
+    // RoleService.delete_role: move every user of the deleted role to the
+    // default role in ONE statement, before the role row is removed.
+    @Modifying(flushAutomatically = true)
+    @Query("update User u set u.roleEntity = :newRole where u.roleEntity = :oldRole")
+    int reassignRole(@Param("oldRole") Role oldRole, @Param("newRole") Role newRole);
 
 }
 

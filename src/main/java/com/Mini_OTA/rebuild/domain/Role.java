@@ -30,6 +30,9 @@ public class Role {
     @Column(name = "Active", nullable = false)
     private Boolean active = true;
 
+    @Column(name = "IsDefault", nullable = false)
+    private Boolean isDefault = false;
+
     @Column(name = "Level", nullable = false)
     private Integer level;
 

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/")
@@ -63,6 +64,15 @@ public class HotelController {
     // Public — khách chưa đăng nhập vẫn xem được khách sạn (chỉ chặn ở
     // SecurityConfig.PUBLIC_GET_ENDPOINTS theo GET, không phải mở toang
     // @PreAuthorize kiểu path chung, POST/PUT/DELETE /hotels vẫn giữ nguyên).
+    // Công khai nhờ "/api/v1/hotels/*" trong SecurityConfig.PUBLIC_GET_ENDPOINTS.
+    @GetMapping("/hotels/nearby")
+    @ResponseBody
+    public ResponseEntity<List<ResHotelDTo>> nearby(@RequestParam double lat, @RequestParam double lng,
+                                                    @RequestParam(defaultValue = "10") double radiusKm,
+                                                    @RequestParam(required = false) String query) throws ExceptMessage {
+        return ResponseEntity.ok(this.hotelService.getNearby(lat, lng, radiusKm, query));
+    }
+
     @GetMapping("/hotels/{id}")
     @ResponseBody
     public ResponseEntity< ResHotelDTo> getById(@PathVariable Long id) throws ExceptMessage {

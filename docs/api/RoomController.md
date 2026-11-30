@@ -3,7 +3,7 @@
 Base path: `/api/v1`
 Source: [RoomController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Rooms/RoomController.java)
 
-Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeController](RoomTypeController.md), [AmenityController](AmenityController.md), [ViewController](ViewController.md), [DiscountController](DiscountController.md#post-apiv1roomiddiscounts) (attaching discounts to a room).
+Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeController](RoomTypeController.md), [AmenityController](AmenityController.md), [ViewController](ViewController.md), [DiscountController](DiscountController.md) (discounts pick their rooms via `roomIds`).
 
 ## `POST /api/v1/rooms`
 
@@ -22,11 +22,10 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
     "description": "Spacious room with a king bed and city view.",
     "roomType": { "id": 1 },
     "amenities_id": [1, 2],
-    "viewIds": [1],
-    "discount_id": [1]
+    "viewIds": [1]
   }
   ```
-  Required: `hotelId`, `name`, `price` (> 0), `capacity` (≥ 0), `allowSmoking`, `allowPets`, `thumbnail`, `cancellationPolicy`, `description`, `roomType`, `amenities_id`, `viewIds`. `discount_id` is optional.
+  Required: `hotelId`, `name`, `price` (> 0), `capacity` (≥ 0), `allowSmoking`, `allowPets`, `thumbnail`, `cancellationPolicy`, `description`, `roomType`, `amenities_id`, `viewIds`. Discounts are no longer set on the room; use `roomIds` on [DiscountController](DiscountController.md). An old `discount_id` field is ignored.
 - **Response:** `201 Created`, `data`: the created `Room`.
 - Throws a `400` with an array of errors (`ExceptionMessageArrayList`) if referenced ids (hotel, room type, amenities, views) don't exist.
 
@@ -34,7 +33,8 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
 
 - **Auth:** Public (`SecurityConfig.PUBLIC_GET_ENDPOINTS`, no `@PreAuthorize`).
 - **Path param:** `id` (Long)
-- **Response** — `data`: [`ResRoomDTo`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Rooms/ResRoomDTo.java) — an allowlist of public `Room` fields (`id`, `name`, `price`, `thumbnail`, `capacity`, `allowSmoking`, `allowPets`, `cancellationPolicy`, `description`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, `roomType`, `amenities`, `images`, `discountDetails`) plus:
+- **Response** — `data`: [`ResRoomDTo`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Rooms/ResRoomDTo.java) — an allowlist of public `Room` fields (`id`, `name`, `price`, `thumbnail`, `capacity`, `allowSmoking`, `allowPets`, `cancellationPolicy`, `description`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, `roomType`, `amenities`, `images`, `discounts`) plus:
+  - `discounts` — active, not-expired discount tags for this room (`[]` if none). See [DiscountController](DiscountController.md#where-guests-see-discounts).
   - `wishlisted` (boolean) — `true` when the request carries a valid bearer token **and** the caller has this room saved in `wishlists`; `false` otherwise (including anonymous callers). The membership check is a single `count > 0` query.
   - `minDate` / `maxDate` (`yyyy-MM-dd`) — the bookable window, recomputed on every fetch: `minDate` = now + 36 hours, `maxDate` = now + 2 months.
   - `unavailableRanges` — array of `{ "startDate": "yyyy-MM-dd", "endDate": "yyyy-MM-dd" }`, one per existing booking of this room that overlaps the window (`checkIn < maxDate AND checkOut > minDate`), each clamped to the window (`startDate = max(checkIn, minDate)`, `endDate = min(checkOut, maxDate)`). Bookings entirely outside the window are excluded. Fetched with one query; clamping is in memory. There is no availability table — this is derived from `bookings` each time.
@@ -95,8 +95,7 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
     "cancellationPolicy": true,
     "description": "Updated description.",
     "amenities_id": [1, 2, 3],
-    "viewIds": [1],
-    "discount_id": []
+    "viewIds": [1]
   }
   ```
   Required: `roomId`, `name`, `price` (> 0), `capacity` (≥ 0), `thumbnail`, `allowSmoking`, `allowPets`. The rest are optional and, when provided, replace the room's current associations.

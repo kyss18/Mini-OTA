@@ -1,7 +1,9 @@
 package com.Mini_OTA.rebuild.domain.response.Rooms;
 
+import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.RoomImage;
 import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Getter;
 import lombok.Setter;
@@ -9,6 +11,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 // Response DTO cho GET /api/v1/rooms/{id}.
@@ -35,6 +38,9 @@ public class ResRoomDTo {
     // Sức chứa, chính sách, tiện nghi, hướng nhìn nằm trong roomType.
     private RoomType roomType;
     private List<RoomImage> images;
+    // Tag khuyến mãi đang hiệu lực/sắp tới của phòng (docs/modules/Discount/
+    // DISCOUNT_API.md mục 4). Không có thì [] (không null).
+    private List<ResDiscountTagDTO> discounts = new ArrayList<>();
 
     // true nếu room này nằm trong wishlist của user đang gọi (request có bearer
     // token hợp lệ); false nếu khách vãng lai hoặc user chưa lưu phòng này.

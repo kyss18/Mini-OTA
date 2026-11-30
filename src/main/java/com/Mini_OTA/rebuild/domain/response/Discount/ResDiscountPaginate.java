@@ -5,8 +5,9 @@ import lombok.Data;
 
 import java.util.List;
 
+// GET /api/v1/discounts — cùng shape phân trang như ResHotelPaginate/ResRoomPaginate.
 @Data
 public class ResDiscountPaginate {
-    private Meta meta;
-    private List<ResDiscountDTO> result;
+    Meta meta;
+    List<ResDiscountDTO> result;
 }

@@ -19,10 +19,13 @@ public class WishlistService {
     private final WishlistRepository wishlistRepository;
     private final RoomRepository roomRepository;
     private final UserRepository userRepository;
-    public WishlistService(WishlistRepository wishlistRepository, RoomRepository roomRepository, UserRepository userRepository) {
+    private final RoomService roomService;
+    public WishlistService(WishlistRepository wishlistRepository, RoomRepository roomRepository, UserRepository userRepository,
+                           RoomService roomService) {
         this.wishlistRepository = wishlistRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
+        this.roomService = roomService;
     }
     public Wishlist save_room(Long roomId) throws NotFound {
         Optional<Room> roomOptional =this.roomRepository.findById(roomId);
@@ -43,7 +46,16 @@ public class WishlistService {
         Long userId=JwtUtils.getIdUserLogin();
 
         if (userId!=null){
-            return this.wishlistRepository.findAllByUserId(userId);
+            List<Wishlist> wishlists = this.wishlistRepository.findAllByUserId(userId);
+            // Tag khuyến mãi trên từng phòng (docs/modules/Discount/DISCOUNT_API.md mục 4).
+            List<Room> rooms = new ArrayList<>();
+            for (Wishlist wishlist : wishlists) {
+                if (wishlist.getRoom() != null) {
+                    rooms.add(wishlist.getRoom());
+                }
+            }
+            this.roomService.attachDiscountTags(rooms);
+            return wishlists;
         }
 
         throw new InternalError("User not found");

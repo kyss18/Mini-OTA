@@ -13,7 +13,6 @@ import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
-import com.Mini_OTA.rebuild.util.constant.RoleEnum;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
 import org.slf4j.Logger;
@@ -104,7 +103,7 @@ public class PaymentSyncService {
                 User user = optionalUser.get();
                 boolean isOwner = booking.getUser() != null
                         && Objects.equals(booking.getUser().getId(), user.getId());
-                if (isOwner || user.getRole() == RoleEnum.ADMIN) {
+                if (isOwner || user.isAdmin()) {
                     return;
                 }
             }

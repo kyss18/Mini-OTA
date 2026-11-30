@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUnavailableRangesDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
+import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
@@ -12,6 +13,7 @@ import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomUnavailableRange;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import jakarta.transaction.Transactional;
@@ -29,6 +31,7 @@ import java.time.LocalDateTime;
 import java.math.BigDecimal;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -75,6 +78,10 @@ public class RoomService {
 
     public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList,Forbidden,ExceptMessage {
         Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
+        //Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
+        // discount_id trong body không còn dùng: gán phòng cho discount giờ nằm ở
+        // Discount.roomIds (docs/modules/Discount/DISCOUNT_API.md), discount có
+        // roomIds = [] tự áp cho cả phòng tạo sau.
 
         List<String> error= new ArrayList<>();
         if (optionalHotel.isEmpty()) {
@@ -166,6 +173,7 @@ public class RoomService {
         dto.setUpdatedBy(room.getUpdatedBy());
         dto.setRoomType(room.getRoomType());
         dto.setImages(room.getImages());
+        dto.setDiscounts(findDiscountTags(List.of(room.getId())).getOrDefault(room.getId(), new ArrayList<>()));
         dto.setWishlisted(wishlisted);
 
         // Booking window tính lại mỗi lần fetch: minDate = now + 36h,
@@ -186,6 +194,31 @@ public class RoomService {
         dto.setMaxDate(maxDate);
         dto.setUnavailableRanges(unavailableRanges);
         return dto;
+    }
+
+    // Tag khuyến mãi cho khách (docs/modules/Discount/DISCOUNT_API.md mục 4):
+    // chỉ discount active, endDate >= hôm nay (giờ VN), áp cho phòng (kể cả
+    // discount roomIds = [] của hotel). 1 query cho cả lô phòng. Phòng không có
+    // tag thì không có key trong map (caller tự lấy []).
+    public Map<Long, List<ResDiscountTagDTO>> findDiscountTags(Collection<Long> roomIds) {
+        if (roomIds == null || roomIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        return ResDiscountTagDTO.groupByRoom(
+                this.roomRepository.findDiscountTagsByRoomIds(roomIds, DiscountPricing.today()));
+    }
+
+    // Đổ tag vào field @Transient Room.discounts cho các API trả thẳng entity
+    // Room (chi tiết hotel, danh sách hotel, wishlist).
+    public void attachDiscountTags(Collection<Room> rooms) {
+        if (rooms == null || rooms.isEmpty()) {
+            return;
+        }
+        List<Long> ids = rooms.stream().map(Room::getId).toList();
+        Map<Long, List<ResDiscountTagDTO>> tagsByRoom = findDiscountTags(ids);
+        for (Room room : rooms) {
+            room.setDiscounts(tagsByRoom.getOrDefault(room.getId(), new ArrayList<>()));
+        }
     }
 
     // GET /api/v1/hotel/{id_hotel}/rooms — công khai, có phân trang.
@@ -216,19 +249,14 @@ public class RoomService {
         Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, pageable);
         List<Room> rooms = page.getContent();
 
-        // Đổ sẵn loại phòng (+ tiện nghi, hướng nhìn của nó) và ảnh cho cả trang
-        // bằng số query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map.
+        // Đổ sẵn roomType/amenities/images + tag khuyến mãi cho cả trang bằng số
+        // query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map bên dưới.
+        Map<Long, List<ResDiscountTagDTO>> tagsByRoom = Collections.emptyMap();
         if (!rooms.isEmpty()) {
             List<Long> ids = rooms.stream().map(Room::getId).toList();
-            this.roomRepository.fetchRoomType(ids);
+            this.roomRepository.fetchAmenitiesAndType(ids);
             this.roomRepository.fetchImages(ids);
-            List<Long> typeIds = rooms.stream()
-                    .map(Room::getRoomType).filter(java.util.Objects::nonNull)
-                    .map(RoomType::getId).distinct().toList();
-            if (!typeIds.isEmpty()) {
-                this.roomTypeRepository.fetchAmenities(typeIds);
-                this.roomTypeRepository.fetchViews(typeIds);
-            }
+            tagsByRoom = findDiscountTags(ids);
         }
 
         Meta meta = new Meta();
@@ -251,6 +279,7 @@ public class RoomService {
             dto.setUpdatedBy(room.getUpdatedBy());
             dto.setRoomType(room.getRoomType());
             dto.setImages(room.getImages());
+            dto.setDiscounts(tagsByRoom.getOrDefault(room.getId(), new ArrayList<>()));
             // set rỗng khi khách vãng lai -> contains() = false (khớp fetch_id)
             dto.setWishlisted(wishRoomIds.contains(room.getId()));
             result.add(dto);

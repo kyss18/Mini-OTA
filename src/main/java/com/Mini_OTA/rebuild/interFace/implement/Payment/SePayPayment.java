@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.interFace.implement.Payment;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.domain.response.Payment.PaymentInitResult;
 import com.Mini_OTA.rebuild.interFace.PaymentGateWay;
 import com.Mini_OTA.rebuild.util.SePayBookingRef;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 // Chuyển khoản ngân hàng qua SePay — khác hẳn Stripe: không có SDK, không gọi
 // API nào lúc tạo "payment". SePay chỉ ĐỌC tài khoản ngân hàng đã đăng ký
@@ -41,11 +43,16 @@ public class SePayPayment implements PaymentGateWay {
     
     @Override
     public PaymentInitResult createPayment(Booking booking, String paymentMethodId ,boolean saveCard) {
-        // Booking.amount đã là TỔNG tiền (giá/đêm × số đêm, tính ở
-        // BookingService.createLocked) — dùng thẳng, KHÔNG nhân số đêm lần nữa.
+        // Số tiền phải trả sau giảm giá, chốt lúc tạo booking
+        // (docs/modules/Discount/DISCOUNT_API.md mục 6) — KHÔNG nhân số đêm nữa
+        // (Booking.amount đã là tổng cả kỳ ở; payableAmount đã trừ giảm giá).
         // Nội dung QR một khi đã gửi cho khách là cố định, sai thì khách chuyển
-        // sai tiền thật ngoài đời, không sửa lại được.
-        BigDecimal amount = booking.getAmount();
+        // sai tiền thật — webhook (BookingService.markPaidIfAmountMatches) so
+        // đúng số này.
+        BigDecimal amount = booking.resolvePayableAmount();
+        if (amount == null || amount.signum() <= 0) {
+            throw new ExceptionMessageArrayList(List.of("This booking has nothing to pay"));
+        }
 
         // Mã tham chiếu — xem SePayBookingRef để biết lý do đúng định dạng
         // "MB" + 6-8 số (khớp mẫu "Nhận diện mã thanh toán" SePay đã có sẵn).

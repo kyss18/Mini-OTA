@@ -32,6 +32,30 @@ JOIN FETCH hw.province
 
 """)
     Page<Hotel> findByMe(Pageable pageable);
+    // Toạ độ lưu dạng chuỗi và admin nhập tay: CASE đảm bảo chỉ tính khoảng cách với
+    // toạ độ hợp lệ, vì ST_Distance_Sphere ném lỗi khi ra ngoài miền giá trị — nếu không,
+    // một hotel nhập sai sẽ làm hỏng tìm kiếm của mọi người. Gần nhất xếp trước.
+    @Query(value = """
+            SELECT h.* FROM hotels h
+            WHERE h.id <> 0
+              AND (:query IS NULL OR h.name LIKE CONCAT('%', :query, '%'))
+              AND CASE
+                    WHEN h.latitude REGEXP '^-?[0-9]+([.][0-9]+)?$'
+                     AND h.longitude REGEXP '^-?[0-9]+([.][0-9]+)?$'
+                     AND CAST(h.latitude AS DECIMAL(10,6)) BETWEEN -90 AND 90
+                     AND CAST(h.longitude AS DECIMAL(10,6)) BETWEEN -180 AND 180
+                    THEN ST_Distance_Sphere(
+                           POINT(CAST(h.longitude AS DECIMAL(10,6)), CAST(h.latitude AS DECIMAL(10,6))),
+                           POINT(:lng, :lat)) <= :radiusMeters
+                    ELSE FALSE
+                  END
+            ORDER BY ST_Distance_Sphere(
+                       POINT(CAST(h.longitude AS DECIMAL(10,6)), CAST(h.latitude AS DECIMAL(10,6))),
+                       POINT(:lng, :lat))
+            """, nativeQuery = true)
+    List<Hotel> findNearby(@Param("lat") double lat, @Param("lng") double lng,
+                           @Param("radiusMeters") double radiusMeters, @Param("query") String query);
+
     long countByImageStartingWith(String prefix);
     List<Hotel> findByImageStartingWith(String prefix);
 

@@ -83,8 +83,8 @@ public class BookingController {
     @PreAuthorize("hasAnyAuthority('BOOKING_READ_ALL','BOOKING_READ_OWN','BOOKING_READ_HOTEL')")
     @ResponseBody
     @ApiMessage("Get a booking")
-    public ResponseEntity<Booking> getBookingById(@PathVariable("id") Long bookingId) throws Exception {
-        return ResponseEntity.ok(this.bookingService.fetch_id(bookingId));
+    public ResponseEntity<ResBookingDTO> getBookingById(@PathVariable("id") Long bookingId) throws Exception {
+        return ResponseEntity.ok(this.bookingService.fetchDetail(bookingId));
     }
 
 }

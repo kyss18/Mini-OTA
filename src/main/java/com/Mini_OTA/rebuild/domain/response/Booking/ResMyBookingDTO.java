@@ -18,6 +18,10 @@ public class ResMyBookingDTO {
     private LocalDate checkIn;
     private LocalDate checkOut;
     private BigDecimal amount;
+    // docs/modules/Discount/DISCOUNT_API.md mục 5 — cùng nghĩa như ResBookingDTO.
+    private BigDecimal subtotalAmount;
+    private BigDecimal discountAmount;
+    private BigDecimal payableAmount;
     private PaymentStatus paymentStatus;
     // null = chưa bắt đầu thanh toán (xem Booking.getPaymentProvider()).
     private PaymentProvider paymentProvider;
@@ -45,6 +49,11 @@ public class ResMyBookingDTO {
         dto.setCheckIn(b.getCheckIn());
         dto.setCheckOut(b.getCheckOut());
         dto.setAmount(b.getAmount());
+        // Booking cũ chưa có snapshot: payable = resolvePayableAmount(), giảm = 0.
+        BigDecimal payable = b.resolvePayableAmount();
+        dto.setPayableAmount(payable);
+        dto.setDiscountAmount(b.getDiscountAmount() != null ? b.getDiscountAmount() : BigDecimal.ZERO);
+        dto.setSubtotalAmount(b.getSubtotalAmount() != null ? b.getSubtotalAmount() : payable);
         dto.setPaymentStatus(b.getPaymentStatus());
         dto.setPaymentProvider(b.getPaymentProvider());
         dto.setStripePaymentIntentId(b.getStripePaymentId());

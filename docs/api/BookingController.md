@@ -11,13 +11,12 @@ Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/contro
   {
     "roomId": 3,
     "checkIn": "2026-09-10",
-    "checkOut": "2026-09-12",
-    "discountDetailId": 1
+    "checkOut": "2026-09-12"
   }
   ```
-  `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`); `discountDetailId` is optional — pass a `DiscountDetail` id (see [Discounts](DiscountController.md#post-apiv1roomiddiscounts)) if the customer applies a discount.
+  `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`). No discount code is sent: the backend applies the best active discount per room per night and returns `subtotalAmount`, `discountAmount`, `payableAmount` (= `totalAmount`) and `rooms[].discounts[]` — see [DiscountController](DiscountController.md#booking-and-payment).
 - **Response:** `201 Created`, `data`: the created `Booking` (booked by the currently authenticated user).
-- Returns a `400` with an array of errors if the room is unavailable for the given dates or the discount doesn't apply.
+- Returns a `400` with an array of errors if the room is unavailable for the given dates.
 
 ## `GET /api/v1/bookings`
 

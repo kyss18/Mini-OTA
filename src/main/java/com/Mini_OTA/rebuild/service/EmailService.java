@@ -86,6 +86,45 @@ public class EmailService {
 
     }
 
+    // Not @Async: the caller must know whether the mail server accepted the
+    // message before reporting success (see GuestOtpService).
+    @Async
+    public void sendGuestBookingOtpEmail(String to, String otp, long expireInMinutes) throws MessagingException {
+
+        Context context = new Context();
+
+        context.setVariable("otp", otp);
+
+        context.setVariable("expireInMinutes", expireInMinutes);
+
+        context.setVariable("title", "Confirm Booking");
+
+        context.setVariable("description", "Use the code below to confirm your Mini OTA booking.");
+
+        String html = templateEngine.process(
+
+                "otp-register",
+
+                context
+
+        );
+
+        MimeMessage message = mailSender.createMimeMessage();
+
+        MimeMessageHelper helper =
+
+                new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(to);
+
+        helper.setSubject("Confirm Booking");
+
+        helper.setText(html, true);
+
+        mailSender.send(message);
+
+    }
+
     @Async
     public void sendPasswordResetEmail(String to, String resetLink, long expireInMinutes) throws MessagingException {
 
