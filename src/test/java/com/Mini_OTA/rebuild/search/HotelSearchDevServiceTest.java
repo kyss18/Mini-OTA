@@ -88,6 +88,8 @@ class HotelSearchDevServiceTest {
         Ward baDinh = ward("00004", "Ba Đình", haNoi);
         Ward tayHo = ward("00091", "Tây Hồ", haNoi);
         Ward haiChau = ward("20194", "Hải Châu", daNang);
+        Province hcm = province("79", "Hồ Chí Minh");
+        Ward thuDuc = ward("26794", "Thủ Đức", hcm);
 
         template.save(List.of(
                 // inside the Hanoi viewport, all within ~0.4 km of the center
@@ -98,7 +100,14 @@ class HotelSearchDevServiceTest {
                 // Hanoi, but north of the viewport (West Lake)
                 doc(8L, "West Lake Sparrow Resort", tayHo, "21.0680", "105.8180"),
                 // Đà Nẵng
-                doc(7L, "Ocean Breeze", haiChau, "16.0544", "108.2022")));
+                doc(7L, "Ocean Breeze", haiChau, "16.0544", "108.2022"),
+                // Hồ Chí Minh (Thủ Đức): outside the HCM viewport and > 3 km from its center
+                doc(101L, "Fusion Original Saigon Centre", thuDuc, "10.8500", "106.7700"),
+                doc(102L, "Fusion Suites Saigon", thuDuc, "10.8510", "106.7710"),
+                doc(103L, "Saigon Riverside Hotel", thuDuc, "10.8520", "106.7720"),
+                doc(104L, "Ocean Pearl Hotel", thuDuc, "10.8530", "106.7730"),
+                doc(105L, "Ocean View Resort", thuDuc, "10.8540", "106.7740"),
+                doc(106L, "Blue Ocean Suites", thuDuc, "10.8550", "106.7750")));
         index.refresh();
 
         SearchProperties props = new SearchProperties(); // nearbyRadiusKm = 3
@@ -176,6 +185,94 @@ class HotelSearchDevServiceTest {
         assertThat(pearl.getLat()).isEqualTo(21.0331);
         assertThat(pearl.getLon()).isEqualTo(105.8543);
         assertThat(pearl.getDistanceKm()).isNull();
+    }
+
+    // ---- FUZZY_MATCH on any word of the name ----
+
+    @Test
+    void oryginal_matchesALaterWord() {
+        ResSearchHotelDTO res = search("oryginal");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).containsExactly("Fusion Original Saigon Centre");
+    }
+
+    @Test
+    void fussion_matchesBothFusionHotelsByName() {
+        ResSearchHotelDTO res = search("fussion");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).containsExactly("Fusion Original Saigon Centre", "Fusion Suites Saigon");
+    }
+
+    @Test
+    void sagon_firstWordBeforeLaterWord_thenByName() {
+        ResSearchHotelDTO res = search("sagon");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).containsExactly("Saigon Riverside Hotel",
+                "Fusion Original Saigon Centre", "Fusion Suites Saigon");
+    }
+
+    @Test
+    void occean_firstWordHotelsThenLaterWordHotels() {
+        ReqSearchHotelDTO req = req("occean");
+        req.setProvinceId("79"); // keep Đà Nẵng's Ocean Breeze out of the list
+        ResSearchHotelDTO res = service.search(req);
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).containsExactly("Ocean Pearl Hotel", "Ocean View Resort", "Blue Ocean Suites");
+    }
+
+    @Test
+    void twoTypos_inFiveLetterWord_stillSuggestsClosestNames() {
+        // "hutol" is 2 typos from "hotel" (5 chars): the STRICT pass allows only 1,
+        // so only the LOOSE pass finds it. "Hotel" is never the first word -> all 10, A-Z.
+        ResSearchHotelDTO res = search("hutol");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).containsExactly("Hanoi Pearl Hotel", "Lakeside Sparrow Hotel",
+                "Ocean Pearl Hotel", "Saigon Riverside Hotel");
+    }
+
+    @Test
+    void strictPassWins_looseNotUsedWhenStrictFindsSomething() {
+        // "oceen" is 1 typo from "ocean": the STRICT pass answers, LOOSE never runs
+        ReqSearchHotelDTO req = req("oceen");
+        req.setProvinceId("79");
+        assertThat(names(service.search(req)))
+                .containsExactly("Ocean Pearl Hotel", "Ocean View Resort", "Blue Ocean Suites");
+    }
+
+    @Test
+    void shortInput_neverFuzzyMatches() {
+        // "fu" is a word prefix -> NAME_MATCH, not FUZZY_MATCH
+        ResSearchHotelDTO res = search("fu");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NAME_MATCH);
+        assertThat(names(res)).containsExactly("Fusion Original Saigon Centre", "Fusion Suites Saigon");
+
+        // no name match in Hà Nội -> skips FUZZY_MATCH straight to NEARBY
+        ReqSearchHotelDTO inHanoi = req("fu");
+        inHanoi.setProvinceId("01");
+        ResSearchHotelDTO hanoi = service.search(inHanoi);
+        assertThat(hanoi.getMatchType()).isEqualTo(SearchMatchType.NEARBY);
+        assertThat(hanoi.getItems()).isEmpty();
+    }
+
+    @Test
+    void fuzzyMatch_respectsLocationFilter() {
+        ReqSearchHotelDTO req = req("oryginal");
+        req.setProvinceId("01");
+        ResSearchHotelDTO res = service.search(req);
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NEARBY);
+        assertThat(res.getItems()).isEmpty();
+    }
+
+    @Test
+    void fuzzyMatch_matchTypeKeptPastTheLastPage() {
+        ReqSearchHotelDTO req = req("fussion");
+        req.setSize(1);
+        req.setPage(0);
+        assertThat(service.search(req).isHasNext()).isTrue();
+        req.setPage(5);
+        ResSearchHotelDTO res = service.search(req);
+        assertThat(res.getItems()).isEmpty();
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
     }
 
     // ---- viewport / nearby (requirement section 8) ----

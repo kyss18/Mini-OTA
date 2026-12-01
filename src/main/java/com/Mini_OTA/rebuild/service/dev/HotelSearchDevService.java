@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.service.dev;
 import co.elastic.clients.elasticsearch._types.DistanceUnit;
 import co.elastic.clients.elasticsearch._types.SortOptions;
 import co.elastic.clients.elasticsearch._types.SortOrder;
+import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import com.Mini_OTA.rebuild.domain.ExceptionMessageArrayList;
 import com.Mini_OTA.rebuild.search.SearchProperties;
@@ -35,7 +36,15 @@ import java.util.Locale;
 //                    3 = exact full name, 2 = name starts with input,
 //                    1 = a later word starts with input
 //                  each tier is a constant score, ties -> name, then hotelId.
-// 3. FUZZY_MATCH - typo match of the input's first word against nameFirstWord.
+// 3. FUZZY_MATCH - typo match against ANY word of the name (input >= 3 chars,
+//                  shorter input skips straight to NEARBY). Constant scores:
+//                    20 = typo match on the first word (nameFirstWord),
+//                    10 = every input word typo-matches some word of the name;
+//                  both add up (30). Ties -> name, then hotelId.
+//                  Two passes: STRICT fuzziness first ("AUTO": 3-5 chars = 1 typo);
+//                  only if that finds nothing, LOOSE ("AUTO:3,5": 5+ chars = 2 typos,
+//                  the most Elasticsearch allows) so the closest names are still
+//                  suggested ("hateo" -> "Hotel ..."). Both passes are FUZZY_MATCH.
 // 4. NEARBY      - hotels within app.search.nearby-radius-km of the map center,
 //                  closest first. Empty when no center was sent.
 //
@@ -61,6 +70,12 @@ public class HotelSearchDevService {
     private static final float EXACT_SCORE = 3f;
     private static final float STARTS_WITH_SCORE = 2f;
     private static final float WORD_PREFIX_SCORE = 1f;
+
+    private static final int FUZZY_MIN_LENGTH = 3;
+    private static final float FUZZY_FIRST_WORD_SCORE = 20f;
+    private static final float FUZZY_ANY_WORD_SCORE = 10f;
+    private static final String FUZZY_STRICT = "AUTO";
+    private static final String FUZZY_LOOSE = "AUTO:3,5";
 
     private static final SortOptions BY_SCORE = SortOptions.of(s -> s.score(sc -> sc.order(SortOrder.Desc)));
     private static final SortOptions BY_NAME = SortOptions.of(s -> s.field(f -> f.field("name.keyword").order(SortOrder.Asc)));
@@ -95,10 +110,14 @@ public class HotelSearchDevService {
         if (result != null) {
             return result;
         }
-        result = run(SearchMatchType.FUZZY_MATCH, fuzzyQuery(name), filters,
-                List.of(BY_SCORE, BY_NAME, BY_ID), false, page, size);
-        if (result != null) {
-            return result;
+        if (name.length() >= FUZZY_MIN_LENGTH) {
+            for (String fuzziness : List.of(FUZZY_STRICT, FUZZY_LOOSE)) {
+                result = run(SearchMatchType.FUZZY_MATCH, fuzzyQuery(name, fuzziness), filters,
+                        List.of(BY_SCORE, BY_NAME, BY_ID), false, page, size);
+                if (result != null) {
+                    return result;
+                }
+            }
         }
         if (req.hasCenter()) {
             result = run(SearchMatchType.NEARBY, nearbyQuery(req), filters,
@@ -164,9 +183,20 @@ public class HotelSearchDevService {
                 .queries(constant(wordPrefix, WORD_PREFIX_SCORE))));
     }
 
-    private static Query fuzzyQuery(String input) {
-        String firstWord = input.split(" ")[0].toLowerCase(Locale.ROOT);
-        return Query.of(q -> q.fuzzy(f -> f.field("nameFirstWord").value(firstWord).fuzziness("AUTO")));
+    // Both clauses get the same normalized input. prefix_length 1: the first
+    // letter must be right (fewer, more relevant suggestions).
+    //   "oryginal" -> Fusion Original Saigon Centre (later word, 10)
+    //   "occean"   -> Ocean Pearl Hotel (first word + word, 30) before Blue Ocean Suites (10)
+    private static Query fuzzyQuery(String input, String fuzziness) {
+        String lower = input.toLowerCase(Locale.ROOT);
+        Query firstWord = Query.of(q -> q.fuzzy(f -> f
+                .field("nameFirstWord").value(lower).fuzziness(fuzziness).prefixLength(1)));
+        Query anyWord = Query.of(q -> q.match(m -> m
+                .field("name").query(lower).fuzziness(fuzziness).prefixLength(1).operator(Operator.And)));
+        return Query.of(q -> q.bool(b -> b
+                .should(constant(firstWord, FUZZY_FIRST_WORD_SCORE))
+                .should(constant(anyWord, FUZZY_ANY_WORD_SCORE))
+                .minimumShouldMatch("1")));
     }
 
     private Query nearbyQuery(ReqSearchHotelDTO req) {

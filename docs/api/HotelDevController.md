@@ -147,7 +147,7 @@ Tried in this order; the first one with results wins.
 |---|---|---|
 | `BROWSE` | `name` is blank. | Every hotel in the area, sorted A→Z. |
 | `NAME_MATCH` | A word in the hotel name **starts with** the typed text. | Show results normally. |
-| `FUZZY_MATCH` | No name match; typo match on the first word of the name. | *"Did you mean…?"* above the list. |
+| `FUZZY_MATCH` | No name match and input is 3+ characters; typo match on any word of the name (first-word matches ranked first). If 1 typo finds nothing, 2 typos are allowed for words of 5+ letters (`hateo` → "Hotel …"). | *"Did you mean…?"* above the list. |
 | `NEARBY` | No name or typo match. Hotels within 3 km (configurable) of the map center, closest first. | *"No hotels named '…'. Hotels near you:"* and show `distanceKm`. If `items` is empty: *"No hotels found"*. |
 
 `NEARBY` with an empty list = nothing found at all (or no map center was sent). It is not an error.
@@ -255,6 +255,7 @@ export async function searchHotels(
 | `{ "name": "Spa" }` | `NAME_MATCH`: Sparrow Passage Boutique first, then other "…Sparrow…" hotels A→Z |
 | `{ "name": "Sparrow", "north": 21.05, "south": 21.01, "east": 105.87, "west": 105.83 }` | `NAME_MATCH`, only hotels inside the visible map |
 | `{ "name": "Indgo" }` | `FUZZY_MATCH`: Indigo Sparrow Inn |
+| `{ "name": "oryginal" }` | `FUZZY_MATCH`: Fusion Original Saigon Centre (typo in a later word) |
 | `{ "name": "xyz", "north": 21.05, "south": 21.01, "east": 105.87, "west": 105.83, "centerLat": 21.0331, "centerLon": 105.8543 }` | `NEARBY`, closest first, with `distanceKm` |
 | `{ "name": "xyz" }` | `NEARBY`, `items: []` (no center) |
 | `{ "name": "Ind", "provinceId": "01" }` | Whole Hà Nội, map ignored |
