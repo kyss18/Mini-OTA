@@ -1,7 +1,7 @@
 # AuthController
 
 Base path: `/api/v1/auth`
-Source: [AuthController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Auth/AuthController.java)
+Source: [AuthController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/AuthController.java)
 
 Handles email/password login, refresh-token rotation, logout, and Google sign-in (a two-step provider flow backed by Redis).
 

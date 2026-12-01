@@ -53,6 +53,9 @@ import static com.Mini_OTA.rebuild.util.JwtUtils.JWT_ALGORITHM;
 public class SecurityConfig {
     private final TestFilter TestFilter;
     private static final String[] PUBLIC_ENDPOINTS = {
+            // Dev-only hotel endpoints (HotelDevController, @Profile("dev")),
+            // any method — outside the dev profile the controller doesn't exist.
+            "/api/v1/dev/**",
             "/api/v1/users",
             "/api/v1/users/**",
             "/api/v1/auth/login-google",
@@ -125,9 +128,6 @@ public class SecurityConfig {
             // Guests have no JWT yet — this OTP is how they prove mailbox control.
             "/api/v1/auth/guest/send-otp",
             "/api/v1/auth/guest/verify-otp",
-
-
-
     };
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;

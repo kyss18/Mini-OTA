@@ -13,10 +13,10 @@ You implement `docs/modules/Discount/DISCOUNT_API.md` in the Mini-OTA Spring Boo
 4. Read the existing code you will replace or touch:
    - `domain/Discounts.java`, `domain/DiscountDetail.java`, `util/constant/DiscountUnit.java`
    - `repository/DiscountRepository.java`, `repository/DisCountDetailRepository.java`
-   - `service/DiscountService.java`, `controller/DiscountController/DiscountController.java`
+   - `service/DiscountService.java`, `controller/DiscountController.java`
    - `domain/request/Discount/**`
    - `domain/Room.java`, `domain/BookingRoom.java`, `domain/Booking*.java`, `domain/response/Rooms/ResRoomDTo.java`
-   - `service/RoomService.java`, `controller/Rooms/RoomController.java`, hotel detail and wishlist services
+   - `service/RoomService.java`, `controller/RoomController.java`, hotel detail and wishlist services
    - `BookingService` (including `markPaidIfAmountMatches`), `ResBookingDTO`, the Stripe and SePay payment services
    - `component/StartupRunner.java` (seeded permissions `DISCOUNT_*`, admin `admin@gmail.com` with hotelId 0, owner `utkim113@gmail.com`)
    - `util/JwtUtils`, `util/AuthorizeUtil`, `error/Global_exception.java`

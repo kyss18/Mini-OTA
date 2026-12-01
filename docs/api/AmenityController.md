@@ -1,7 +1,7 @@
 # AmenityController
 
 Base path: `/api/v1`
-Source: [AmenityController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Amenity/AmenityController.java)
+Source: [AmenityController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/AmenityController.java)
 
 Lookup entity attached to [Rooms](RoomController.md) (`amenities_id`), e.g. "Free Wi-Fi", "Air Conditioning".
 

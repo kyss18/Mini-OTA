@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Tour;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.request.Tour.SaveHotspotsRequest;
 import com.Mini_OTA.rebuild.domain.request.Tour.UpdateSceneRequest;

@@ -1,7 +1,7 @@
 # UserController
 
 Base path: `/api/v1`
-Source: [UserController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Users/UserController.java)
+Source: [UserController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/UserController.java)
 
 Account registration and management. Passwords are BCrypt-hashed server-side.
 

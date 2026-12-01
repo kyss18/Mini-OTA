@@ -1,7 +1,7 @@
 # RoomTypeController
 
 Base path: `/api/v1`
-Source: [RoomTypeController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Rooms/RoomTypeController.java)
+Source: [RoomTypeController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/RoomTypeController.java)
 
 Simple lookup entity used by [Rooms](RoomController.md) (`roomType` field), e.g. "Single", "Double", "Suite".
 

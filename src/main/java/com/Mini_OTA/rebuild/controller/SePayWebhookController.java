@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Payment;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.request.Payment.ReqSePayWebhookDTO;
 import com.Mini_OTA.rebuild.service.BookingService;

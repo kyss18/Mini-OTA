@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Amenity;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;

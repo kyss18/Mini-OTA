@@ -79,7 +79,7 @@ makes that explicit.
 | Response DTO | `domain/response/Rooms/ResRoomDTo.java` | **new** — allowlist of Room fields + `wishlisted` |
 | Repository | `repository/WishlistRepository.java` | **new** `existsByRoomAndUser(roomId, userId)` JPQL `count > 0` |
 | Service | `service/RoomService.java` | inject `WishlistRepository`; `fetch_id` now returns `ResRoomDTo` with the wishlist check |
-| Controller | `controller/Rooms/RoomController.java` | `fetch_room` returns `ResponseEntity<ResRoomDTo>` |
+| Controller | `controller/RoomController.java` | `fetch_room` returns `ResponseEntity<ResRoomDTo>` |
 
 ## 5. Tests / Verification
 

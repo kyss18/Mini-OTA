@@ -1,0 +1,161 @@
+package com.Mini_OTA.rebuild.service.dev;
+
+import com.Mini_OTA.rebuild.domain.ExceptMessage;
+import com.Mini_OTA.rebuild.domain.Hotel;
+import com.Mini_OTA.rebuild.domain.NotFound;
+import com.Mini_OTA.rebuild.domain.Province;
+import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.Ward;
+import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
+import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
+import com.Mini_OTA.rebuild.repository.HotelRepository;
+import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.WardRepository;
+import com.Mini_OTA.rebuild.search.documents.HotelsDocuments;
+import com.Mini_OTA.rebuild.search.event.HotelDeletedEvent;
+import com.Mini_OTA.rebuild.search.repository.HotelSearchRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import com.Mini_OTA.rebuild.service.MediaService;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+// Dev-only: create hotels with the same mapping as HotelService.create.
+// The endpoints are public (no logged-in user), so hotels are created without
+// an owner — the user-link step of HotelService.create is skipped.
+// Each saved hotel is published as a HotelsDocuments event; Spring holds it
+// until commit, then HotelSearchSyncListener indexes it into Elasticsearch.
+@Service
+@Profile("dev")
+public class HotelDevService {
+    private final HotelRepository hotelRepository;
+    private final WardRepository wardRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final RoomRepository roomRepository;
+    private final MediaService mediaService;
+    private final HotelSearchRepository hotelSearchRepository;
+    private static final int REINDEX_BATCH = 500;
+
+    public HotelDevService(HotelRepository hotelRepository, WardRepository wardRepository,
+                           ApplicationEventPublisher eventPublisher, RoomRepository roomRepository,
+                           MediaService mediaService, HotelSearchRepository hotelSearchRepository) {
+        this.hotelSearchRepository = hotelSearchRepository;
+        this.hotelRepository = hotelRepository;
+        this.wardRepository = wardRepository;
+        this.eventPublisher = eventPublisher;
+        this.roomRepository = roomRepository;
+        this.mediaService = mediaService;
+    }
+
+    @Transactional
+    public Hotel create(ReqCreateHotelDTO dto) throws ExceptMessage {
+        // 1. write to MySQL (not committed yet)
+        Hotel saved = this.hotelRepository.save(toHotel(dto));
+        // 2. Hotel -> HotelsDocuments
+        HotelsDocuments doc = HotelsDocuments.from(saved);
+        // 3. Spring holds the event until the transaction commits
+        this.eventPublisher.publishEvent(doc);
+        return saved;
+    }
+
+    @Transactional
+    public List<Hotel> createAll(List<ReqCreateHotelDTO> dtos) throws ExceptMessage {
+        List<Hotel> hotels = new ArrayList<>();
+        for (ReqCreateHotelDTO dto : dtos) {
+            hotels.add(toHotel(dto));
+        }
+        List<Hotel> saved = this.hotelRepository.saveAll(hotels);
+        for (Hotel hotel : saved) {
+            this.eventPublisher.publishEvent(HotelsDocuments.from(hotel));
+        }
+        return saved;
+    }
+
+    // Same as HotelService.update_hotel but without the owner/permission check.
+    @Transactional
+    public Hotel update(ReqUpdateHotelDTO dto) throws NotFound {
+        List<String> errors = new ArrayList<>();
+        Optional<Hotel> hotel = this.hotelRepository.findById(dto.getId());
+        Optional<Ward> ward = this.wardRepository.findById(dto.getWardId());
+        if (hotel.isEmpty()) {
+            errors.add("Hotel not exist");
+        }
+        if (ward.isEmpty()) {
+            errors.add("Ward not exist");
+        }
+        if (!errors.isEmpty()) {
+            throw new NotFound(errors);
+        }
+        Hotel updated = hotel.get();
+        if (dto.getImage() != null) {
+            updated.setImage(dto.getImage());
+        }
+        updated.setName(dto.getName());
+        updated.setAddress(dto.getAddress());
+        updated.setLatitude(dto.getLatitude());
+        updated.setLongitude(dto.getLongitude());
+        updated.setWard(ward.get());
+        Hotel saved = this.hotelRepository.save(updated);
+        // Re-index after commit (same _id -> overwrite).
+        this.eventPublisher.publishEvent(HotelsDocuments.from(saved));
+        return saved;
+    }
+
+    // Same as HotelService.delete_hotel but without the owner/permission check:
+    // removes all hotel + room media, then the hotel (rooms cascade).
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long id) throws NotFound {
+        if (!this.hotelRepository.existsById(id)) {
+            throw new NotFound("Hotel not exist");
+        }
+        for (Room room : this.roomRepository.findByHotel_Id(id)) {
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
+        }
+        this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
+        this.hotelRepository.deleteById(id);
+        // Remove from Elasticsearch after commit.
+        this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(id)));
+    }
+
+    // Copies every MySQL hotel into Elasticsearch, 500 at a time. Does NOT
+    // delete the index first; saving the same _id just overwrites. Runs
+    // synchronously (not through the after-commit listener). Returns the count.
+    @Transactional(readOnly = true)
+    public long reindexAll() {
+        long count = 0;
+        Page<Hotel> page = this.hotelRepository.findAll(PageRequest.of(0, REINDEX_BATCH, Sort.by("id")));
+        while (true) {
+            List<HotelsDocuments> docs = page.getContent().stream().map(HotelsDocuments::from).toList();
+            if (!docs.isEmpty()) {
+                this.hotelSearchRepository.saveAll(docs);
+                count += docs.size();
+            }
+            if (!page.hasNext()) {
+                return count;
+            }
+            page = this.hotelRepository.findAll(page.nextPageable());
+        }
+    }
+
+    private Hotel toHotel(ReqCreateHotelDTO dto) throws ExceptMessage {
+        Ward ward = this.wardRepository.findById(dto.getWardId())
+                .orElseThrow(() -> new ExceptMessage("Ward not found: " + dto.getWardId()));
+        Province province = ward.getProvince();
+        Hotel hotel = new Hotel();
+        hotel.setName(dto.getName());
+        hotel.setAddress(dto.getAddress() + ", " + ward.getName() + ", " + province.getName());
+        hotel.setLatitude(dto.getLatitude());
+        hotel.setLongitude(dto.getLongitude());
+        hotel.setImage(dto.getImage());
+        hotel.setWard(ward);
+        return hotel;
+    }
+}

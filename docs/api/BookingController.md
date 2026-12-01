@@ -1,7 +1,7 @@
 # BookingController
 
 Base path: `/api/v1`
-Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Booking/BookingController.java)
+Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/BookingController.java)
 
 ## `POST /api/v1/bookings`
 

@@ -1,7 +1,7 @@
 # RoomController
 
 Base path: `/api/v1`
-Source: [RoomController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Rooms/RoomController.java)
+Source: [RoomController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/RoomController.java)
 
 Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeController](RoomTypeController.md), [AmenityController](AmenityController.md), [ViewController](ViewController.md), [DiscountController](DiscountController.md) (discounts pick their rooms via `roomIds`).
 

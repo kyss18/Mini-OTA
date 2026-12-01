@@ -1,7 +1,7 @@
 # RoomImageController
 
 Base path: `/api/v1`
-Source: [RoomImageController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Rooms/RoomImageController.java)
+Source: [RoomImageController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/RoomImageController.java)
 
 Manages extra photos attached to a [Room](RoomController.md). Images are referenced by URL/path string, not uploaded as multipart in this endpoint.
 

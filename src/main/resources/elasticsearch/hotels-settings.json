@@ -1,0 +1,24 @@
+{
+  "analysis": {
+    "normalizer": {
+      "lowercase_normalizer": {
+        "type": "custom",
+        "filter": ["lowercase"]
+      }
+    },
+    "filter": {
+      "name_edge_ngram": {
+        "type": "edge_ngram",
+        "min_gram": 1,
+        "max_gram": 20
+      }
+    },
+    "analyzer": {
+      "name_prefix_index": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "filter": ["lowercase", "name_edge_ngram"]
+      }
+    }
+  }
+}

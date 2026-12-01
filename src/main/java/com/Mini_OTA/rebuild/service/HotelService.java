@@ -10,6 +10,9 @@ import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
+import com.Mini_OTA.rebuild.search.documents.HotelsDocuments;
+import com.Mini_OTA.rebuild.search.event.HotelDeletedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,10 +40,13 @@ public class HotelService {
     private final RoomRepository roomRepository;
     private final RoomService roomService;
     private final MediaService mediaService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public HotelService(HotelRepository hotelRepository, ProvinceRepository provinceRepository,
                         HotelStorage hotelStorage, WardRepository wardRepository, UserRepository userRepository, AuthorizeUtil authorizeUtil,
-                        RoomRepository roomRepository, RoomService roomService, MediaService mediaService) {
+                        RoomRepository roomRepository, RoomService roomService, MediaService mediaService,
+                        ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         this.hotelRepository = hotelRepository;
         this.wardRepository = wardRepository;
         this.userRepository = userRepository;
@@ -237,8 +243,12 @@ public class HotelService {
         this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
         this.hotelRepository.deleteById(hotel.get().getId());
         //this.fileService.delete_hotel(id);
+        // Remove from Elasticsearch after commit (dropped on rollback).
+        this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(id)));
     }
 
+    // Transactional so the ES sync event below fires only after commit.
+    @Transactional(rollbackFor = Exception.class)
     public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws NotFound,Forbidden, IOException {
         Long user_id= JwtUtils.getIdUserLogin();
         Optional<Hotel> hotel=this.hotelRepository.findById(hotelDto.getId());
@@ -271,6 +281,9 @@ public class HotelService {
         updated.setWard(ward.get());
 //        this.fileService.delete_HotelImg(hotel.get().getId());
 //        this.fileService.upload_HotelImg(hotelDto.getThumbnail(),hotel.get().getId());
-        return this.hotelRepository.save(updated);
+        Hotel saved = this.hotelRepository.save(updated);
+        // Re-index in Elasticsearch after commit (same _id -> overwrite).
+        this.eventPublisher.publishEvent(HotelsDocuments.from(saved));
+        return saved;
     }
 }

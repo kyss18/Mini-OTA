@@ -1,7 +1,7 @@
 # HotelController
 
 Base path: `/api/v1`
-Source: [HotelController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Hotels/HotelController.java)
+Source: [HotelController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/HotelController.java)
 
 > Listing a hotel's rooms is **`GET /api/v1/hotel/{id_hotel}/rooms`** — served by
 > `RoomController`, documented in [RoomController](RoomController.md#get-apiv1hotelid_hotelrooms).

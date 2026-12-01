@@ -1,7 +1,7 @@
 # RoleController
 
 Base path: `/api/v1/roles`
-Source: [RoleController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Role/RoleController.java)
+Source: [RoleController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/RoleController.java)
 
 Manages `Role` entities — named bundles of permissions that get assigned to users. See [PermissionController](PermissionController.md) for the available permission catalog, and [UserController](UserController.md#post-apiv1usersuseridroles) for assigning roles to a user.
 

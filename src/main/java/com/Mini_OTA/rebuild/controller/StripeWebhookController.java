@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Payment;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.service.StripeWebhookService;
 import com.stripe.exception.SignatureVerificationException;

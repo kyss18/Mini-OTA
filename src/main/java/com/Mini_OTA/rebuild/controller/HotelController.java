@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Hotels;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Hotel;

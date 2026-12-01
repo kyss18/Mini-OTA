@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Payment;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.response.Payment.ResPaymentSyncDTO;
 import com.Mini_OTA.rebuild.service.PaymentSyncService;

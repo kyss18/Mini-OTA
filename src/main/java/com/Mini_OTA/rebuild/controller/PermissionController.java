@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Role;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.service.PermissionService;

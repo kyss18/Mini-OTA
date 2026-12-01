@@ -12,10 +12,8 @@ does not repeat their content.
 
 Root package: `com.Mini_OTA.rebuild`.
 
-- `controller/<Feature>/XController.java` — REST endpoints. Nesting is
-  per-feature but inconsistent: some are one level deep (`controller/Hotels/HotelController.java`, `controller/Booking/BookingController.java`), some
-  nest a controller in a same-named subfolder (`controller/DiscountController/DiscountController.java`), and some sit flat at `controller/` root
-  (`HelloController.java`, `ProvincesController.java`, `WardController.java`).
+- `controller/XController.java` — REST endpoints. Flat, no subfolders
+  (`HotelController.java`, `BookingController.java`, `StripeController.java`, ...).
 - `service/XService.java` — flat, no subfolders. Roughly one service per
   entity/feature (`HotelService`, `BookingService`, `UserService`, ...), plus
   a few cross-cutting ones (`AuthService`, `FileService`).

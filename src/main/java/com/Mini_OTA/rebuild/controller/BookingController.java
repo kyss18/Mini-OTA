@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Booking;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;

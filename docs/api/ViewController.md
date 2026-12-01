@@ -1,7 +1,7 @@
 # ViewController
 
 Base path: `/api/v1`
-Source: [ViewController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Views/ViewController.java)
+Source: [ViewController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/ViewController.java)
 
 Lookup entity attached to [Rooms](RoomController.md) (`viewIds`), e.g. "Sea View", "City View".
 

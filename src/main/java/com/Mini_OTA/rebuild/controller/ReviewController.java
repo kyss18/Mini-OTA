@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Review;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Review;

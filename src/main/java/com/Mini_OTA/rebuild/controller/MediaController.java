@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Media;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.MediaAsset;
 import com.Mini_OTA.rebuild.domain.request.Media.ConfirmRequest;

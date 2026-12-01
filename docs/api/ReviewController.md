@@ -1,7 +1,7 @@
 # ReviewController
 
 Base path: `/api/v1`
-Source: [ReviewController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Review/ReviewController.java)
+Source: [ReviewController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/ReviewController.java)
 
 Reviews can be left on either a [Hotel](HotelController.md) or a [Room](RoomController.md); a given `Review` record has one or the other set.
 

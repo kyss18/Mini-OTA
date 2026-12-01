@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.DiscountController;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqCreateDiscountDTO;

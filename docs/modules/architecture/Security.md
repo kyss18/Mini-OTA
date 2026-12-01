@@ -1,7 +1,7 @@
 # Security Architecture
 
 This document reflects the current security-related code only
-(`config/`, `util/JwtUtils.java`, `controller/Auth/`, `service/AuthService.java`,
+(`config/`, `util/JwtUtils.java`, `controller/AuthController.java`, `service/AuthService.java`,
 `service/UserDetailCustom.java`, `domain/User.java`, `domain/Role.java`,
 `domain/Permission.java`, and every
 `@PreAuthorize` in `controller/`). No behavior is inferred beyond what is

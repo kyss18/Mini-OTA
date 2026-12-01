@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Wishlist;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.Room;

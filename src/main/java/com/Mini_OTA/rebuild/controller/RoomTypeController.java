@@ -1,4 +1,4 @@
-package com.Mini_OTA.rebuild.controller.Rooms;
+package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomType;

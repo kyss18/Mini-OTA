@@ -1,7 +1,7 @@
 # DiscountController
 
 Base path: `/api/v1`
-Source: [DiscountController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/DiscountController/DiscountController.java) ·
+Source: [DiscountController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/DiscountController.java) ·
 Service: [DiscountService.java](../../src/main/java/com/Mini_OTA/rebuild/service/DiscountService.java) ·
 Pricing: [DiscountPricing.java](../../src/main/java/com/Mini_OTA/rebuild/util/DiscountPricing.java)
 
