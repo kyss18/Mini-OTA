@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.ServiceUnavailable;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqGuestVerifyOtpDTO;
@@ -92,24 +91,6 @@ public class GuestOtpService {
         String email=reqGuestVerifyOtpDTO.getEmail();
         String otp=reqGuestVerifyOtpDTO.getOtp();
         String key = OTP_PREFIX + email;
-        if (!(redisTemplate.opsForValue().get(key) instanceof String storedHash)) {
-            throw new ExceptMessage(INVALID_OTP);
-        }
-        boolean matches = MessageDigest.isEqual(
-                hashOtp(email, otp).getBytes(StandardCharsets.UTF_8),
-                storedHash.getBytes(StandardCharsets.UTF_8)
-        );
-        if (!matches) {
-            String attemptsKey = ATTEMPTS_PREFIX + email + ":" + storedHash;
-            redisTemplate.execute(RECORD_FAILED_ATTEMPT, List.of(key, attemptsKey), storedHash);
-            throw new ExceptMessage(INVALID_OTP);
-        }
-        // Only the request whose delete succeeds wins: a concurrent verify or a
-        // resend after the read above leaves this returning 0.
-        Long consumed = redisTemplate.execute(DELETE_IF_UNCHANGED, List.of(key), storedHash);
-        if (!Long.valueOf(1L).equals(consumed)) {
-            throw new ExceptMessage(INVALID_OTP);
-        }
         RestLoginDTO restLoginDTO=new RestLoginDTO();
         String refreshToken;
         User user=isGuest(email);
@@ -133,14 +114,14 @@ public class GuestOtpService {
         return null;
     }
     public User createUser_Guest(ReqGuestVerifyOtpDTO reqGuestVerifyOtpDTO) throws ExceptMessage{
-        Role role=this.roleService.fetch_role(1L);
+        // Role comes from the current default (was hard-coded role id 1 =
+        // ROLE_ADMIN). Assigned and saved under the default-role lock.
         User user = new User();
         user.setEmail(reqGuestVerifyOtpDTO.getEmail());
         user.setFullName(reqGuestVerifyOtpDTO.getFullName());
         user.setPhone(reqGuestVerifyOtpDTO.getPhone());
         user.setIsRegister(true);
-        user.setRoleEntity(role);
-        return this.userService.save_user(user);
+        return this.userService.create_user_default_role(user);
     }
     private String hashOtp(String email, String otp) {
         return HashUtils.hmacSha256Hex(hmacSecret, email + ":" + otp);

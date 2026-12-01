@@ -1,0 +1,2510 @@
+<claude-code-hint v="1" type="plugin" value="postman@claude-plugins-official" />
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+Mini-OTA Discount
+
+Folder 00 Auth
+Sub-folder Admin login
+
+  POST http://localhost:8080/api/v1/auth/login  
+  200 OK * 73 ms time * 352 B^ 1.21 KBv size * 9^ 15v headers * 0 cookies
+  - ^ raw * 56 B
+  | {
+  |   "email": "admin@gmail.com",
+  |   "password": "123456"
+  | }
+  - 
+  - v application/json * text * json * utf8 * 432 B
+  | {"data":{"access_token":"eyJhbGciOiJIUzUxMiJ9.eyJzdWIi
+  | OiJhZG1pbkBnbWFpbC5jb20iLCJleHAiOjI2NTgyOTU1MjgsImlhdC
+  | I6MTc5NDI5NTUyOCwidXNlciI6eyJpZCI6MSwiZW1haWwiOiJhZG1p
+  | bkBnbWFpbC5jb20iLCJuYW1lIjpudWxsLCJob3RlbElkIjpudWxsfX
+  | 0.6Vy5qyteogZbW4Feq4LjBdnnqAf0m9IZnV0U8C3WyW9aPBJ6v_DV
+  | uT-Gt0kw1akBuKZGuSINLM3NAxAeNKHNTQ","user":{"id":1,"em
+  | ail":"admin@gmail.com","name":null,"hotelId":0}},"erro
+  | r":null,"message":"Call Api success","statuscode":200}
+  -
+  prepare   wait   dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  327 us    3 ms   292 us       165 us          67 ms            877 us     227 us    73 ms 
+
+  Pass  status 200
+  Pass  access_token returned
+  Pass  admin hotelId = 0 (system admin)
+
+Sub-folder Owner login
+
+  POST http://localhost:8080/api/v1/auth/login  
+  200 OK * 68 ms time * 663 B^ 1.23 KBv size * 10^ 15v headers * 0 cookies
+  - ^ raw * 59 B
+  | {
+  |   "email": "utkim113@gmail.com",
+  |   "password": "123456"
+  | }
+  - 
+  - v application/json * text * json * utf8 * 446 B
+  | {"data":{"access_token":"eyJhbGciOiJIUzUxMiJ9.eyJzdWIi
+  | OiJ1dGtpbTExM0BnbWFpbC5jb20iLCJleHAiOjI2NTgyOTU1MjksIm
+  | lhdCI6MTc5NDI5NTUyOSwidXNlciI6eyJpZCI6MiwiZW1haWwiOiJ1
+  | dGtpbTExM0BnbWFpbC5jb20iLCJuYW1lIjpudWxsLCJob3RlbElkIj
+  | pudWxsfX0.SLCtRyspIvY-sSCm3sb32bLB5rMwKb8Zz92zocTGmgvn
+  | -BdJL4phnwP-W6vneEp6OC87j8qjZNt8xfSqhQSyAg","user":{"i
+  | d":2,"email":"utkim113@gmail.com","name":null,"hotelId
+  | ":null}},"error":null,"message":"Call Api success","st
+  | atuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  209 us    163 us   (cache)      (cache)         66 ms            596 us     61 us     67 ms 
+
+  Pass  status 200
+  Pass  access_token returned
+  -
+  | 'Owner has no hotel (hotelId=null); discount managemen
+  | t falls back to admin token.'
+  -
+
+Folder 01 Setup
+Sub-folder Compute dates D..D+7
+
+  GET http://localhost:8080/api/v1/hotels?page=1&size=1  
+  200 OK * 14 ms time * 569 B^ 13.77 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 13.35 KB
+  | {"data":{"meta":{"current":1,"pageSize":1,"total":500,
+  | "totalPages":500},"result":[{"id":1,"name":"Sofitel Le
+  | gend Metropole Hanoi","address":"15 Ngo Quyen, Hoan Ki
+  | em, Hanoi","image":"/Content/hotelimages/hotel1.jpg","
+  | latitude":"21.0251","longitude":"105.8557","ward":{"id
+  | ":"00070","name":"Hoàn Kiếm","province":{"id":"01","na
+  | me":"Hà Nội"}},"rooms":[{"allowPets":false,"allowSmoki
+  | ng":false,"amenities":[{"icon":"wifi-mien-phi","id":1,
+  | "name":"Wifi miễn phí"},{"icon":"dich-vu-phong-24-7","
+  | id":11,"name":"Dịch vụ phòng 24/7"},{"icon":"khong-hut
+  | -thuoc","id":12,"name":"Không hút thuốc"}],"cancellati
+  | onPolicy":true,"capacity":2,"createdAt":"2026-11-05 01
+  | :30:51","createdBy":"","description":"Phòng Deluxe Góc
+  |  yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Khôn
+  | g gian được thiết kế hiện đại, đầy đủ tiện nghi với Wi
+  | fi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều 
+  | tiện ích khác đi kèm.","discounts":[],"id":1,"images":
+  | [],"name":"Deluxe Góc yên tĩnh","price":1650000.00,"ro
+  | omType":{"hibernateLazyInitializer":{},"id":3,"roomTyp
+  | eName":"Deluxe"},"thumbnail":"https://picsum.photos/se
+  | ed/wengo-room-1-0/640/420","updatedAt":null,"updatedBy
+  | ":null},{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"voi-sen-dung","id":6,"name":"Vòi sen 
+  | đứng"},{"icon":"ban-cong-rieng","id":7,"name":"Ban côn
+  | g riêng"},{"icon":"minibar","id":4,"name":"Minibar"},{
+  | "icon":"tv-man-hinh-phang","id":3,"name":"TV màn hình 
+  | phẳng"}],"cancellationPolicy":true,"capacity":2,"creat
+  | edAt":"2026-11-05 01:30:51","createdBy":"","descriptio
+  | n":"Phòng Superior Ban công riêng rộng 27 m², phù hợp 
+  | cho tối đa 2 khách. Không gian được thiết kế hiện đại,
+  |  đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, Vie
+  | w thành phố cùng nhiều tiện ích khác đi kèm.","discoun
+  | ts":[],"id":2,"images":[],"name":"Superior Ban công ri
+  | êng","price":1170000.00,"roomType":{"hibernateLazyInit
+  | ializer":{},"id":2,"roomTypeName":"Superior"},"thumbna
+  | il":"https://picsum.photos/seed/wengo-room-1-1/640/420
+  | ","updatedAt":null,"updatedBy":null},{"allowPets":
+  | (showing 2 KB/13.35 KB)
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  211 us    113 us   (cache)      (cache)         12 ms            372 us     48 us     13 ms 
+
+  Pass  status 200
+  Pass  D0 is set (today + 30)
+
+Sub-folder Resolve hotel A and hotel B
+
+  GET http://localhost:8080/api/v1/hotels?page=1&size=30  
+  200 OK * 117 ms time * 570 B^ 397.15 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 396.74 KB
+  | {"data":{"meta":{"current":1,"pageSize":30,"total":500
+  | ,"totalPages":17},"result":[{"id":1,"name":"Sofitel Le
+  | gend Metropole Hanoi","address":"15 Ngo Quyen, Hoan Ki
+  | em, Hanoi","image":"/Content/hotelimages/hotel1.jpg","
+  | latitude":"21.0251","longitude":"105.8557","ward":{"id
+  | ":"00070","name":"Hoàn Kiếm","province":{"id":"01","na
+  | me":"Hà Nội"}},"rooms":[{"allowPets":false,"allowSmoki
+  | ng":false,"amenities":[{"icon":"wifi-mien-phi","id":1,
+  | "name":"Wifi miễn phí"},{"icon":"dich-vu-phong-24-7","
+  | id":11,"name":"Dịch vụ phòng 24/7"},{"icon":"khong-hut
+  | -thuoc","id":12,"name":"Không hút thuốc"}],"cancellati
+  | onPolicy":true,"capacity":2,"createdAt":"2026-11-05 01
+  | :30:51","createdBy":"","description":"Phòng Deluxe Góc
+  |  yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Khôn
+  | g gian được thiết kế hiện đại, đầy đủ tiện nghi với Wi
+  | fi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều 
+  | tiện ích khác đi kèm.","discounts":[],"id":1,"images":
+  | [],"name":"Deluxe Góc yên tĩnh","price":1650000.00,"ro
+  | omType":{"hibernateLazyInitializer":{},"id":3,"roomTyp
+  | eName":"Deluxe"},"thumbnail":"https://picsum.photos/se
+  | ed/wengo-room-1-0/640/420","updatedAt":null,"updatedBy
+  | ":null},{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"voi-sen-dung","id":6,"name":"Vòi sen 
+  | đứng"},{"icon":"ban-cong-rieng","id":7,"name":"Ban côn
+  | g riêng"},{"icon":"minibar","id":4,"name":"Minibar"},{
+  | "icon":"tv-man-hinh-phang","id":3,"name":"TV màn hình 
+  | phẳng"}],"cancellationPolicy":true,"capacity":2,"creat
+  | edAt":"2026-11-05 01:30:51","createdBy":"","descriptio
+  | n":"Phòng Superior Ban công riêng rộng 27 m², phù hợp 
+  | cho tối đa 2 khách. Không gian được thiết kế hiện đại,
+  |  đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, Vie
+  | w thành phố cùng nhiều tiện ích khác đi kèm.","discoun
+  | ts":[],"id":2,"images":[],"name":"Superior Ban công ri
+  | êng","price":1170000.00,"roomType":{"hibernateLazyInit
+  | ializer":{},"id":2,"roomTypeName":"Superior"},"thumbna
+  | il":"https://picsum.photos/seed/wengo-room-1-1/640/420
+  | ","updatedAt":null,"updatedBy":null},{"allowPets":
+  | (showing 2 KB/396.74 KB)
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total  
+  189 us    112 us   (cache)      (cache)         32 ms            83 ms      139 us    116 ms 
+
+  Pass  status 200
+  Pass  hotel A resolved
+  Pass  hotel B (with a room) resolved
+
+Sub-folder Create room A1 (1,000,000/night)
+
+  -
+  | 'SKIP: rooms can only be created by a user of hotel A;
+  |  will pick an existing room instead'
+  -
+
+Sub-folder Fallback: pick existing room of hotel A
+
+  GET http://localhost:8080/api/v1/hotel/1/rooms?page=1&size=10  
+  200 OK * 6 ms time * 577 B^ 11.24 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 10.83 KB
+  | {"data":{"meta":{"current":1,"pageSize":10,"total":13,
+  | "totalPages":2},"result":[{"allowPets":false,"allowSmo
+  | king":false,"amenities":[{"icon":"wifi-mien-phi","id":
+  | 1,"name":"Wifi miễn phí"},{"icon":"dich-vu-phong-24-7"
+  | ,"id":11,"name":"Dịch vụ phòng 24/7"},{"icon":"khong-h
+  | ut-thuoc","id":12,"name":"Không hút thuốc"}],"cancella
+  | tionPolicy":true,"capacity":2,"createdAt":"2026-11-05 
+  | 01:30:51","createdBy":"","description":"Phòng Deluxe G
+  | óc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Kh
+  | ông gian được thiết kế hiện đại, đầy đủ tiện nghi với 
+  | Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiề
+  | u tiện ích khác đi kèm.","discounts":[],"id":1,"images
+  | ":[],"maxDate":null,"minDate":null,"name":"Deluxe Góc 
+  | yên tĩnh","price":1650000.00,"roomType":{"hibernateLaz
+  | yInitializer":{},"id":3,"roomTypeName":"Deluxe"},"thum
+  | bnail":"https://picsum.photos/seed/wengo-room-1-0/640/
+  | 420","unavailableRanges":null,"updatedAt":null,"update
+  | dBy":null,"wishlisted":false},{"allowPets":false,"allo
+  | wSmoking":false,"amenities":[{"icon":"wifi-mien-phi","
+  | id":1,"name":"Wifi miễn phí"},{"icon":"voi-sen-dung","
+  | id":6,"name":"Vòi sen đứng"},{"icon":"ban-cong-rieng",
+  | "id":7,"name":"Ban công riêng"},{"icon":"minibar","id"
+  | :4,"name":"Minibar"},{"icon":"tv-man-hinh-phang","id":
+  | 3,"name":"TV màn hình phẳng"}],"cancellationPolicy":tr
+  | ue,"capacity":2,"createdAt":"2026-11-05 01:30:51","cre
+  | atedBy":"","description":"Phòng Superior Ban công riên
+  | g rộng 27 m², phù hợp cho tối đa 2 khách. Không gian đ
+  | ược thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn 
+  | phí, Vòi sen đứng, View thành phố cùng nhiều tiện ích 
+  | khác đi kèm.","discounts":[],"id":2,"images":[],"maxDa
+  | te":null,"minDate":null,"name":"Superior Ban công riên
+  | g","price":1170000.00,"roomType":{"hibernateLazyInitia
+  | lizer":{},"id":2,"roomTypeName":"Superior"},"thumbnail
+  | ":"https://picsum.photos/seed/wengo-room-1-1/640/420",
+  | "unavailableRanges":null,"updatedAt":null,"updatedBy":
+  | null,"wishlisted":false},{"allowPets":false,"allowSmok
+  | ing":false,"amenities":[{"icon":"wifi-mien-phi","id":1
+  | ,"name":"Wifi miễn phí"},{"icon":"dich-vu-phong-24
+  | (showing 2 KB/10.83 KB)
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  218 us    113 us   (cache)      (cache)         5 ms             336 us     58 us     5 ms  
+
+  Pass  status 200
+  Pass  hotel A has at least one room
+
+Folder 02 Discount CRUD
+Sub-folder Create discount P (20%, A1, D+1..D+2)
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 5 ms time * 1.08 KB^ 824 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 396 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-12-12",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":274,"name":"Postman test 20%","roomIds":[1],"s
+  | tartDate":"2026-12-11","updatedAt":"2026-11-10T07:25:2
+  | 9.256902Z"},"error":null,"message":"Create a discount"
+  | ,"statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  176 us    100 us   (cache)      (cache)         4 ms             275 us     38 us     4 ms  
+
+  Pass  status 201
+  Pass  envelope has statuscode/error/message/data
+  Pass  Discount object shape (discountUnit, roomIds, audit)
+  Pass  belongs to hotel A
+  Pass  values echoed
+  Pass  roomIds = [A1]
+
+Sub-folder Get discount by id
+
+  GET http://localhost:8080/api/v1/discounts/274  
+  200 OK * 4 ms time * 865 B^ 819 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 396 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20.00,"endDate":"2026-12-1
+  | 2","hotelId":1,"hotelName":"Sofitel Legend Metropole H
+  | anoi","id":274,"name":"Postman test 20%","roomIds":[1]
+  | ,"startDate":"2026-12-11","updatedAt":"2026-11-10T07:2
+  | 5:29.256902Z"},"error":null,"message":"Get a discount"
+  | ,"statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  201 us    110 us   (cache)      (cache)         2 ms             222 us     36 us     3 ms  
+
+  Pass  status 200
+  Pass  envelope has statuscode/error/message/data
+  Pass  Discount object shape (discountUnit, roomIds, audit)
+  Pass  same id and hotel
+  Pass  hotelName present
+
+Sub-folder List discounts
+
+  GET http://localhost:8080/api/v1/discounts?page=1&size=100  
+  200 OK * 4 ms time * 877 B^ 896 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 473 B
+  | {"data":{"meta":{"current":1,"pageSize":100,"total":1,
+  | "totalPages":1},"result":[{"active":true,"createdAt":"
+  | 2026-11-10T07:25:29.256902Z","createdBy":"admin@gmail.
+  | com","discountUnit":"PERCENT","discountValue":20.00,"e
+  | ndDate":"2026-12-12","hotelId":1,"hotelName":"Sofitel 
+  | Legend Metropole Hanoi","id":274,"name":"Postman test 
+  | 20%","roomIds":[1],"startDate":"2026-12-11","updatedAt
+  | ":"2026-11-10T07:25:29.256902Z"}]},"error":null,"messa
+  | ge":"Get all discounts","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  186 us    122 us   (cache)      (cache)         3 ms             292 us     52 us     4 ms  
+
+  Pass  status 200
+  Pass  envelope has statuscode/error/message/data
+  Pass  paginated meta/result
+  Pass  contains discount P
+  Pass  sorted by startDate desc
+
+Sub-folder List with filter name~'*test*'
+
+  GET http://localhost:8080/api/v1/discounts?filter=name~'*test*'&page=1&size=100  
+  200 OK * 5 ms time * 902 B^ 896 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 473 B
+  | {"data":{"meta":{"current":1,"pageSize":100,"total":1,
+  | "totalPages":1},"result":[{"active":true,"createdAt":"
+  | 2026-11-10T07:25:29.256902Z","createdBy":"admin@gmail.
+  | com","discountUnit":"PERCENT","discountValue":20.00,"e
+  | ndDate":"2026-12-12","hotelId":1,"hotelName":"Sofitel 
+  | Legend Metropole Hanoi","id":274,"name":"Postman test 
+  | 20%","roomIds":[1],"startDate":"2026-12-11","updatedAt
+  | ":"2026-11-10T07:25:29.256902Z"}]},"error":null,"messa
+  | ge":"Get all discounts","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  216 us    114 us   (cache)      (cache)         3 ms             292 us     52 us     4 ms  
+
+  Pass  status 200
+  Pass  every result name contains "test"
+  Pass  contains discount P
+
+Sub-folder List with filter that matches nothing
+
+  GET http://localhost:8080/api/v1/discounts?filter=name~'*zzq-no-match-qzz*'&page=1&size=10  
+  200 OK * 4 ms time * 913 B^ 565 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 142 B
+  | {"data":{"meta":{"current":1,"pageSize":10,"total":0,"
+  | totalPages":0},"result":[]},"error":null,"message":"Ge
+  | t all discounts","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  198 us    109 us   (cache)      (cache)         3 ms             277 us     56 us     3 ms  
+
+  Pass  status 200
+  Pass  result is []
+
+Sub-folder List paging page=1&size=2
+
+  GET http://localhost:8080/api/v1/discounts?page=1&size=2  
+  200 OK * 4 ms time * 875 B^ 894 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 471 B
+  | {"data":{"meta":{"current":1,"pageSize":2,"total":1,"t
+  | otalPages":1},"result":[{"active":true,"createdAt":"20
+  | 26-11-10T07:25:29.256902Z","createdBy":"admin@gmail.co
+  | m","discountUnit":"PERCENT","discountValue":20.00,"end
+  | Date":"2026-12-12","hotelId":1,"hotelName":"Sofitel Le
+  | gend Metropole Hanoi","id":274,"name":"Postman test 20
+  | %","roomIds":[1],"startDate":"2026-12-11","updatedAt":
+  | "2026-11-10T07:25:29.256902Z"}]},"error":null,"message
+  | ":"Get all discounts","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  158 us    88 us   (cache)      (cache)         2 ms             228 us     34 us     3 ms  
+
+  Pass  status 200
+  Pass  meta.current = 1, pageSize = 2
+  Pass  at most 2 results
+  Pass  totalPages = ceil(total/2)
+
+Sub-folder List paging page=2&size=2
+
+  GET http://localhost:8080/api/v1/discounts?page=2&size=2  
+  200 OK * 3 ms time * 875 B^ 564 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 141 B
+  | {"data":{"meta":{"current":2,"pageSize":2,"total":1,"t
+  | otalPages":1},"result":[]},"error":null,"message":"Get
+  |  all discounts","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  154 us    77 us   (cache)      (cache)         2 ms             199 us     29 us     3 ms  
+
+  Pass  status 200
+  Pass  meta.current = 2
+
+Sub-folder Update discount P (rename)
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 5 ms time * 1.09 KB^ 829 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 202 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 406 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-12-12",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":274,"name":"Postman test 20% (updated)","roomI
+  | ds":[1],"startDate":"2026-12-11","updatedAt":"2026-11-
+  | 10T07:25:29.358603Z"},"error":null,"message":"Update a
+  |  discount","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  160 us    91 us   (cache)      (cache)         4 ms             238 us     33 us     4 ms  
+
+  Pass  status 200
+  Pass  Discount object shape (discountUnit, roomIds, audit)
+  Pass  name updated
+  Pass  other fields unchanged
+
+Sub-folder Admin update with hotelId of B (hotel must not change)
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 6 ms time * 1.09 KB^ 829 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 202 B
+  | {
+  |   "hotelId": 2,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 406 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-12-12",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":274,"name":"Postman test 20% (updated)","roomI
+  | ds":[1],"startDate":"2026-12-11","updatedAt":"2026-11-
+  | 10T07:25:29.377009Z"},"error":null,"message":"Update a
+  |  discount","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  192 us    100 us   (cache)      (cache)         5 ms             281 us     39 us     5 ms  
+
+  Pass  status 200
+  Pass  still belongs to hotel A
+
+Sub-folder Toggle P active=false
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 6 ms time * 1.09 KB^ 830 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 203 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": false
+  | }
+  - 
+  - v application/json * text * json * utf8 * 407 B
+  | {"data":{"active":false,"createdAt":"2026-11-10T07:25:
+  | 29.256902Z","createdBy":"admin@gmail.com","discountUni
+  | t":"PERCENT","discountValue":20,"endDate":"2026-12-12"
+  | ,"hotelId":1,"hotelName":"Sofitel Legend Metropole Han
+  | oi","id":274,"name":"Postman test 20% (updated)","room
+  | Ids":[1],"startDate":"2026-12-11","updatedAt":"2026-11
+  | -10T07:25:29.394221Z"},"error":null,"message":"Update 
+  | a discount","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  190 us    91 us   (cache)      (cache)         4 ms             229 us     30 us     5 ms  
+
+  Pass  status 200
+  Pass  active = false
+
+Sub-folder Toggle P active=true
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 5 ms time * 1.09 KB^ 829 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 202 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 406 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-12-12",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":274,"name":"Postman test 20% (updated)","roomI
+  | ds":[1],"startDate":"2026-12-11","updatedAt":"2026-11-
+  | 10T07:25:29.408179Z"},"error":null,"message":"Update a
+  |  discount","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  117 us    79 us   (cache)      (cache)         4 ms             202 us     26 us     4 ms  
+
+  Pass  status 200
+  Pass  active = true
+
+Sub-folder Create temp discount (to delete)
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 6 ms time * 1.08 KB^ 827 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 195 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman temp delete",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 399 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.423536Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2027-01-29",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":275,"name":"Postman temp delete","roomIds":[1]
+  | ,"startDate":"2027-01-29","updatedAt":"2026-11-10T07:2
+  | 5:29.423536Z"},"error":null,"message":"Create a discou
+  | nt","statuscode":201}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  167 us    97 us   (cache)      (cache)         4 ms             210 us     29 us     5 ms  
+
+  Pass  status 201
+
+Sub-folder Delete temp discount
+
+  DELETE http://localhost:8080/api/v1/discounts/275  
+  200 OK * 5 ms time * 868 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  148 us    84 us   (cache)      (cache)         3 ms             239 us     31 us     4 ms  
+
+  Pass  status 200
+  Pass  data is null
+
+Sub-folder Get temp discount after delete -> 404
+
+  GET http://localhost:8080/api/v1/discounts/275  
+  404 Not Found * 3 ms time * 865 B^ 525 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 95 B
+  | {"data":null,"error":"This discount is not exist","mes
+  | sage":"Call API failed","statuscode":404}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  148 us    86 us   (cache)      (cache)         2 ms             194 us     28 us     3 ms  
+
+  Pass  status 404
+
+Sub-folder List no longer contains temp discount
+
+  GET http://localhost:8080/api/v1/discounts?page=1&size=100  
+  200 OK * 4 ms time * 877 B^ 906 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 483 B
+  | {"data":{"meta":{"current":1,"pageSize":100,"total":1,
+  | "totalPages":1},"result":[{"active":true,"createdAt":"
+  | 2026-11-10T07:25:29.256902Z","createdBy":"admin@gmail.
+  | com","discountUnit":"PERCENT","discountValue":20.00,"e
+  | ndDate":"2026-12-12","hotelId":1,"hotelName":"Sofitel 
+  | Legend Metropole Hanoi","id":274,"name":"Postman test 
+  | 20% (updated)","roomIds":[1],"startDate":"2026-12-11",
+  | "updatedAt":"2026-11-10T07:25:29.408455Z"}]},"error":n
+  | ull,"message":"Get all discounts","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  157 us    86 us   (cache)      (cache)         3 ms             210 us     29 us     4 ms  
+
+  Pass  status 200
+  Pass  temp discount gone
+
+Folder 03 Validation
+Sub-folder VAL-01 name empty
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.07 KB^ 500 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 176 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 97 B
+  | {"data":null,"error":["Discount name is required"],"me
+  | ssage":"Call API success","statuscode":400}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  142 us    96 us   (cache)      (cache)         3 ms             281 us     23 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount name is required
+
+Sub-folder VAL-01 name whitespace only
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.07 KB^ 500 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 179 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "   ",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 97 B
+  | {"data":null,"error":["Discount name is required"],"me
+  | ssage":"Call API success","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  169 us    339 us   89 us        133 us          4 ms             210 us     20 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount name is required
+
+Sub-folder VAL-01 name 51 chars
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.12 KB^ 518 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 227 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  | AAAAAAAA",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 115 B
+  | {"data":null,"error":["Discount name must be at most 5
+  | 0 characters"],"message":"Call API success","statuscod
+  | e":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  155 us    322 us   71 us        113 us          3 ms             215 us     26 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount name must be at most 50 characters
+
+Sub-folder VAL-01 name 50 chars (valid)
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 7 ms time * 1.11 KB^ 858 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 226 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | BBBBBBB",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 430 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.529270Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2027-01-29",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":276,"name":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | BBBBBBBBBBBBBBBB","roomIds":[1],"startDate":"2027-01-2
+  | 9","updatedAt":"2026-11-10T07:25:29.529270Z"},"error":
+  | null,"message":"Create a discount","statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  163 us    299 us   78 us        129 us          5 ms             240 us     50 us     6 ms  
+
+  Pass  status 201
+  Pass  50-char name accepted
+
+Sub-folder VAL-02 PERCENT -1
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.08 KB^ 515 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": -1,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 112 B
+  | {"data":null,"error":["Discount value must be between 
+  | 0 and 100"],"message":"Call API success","statuscode":
+  | 400}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  144 us    90 us   (cache)      (cache)         4 ms             248 us     22 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount value must be between 0 and 100
+
+Sub-folder VAL-02 PERCENT 0
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.08 KB^ 515 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 191 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 0,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 112 B
+  | {"data":null,"error":["Discount value must be between 
+  | 0 and 100"],"message":"Call API success","statuscode":
+  | 400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  152 us    302 us   36 us        78 us           3 ms             223 us     20 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount value must be between 0 and 100
+
+Sub-folder VAL-02 PERCENT 100
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.08 KB^ 515 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 193 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 100,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 112 B
+  | {"data":null,"error":["Discount value must be between 
+  | 0 and 100"],"message":"Call API success","statuscode":
+  | 400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  169 us    305 us   85 us        110 us          4 ms             230 us     20 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount value must be between 0 and 100
+
+Sub-folder VAL-02 PERCENT 101
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.08 KB^ 515 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 193 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 101,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 112 B
+  | {"data":null,"error":["Discount value must be between 
+  | 0 and 100"],"message":"Call API success","statuscode":
+  | 400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  173 us    319 us   125 us       131 us          4 ms             229 us     24 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount value must be between 0 and 100
+
+Sub-folder VAL-02 PERCENT 99 (valid)
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 6 ms time * 1.08 KB^ 822 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 190 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman val 99",
+  |   "discountValue": 99,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 394 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.611112Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":99,"endDate":"2027-01-29",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":277,"name":"Postman val 99","roomIds":[1],"sta
+  | rtDate":"2027-01-29","updatedAt":"2026-11-10T07:25:29.
+  | 611112Z"},"error":null,"message":"Create a discount","
+  | statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  175 us    306 us   80 us        85 us           5 ms             235 us     37 us     6 ms  
+
+  Pass  status 201
+  Pass  99% accepted
+
+Sub-folder VAL-03 FIXED_AMOUNT -1
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.09 KB^ 512 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 197 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": -1,
+  |   "discountUnit": "FIXED_AMOUNT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 109 B
+  | {"data":null,"error":["Discount value must be greater 
+  | than 0"],"message":"Call API success","statuscode":400
+  | }
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  178 us    102 us   (cache)      (cache)         3 ms             198 us     21 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount value must be greater than 0
+
+Sub-folder VAL-03 FIXED_AMOUNT 0
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.08 KB^ 512 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 196 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 0,
+  |   "discountUnit": "FIXED_AMOUNT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 109 B
+  | {"data":null,"error":["Discount value must be greater 
+  | than 0"],"message":"Call API success","statuscode":400
+  | }
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  167 us    305 us   64 us        68 us           3 ms             205 us     20 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount value must be greater than 0
+
+Sub-folder VAL-03 FIXED_AMOUNT 1 (valid)
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 7 ms time * 1.09 KB^ 831 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 199 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman val fixed 1",
+  |   "discountValue": 1,
+  |   "discountUnit": "FIXED_AMOUNT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 403 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.659986Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"FIXED_AMOUNT","discountValue":1,"endDate":"2027-01-
+  | 29","hotelId":1,"hotelName":"Sofitel Legend Metropole 
+  | Hanoi","id":278,"name":"Postman val fixed 1","roomIds"
+  | :[1],"startDate":"2027-01-29","updatedAt":"2026-11-10T
+  | 07:25:29.659986Z"},"error":null,"message":"Create a di
+  | scount","statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  171 us    291 us   152 us       128 us          5 ms             298 us     36 us     6 ms  
+
+  Pass  status 201
+  Pass  FIXED_AMOUNT 1 accepted
+
+Sub-folder VAL-04 startDate > endDate
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.08 KB^ 521 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-12",
+  |   "endDate": "2026-12-11",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 118 B
+  | {"data":null,"error":["Start date must be before or eq
+  | ual to end date"],"message":"Call API success","status
+  | code":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  167 us    109 us   (cache)      (cache)         4 ms             244 us     26 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Start date must be before or equal to end date
+
+Sub-folder VAL-05 endDate yesterday
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.08 KB^ 507 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-11-09",
+  |   "endDate": "2026-11-09",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 104 B
+  | {"data":null,"error":["End date must not be in the pas
+  | t"],"message":"Call API success","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  193 us    348 us   83 us        108 us          4 ms             244 us     24 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: End date must not be in the past
+
+Sub-folder VAL-05 endDate today (valid)
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 7 ms time * 1.08 KB^ 824 Bv size * 11^ 14v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman val today",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-11-10",
+  |   "endDate": "2026-11-10",
+  |   "roomIds": [],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 396 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.711633Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-11-10",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":279,"name":"Postman val today","roomIds":[],"s
+  | tartDate":"2026-11-10","updatedAt":"2026-11-10T07:25:2
+  | 9.711633Z"},"error":null,"message":"Create a discount"
+  | ,"statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  173 us    301 us   118 us       124 us          5 ms             239 us     37 us     6 ms  
+
+  Pass  status 201
+  Pass  endDate = today accepted
+
+Sub-folder VAL-06 roomIds contains room of hotel B
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.08 KB^ 512 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 196 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1, 14],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 109 B
+  | {"data":null,"error":["Room 14 does not belong to this
+  |  hotel"],"message":"Call API success","statuscode":400
+  | }
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  160 us    101 us   (cache)      (cache)         5 ms             231 us     22 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: does not belong to this hotel
+
+Sub-folder VAL-06 roomIds contains unknown room
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.09 KB^ 519 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 200 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [999999999],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 116 B
+  | {"data":null,"error":["Room 999999999 does not belong 
+  | to this hotel"],"message":"Call API success","statusco
+  | de":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  162 us    328 us   97 us        152 us          4 ms             283 us     23 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Room 999999999 does not belong to this hotel
+
+Sub-folder VAL-07 admin create without hotelId
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.07 KB^ 492 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 176 B
+  | {
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 89 B
+  | {"data":null,"error":["Hotel is required"],"message":"
+  | Call API success","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  169 us    309 us   112 us       160 us          3 ms             230 us     21 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Hotel is required
+
+Sub-folder VAL-07 admin create with hotelId 0
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 5 ms time * 1.08 KB^ 492 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 0,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 89 B
+  | {"data":null,"error":["Hotel is required"],"message":"
+  | Call API success","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  173 us    280 us   82 us        131 us          3 ms             211 us     19 us     4 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Hotel is required
+
+Sub-folder VAL-07 admin create with unknown hotelId
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.09 KB^ 498 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 199 B
+  | {
+  |   "hotelId": 999999999,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 95 B
+  | {"data":null,"error":["This hotel is not exist"],"mess
+  | age":"Call API success","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  177 us    288 us   97 us        126 us          4 ms             245 us     22 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: This hotel is not exist
+
+Sub-folder VAL-08 unknown discountUnit enum
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 4 ms time * 1.08 KB^ 666 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 190 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "BOGUS",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 263 B
+  | {"data":null,"error":"JSON parse error: Cannot deseria
+  | lize value of type `com.Mini_OTA.rebuild.util.constant
+  | .DiscountUnit` from String \"BOGUS\": not one of the v
+  | alues accepted for Enum class: [FIXED_AMOUNT, PERCENT]
+  | ","message":"Call API failed","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  163 us    320 us   96 us        76 us           2 ms             216 us     20 us     3 ms  
+
+  Pass  status 400
+  Pass  error is a single string (malformed body -> HttpMessageNotReadable handler)
+
+Sub-folder VAL-08 legacy field 'unit' instead of discountUnit
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 6 ms time * 1.07 KB^ 500 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 184 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "unit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 97 B
+  | {"data":null,"error":["Discount unit is required"],"me
+  | ssage":"Call API success","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  184 us    284 us   74 us        86 us           5 ms             221 us     26 us     6 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Discount unit is required
+
+Sub-folder VAL-08 wrong type for discountValue
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 4 ms time * 1.09 KB^ 596 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 198 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": "twenty",
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 193 B
+  | {"data":null,"error":"JSON parse error: Cannot deseria
+  | lize value of type `java.math.BigDecimal` from String 
+  | \"twenty\": not a valid representation","message":"Cal
+  | l API failed","statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  160 us    267 us   72 us        101 us          2 ms             217 us     19 us     3 ms  
+
+  Pass  status 400
+  Pass  error is a single string (malformed body -> HttpMessageNotReadable handler)
+
+Sub-folder VAL-08 bad date format
+
+  POST http://localhost:8080/api/v1/discounts  
+  400 Bad Request * 3 ms time * 1.08 KB^ 798 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026/12/01",
+  |   "endDate": "2026/12/02",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 395 B
+  | {"data":null,"error":"JSON parse error: Cannot deseria
+  | lize value of type `java.time.LocalDate` from String \
+  | "2026/12/01\": Failed to deserialize `java.time.LocalD
+  | ate` (with format 'Value(Year,4,10,EXCEEDS_PAD)'-'Valu
+  | e(MonthOfYear,2)'-'Value(DayOfMonth,2)'): (java.time.f
+  | ormat.DateTimeParseException) Text '2026/12/01' could 
+  | not be parsed at index 4","message":"Call API failed",
+  | "statuscode":400}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  148 us    270 us   112 us       131 us          2 ms             196 us     19 us     3 ms  
+
+  Pass  status 400
+  Pass  error is a single string (malformed body -> HttpMessageNotReadable handler)
+
+Sub-folder VAL-08 PUT with missing fields
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  400 Bad Request * 5 ms time * 948 B^ 622 Bv size * 11^ 13v headers * 0 cookies
+  - ^ raw * 31 B
+  | {
+  |   "name": "Postman partial"
+  | }
+  - 
+  - v application/json * text * json * utf8 * 219 B
+  | {"data":null,"error":["Discount unit is required","Dis
+  | count value is required","Start date is required","End
+  |  date is required","Room ids are required","Active is 
+  | required"],"message":"Call API success","statuscode":4
+  | 00}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  155 us    257 us   111 us       137 us          4 ms             240 us     22 us     5 ms  
+
+  Pass  status 400
+  Pass  error is an array of strings
+  Pass  error mentions spec message: Active is required
+
+Sub-folder Discount P unchanged after failed PUT
+
+  GET http://localhost:8080/api/v1/discounts/274  
+  200 OK * 6 ms time * 865 B^ 829 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 406 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20.00,"endDate":"2026-12-1
+  | 2","hotelId":1,"hotelName":"Sofitel Legend Metropole H
+  | anoi","id":274,"name":"Postman test 20% (updated)","ro
+  | omIds":[1],"startDate":"2026-12-11","updatedAt":"2026-
+  | 11-10T07:25:29.408455Z"},"error":null,"message":"Get a
+  |  discount","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  201 us    300 us   74 us        96 us           5 ms             350 us     43 us     6 ms  
+
+  Pass  status 200
+  Pass  name unchanged
+  Pass  still active, 20%
+
+Folder 04 Auth-Scope
+Sub-folder No token: list discounts -> 401
+
+  GET http://localhost:8080/api/v1/discounts  
+  401 Unauthorized * 2 ms time * 558 B^ 655 Bv size * 8^ 15v headers * 0 cookies
+  - v text/plain * text * plain * utf8 * 82 B
+  | {"data":null,"error":"Access Denied","message":"Token 
+  | incorrect","statuscode":401}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  175 us    118 us   (cache)      (cache)         1 ms             524 us     42 us     2 ms  
+
+  Pass  status 401
+
+Sub-folder No token: create discount -> 401
+
+  POST http://localhost:8080/api/v1/discounts  
+  401 Unauthorized * 2 ms time * 849 B^ 580 Bv size * 10^ 14v headers * 0 cookies
+  - ^ raw * 192 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20%",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v text/plain * text * plain * utf8 * 82 B
+  | {"data":null,"error":"Access Denied","message":"Token 
+  | incorrect","statuscode":401}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  188 us    111 us   (cache)      (cache)         1 ms             272 us     41 us     1 ms  
+
+  Pass  status 401
+
+Sub-folder Invalid token: get discount -> 401
+
+  GET http://localhost:8080/api/v1/discounts/274  
+  401 Unauthorized * 2 ms time * 645 B^ 812 Bv size * 9^ 14v headers * 0 cookies
+  - v text/plain * text * plain * utf8 * 138 B
+  | {"data":null,"error":"An error occurred while attempti
+  | ng to decode the Jwt: Malformed token","message":"Toke
+  | n incorrect","statuscode":401}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  151 us    95 us   (cache)      (cache)         1 ms             224 us     31 us     2 ms  
+
+  Pass  status 401
+
+Sub-folder Owner without hotel -> 403 on discount list
+
+  GET http://localhost:8080/api/v1/discounts  
+  403 Forbidden * 5 ms time * 914 B^ 613 Bv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 108 B
+  | {"data":null,"error":"You are not allowed to manage di
+  | scounts","message":"Call API failed","statuscode":403}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  148 us    91 us   (cache)      (cache)         4 ms             274 us     31 us     4 ms  
+
+  Pass  status 403
+  Pass  error mentions not allowed to manage discounts
+
+Sub-folder Admin creates discount on hotel B
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 7 ms time * 1.13 KB^ 892 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 197 B
+  | {
+  |   "hotelId": 2,
+  |   "name": "Postman test hotel B",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2027-01-29",
+  |   "endDate": "2027-01-29",
+  |   "roomIds": [14],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 389 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.956793Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2027-01-29",
+  | "hotelId":2,"hotelName":"Hotel Nikko Saigon","id":280,
+  | "name":"Postman test hotel B","roomIds":[14],"startDat
+  | e":"2027-01-29","updatedAt":"2026-11-10T07:25:29.95679
+  | 3Z"},"error":null,"message":"Create a discount","statu
+  | scode":201}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  145 us    96 us   (cache)      (cache)         6 ms             241 us     27 us     6 ms  
+
+  Pass  status 201
+  Pass  belongs to hotel B
+
+Sub-folder Admin reads discount of hotel B
+
+  GET http://localhost:8080/api/v1/discounts/280  
+  200 OK * 5 ms time * 910 B^ 887 Bv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 389 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.956793Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20.00,"endDate":"2027-01-2
+  | 9","hotelId":2,"hotelName":"Hotel Nikko Saigon","id":2
+  | 80,"name":"Postman test hotel B","roomIds":[14],"start
+  | Date":"2027-01-29","updatedAt":"2026-11-10T07:25:29.95
+  | 6793Z"},"error":null,"message":"Get a discount","statu
+  | scode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  148 us    70 us   (cache)      (cache)         4 ms             243 us     31 us     5 ms  
+
+  Pass  status 200
+
+Sub-folder Admin list filtered by hotelId=A
+
+  GET http://localhost:8080/api/v1/discounts?hotelId=1&page=1&size=100  
+  200 OK * 6 ms time * 932 B^ 2.29 KBv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.8 KB
+  | {"data":{"meta":{"current":1,"pageSize":100,"total":5,
+  | "totalPages":1},"result":[{"active":true,"createdAt":"
+  | 2026-11-10T07:25:29.659986Z","createdBy":"admin@gmail.
+  | com","discountUnit":"FIXED_AMOUNT","discountValue":1.0
+  | 0,"endDate":"2027-01-29","hotelId":1,"hotelName":"Sofi
+  | tel Legend Metropole Hanoi","id":278,"name":"Postman v
+  | al fixed 1","roomIds":[1],"startDate":"2027-01-29","up
+  | datedAt":"2026-11-10T07:25:29.659986Z"},{"active":true
+  | ,"createdAt":"2026-11-10T07:25:29.611112Z","createdBy"
+  | :"admin@gmail.com","discountUnit":"PERCENT","discountV
+  | alue":99.00,"endDate":"2027-01-29","hotelId":1,"hotelN
+  | ame":"Sofitel Legend Metropole Hanoi","id":277,"name":
+  | "Postman val 99","roomIds":[1],"startDate":"2027-01-29
+  | ","updatedAt":"2026-11-10T07:25:29.611112Z"},{"active"
+  | :true,"createdAt":"2026-11-10T07:25:29.529270Z","creat
+  | edBy":"admin@gmail.com","discountUnit":"PERCENT","disc
+  | ountValue":20.00,"endDate":"2027-01-29","hotelId":1,"h
+  | otelName":"Sofitel Legend Metropole Hanoi","id":276,"n
+  | ame":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | BB","roomIds":[1],"startDate":"2027-01-29","updatedAt"
+  | :"2026-11-10T07:25:29.529270Z"},{"active":true,"create
+  | dAt":"2026-11-10T07:25:29.256902Z","createdBy":"admin@
+  | gmail.com","discountUnit":"PERCENT","discountValue":20
+  | .00,"endDate":"2026-12-12","hotelId":1,"hotelName":"So
+  | fitel Legend Metropole Hanoi","id":274,"name":"Postman
+  |  test 20% (updated)","roomIds":[1],"startDate":"2026-1
+  | 2-11","updatedAt":"2026-11-10T07:25:29.408455Z"},{"act
+  | ive":true,"createdAt":"2026-11-10T07:25:29.711633Z","c
+  | reatedBy":"admin@gmail.com","discountUnit":"PERCENT","
+  | discountValue":20.00,"endDate":"2026-11-10","hotelId":
+  | 1,"hotelName":"Sofitel Legend Metropole Hanoi","id":27
+  | 9,"name":"Postman val today","roomIds":[],"startDate":
+  | "2026-11-10","updatedAt":"2026-11-10T07:25:29.711633Z"
+  | }]},"error":null,"message":"Get all discounts","status
+  | code":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  144 us    70 us   (cache)      (cache)         5 ms             262 us     33 us     5 ms  
+
+  Pass  status 200
+  Pass  only hotel A
+  Pass  contains P
+
+Sub-folder Owner GET discount of hotel B -> 404
+
+  -
+  | 'SKIP: owner account has no hotel, owner-scope test no
+  | t applicable'
+  -
+
+Sub-folder Owner PUT discount of hotel B -> 403
+
+  -
+  | 'SKIP: owner account has no hotel, owner-scope test no
+  | t applicable'
+  -
+
+Sub-folder Owner DELETE discount of hotel B -> 403
+
+  -
+  | 'SKIP: owner account has no hotel, owner-scope test no
+  | t applicable'
+  -
+
+Sub-folder Discount B unchanged
+
+  GET http://localhost:8080/api/v1/discounts/280  
+  200 OK * 5 ms time * 910 B^ 887 Bv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 389 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.956793Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20.00,"endDate":"2027-01-2
+  | 9","hotelId":2,"hotelName":"Hotel Nikko Saigon","id":2
+  | 80,"name":"Postman test hotel B","roomIds":[14],"start
+  | Date":"2027-01-29","updatedAt":"2026-11-10T07:25:29.95
+  | 6793Z"},"error":null,"message":"Get a discount","statu
+  | scode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  154 us    96 us   (cache)      (cache)         4 ms             290 us     41 us     5 ms  
+
+  Pass  status 200
+  Pass  name unchanged
+
+Sub-folder Owner list with hotelId=B still only sees A
+
+  -
+  | 'SKIP: owner account has no hotel, owner-scope test no
+  | t applicable'
+  -
+
+Sub-folder Owner create with hotelId=B -> 403 or created for A
+
+  -
+  | 'SKIP: owner account has no hotel, owner-scope test no
+  | t applicable'
+  -
+
+Folder 05 Room tags
+Sub-folder GET room A1 has tag P
+
+  GET http://localhost:8080/api/v1/rooms/1  
+  200 OK * 7 ms time * 601 B^ 2.1 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.69 KB
+  | {"data":{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"dich-vu-phong-24-7","id":11,"name":"D
+  | ịch vụ phòng 24/7"},{"icon":"khong-hut-thuoc","id":12,
+  | "name":"Không hút thuốc"}],"cancellationPolicy":true,"
+  | capacity":2,"createdAt":"2026-11-05 01:30:51","created
+  | By":"","description":"Phòng Deluxe Góc yên tĩnh rộng 3
+  | 7 m², phù hợp cho tối đa 2 khách. Không gian được thiế
+  | t kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịc
+  | h vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi
+  |  kèm.","discounts":[{"discountUnit":"PERCENT","discoun
+  | tValue":20.00,"endDate":"2026-11-10","id":279,"name":"
+  | Postman val today","startDate":"2026-11-10"},{"discoun
+  | tUnit":"PERCENT","discountValue":20.00,"endDate":"2026
+  | -12-12","id":274,"name":"Postman test 20% (updated)","
+  | startDate":"2026-12-11"},{"discountUnit":"PERCENT","di
+  | scountValue":20.00,"endDate":"2027-01-29","id":276,"na
+  | me":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | B","startDate":"2027-01-29"},{"discountUnit":"PERCENT"
+  | ,"discountValue":99.00,"endDate":"2027-01-29","id":277
+  | ,"name":"Postman val 99","startDate":"2027-01-29"},{"d
+  | iscountUnit":"FIXED_AMOUNT","discountValue":1.00,"endD
+  | ate":"2027-01-29","id":278,"name":"Postman val fixed 1
+  | ","startDate":"2027-01-29"}],"id":1,"images":[],"maxDa
+  | te":"2027-01-09","minDate":"2026-11-11","name":"Deluxe
+  |  Góc yên tĩnh","price":1650000.00,"roomType":{"hiberna
+  | teLazyInitializer":{},"id":3,"roomTypeName":"Deluxe"},
+  | "thumbnail":"https://picsum.photos/seed/wengo-room-1-0
+  | /640/420","unavailableRanges":[],"updatedAt":null,"upd
+  | atedBy":null,"wishlisted":false},"error":null,"message
+  | ":"Fetch id Room","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  162 us    82 us   (cache)      (cache)         5 ms             220 us     32 us     6 ms  
+
+  Pass  status 200
+  Pass  discounts[] is an array
+  Pass  discounts[] contains P
+  Pass  tag shape (TAG-08)
+  Pass  price unchanged
+
+Sub-folder GET hotel A detail: A1 has tag P
+
+  GET http://localhost:8080/api/v1/hotels/1  
+  200 OK * 11 ms time * 602 B^ 15.93 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 15.52 KB
+  | {"data":{"id":1,"name":"Sofitel Legend Metropole Hanoi
+  | ","address":"15 Ngo Quyen, Hoan Kiem, Hanoi","image":"
+  | /Content/hotelimages/hotel1.jpg","latitude":"21.0251",
+  | "longitude":"105.8557","ward":{"id":"00070","name":"Ho
+  | àn Kiếm","province":{"id":"01","name":"Hà Nội"}},"room
+  | s":[{"allowPets":false,"allowSmoking":false,"amenities
+  | ":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễn ph
+  | í"},{"icon":"dich-vu-phong-24-7","id":11,"name":"Dịch 
+  | vụ phòng 24/7"},{"icon":"khong-hut-thuoc","id":12,"nam
+  | e":"Không hút thuốc"}],"cancellationPolicy":true,"capa
+  | city":2,"createdAt":"2026-11-05 01:30:51","createdBy":
+  | "","description":"Phòng Deluxe Góc yên tĩnh rộng 37 m²
+  | , phù hợp cho tối đa 2 khách. Không gian được thiết kế
+  |  hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ
+  |  phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm
+  | .","discounts":[{"discountUnit":"PERCENT","discountVal
+  | ue":20.00,"endDate":"2026-11-10","id":279,"name":"Post
+  | man val today","startDate":"2026-11-10"},{"discountUni
+  | t":"PERCENT","discountValue":20.00,"endDate":"2026-12-
+  | 12","id":274,"name":"Postman test 20% (updated)","star
+  | tDate":"2026-12-11"},{"discountUnit":"PERCENT","discou
+  | ntValue":20.00,"endDate":"2027-01-29","id":276,"name":
+  | "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB","
+  | startDate":"2027-01-29"},{"discountUnit":"PERCENT","di
+  | scountValue":99.00,"endDate":"2027-01-29","id":277,"na
+  | me":"Postman val 99","startDate":"2027-01-29"},{"disco
+  | untUnit":"FIXED_AMOUNT","discountValue":1.00,"endDate"
+  | :"2027-01-29","id":278,"name":"Postman val fixed 1","s
+  | tartDate":"2027-01-29"}],"id":1,"images":[],"name":"De
+  | luxe Góc yên tĩnh","price":1650000.00,"roomType":{"hib
+  | ernateLazyInitializer":{},"id":3,"roomTypeName":"Delux
+  | e"},"thumbnail":"https://picsum.photos/seed/wengo-room
+  | -1-0/640/420","updatedAt":null,"updatedBy":null},{"all
+  | owPets":false,"allowSmoking":false,"amenities":[{"icon
+  | ":"wifi-mien-phi","id":1,"name":"Wifi miễn phí"},{"ico
+  | n":"voi-sen-dung","id":6,"name":"Vòi sen đứng"},{"icon
+  | ":"ban-cong-rieng","id":7,"name":"Ban công riêng"},{"i
+  | con":"minibar","id":4,"name":"Minibar"},{"icon":"t
+  | (showing 2 KB/15.52 KB)
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  120 us    77 us   (cache)      (cache)         9 ms             260 us     35 us     10 ms 
+
+  Pass  status 200
+  Pass  A1 present in hotel rooms
+  Pass  discounts[] is an array
+  Pass  discounts[] contains P
+  Pass  tag shape (TAG-08)
+
+Sub-folder GET room B1 has no tag P
+
+  GET http://localhost:8080/api/v1/rooms/14  
+  200 OK * 6 ms time * 602 B^ 1.72 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.31 KB
+  | {"data":{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"may-pha-ca-phe","id":8,"name":"Máy ph
+  | a cà phê"},{"icon":"ban-cong-rieng","id":7,"name":"Ban
+  |  công riêng"},{"icon":"dich-vu-phong-24-7","id":11,"na
+  | me":"Dịch vụ phòng 24/7"},{"icon":"bon-tam","id":5,"na
+  | me":"Bồn tắm"},{"icon":"minibar","id":4,"name":"Miniba
+  | r"},{"icon":"ket-an-toan","id":9,"name":"Két an toàn"}
+  | ],"cancellationPolicy":true,"capacity":2,"createdAt":"
+  | 2026-11-05 01:30:51","createdBy":"","description":"Phò
+  | ng Deluxe Hướng núi rộng 39 m², phù hợp cho tối đa 2 k
+  | hách. Không gian được thiết kế hiện đại, đầy đủ tiện n
+  | ghi với Wifi miễn phí, View biển, Máy pha cà phê cùng 
+  | nhiều tiện ích khác đi kèm.","discounts":[{"discountUn
+  | it":"PERCENT","discountValue":20.00,"endDate":"2027-01
+  | -29","id":280,"name":"Postman test hotel B","startDate
+  | ":"2027-01-29"}],"id":14,"images":[],"maxDate":"2027-0
+  | 1-09","minDate":"2026-11-11","name":"Deluxe Hướng núi"
+  | ,"price":2160000.00,"roomType":{"hibernateLazyInitiali
+  | zer":{},"id":3,"roomTypeName":"Deluxe"},"thumbnail":"h
+  | ttps://picsum.photos/seed/wengo-room-2-0/640/420","una
+  | vailableRanges":[],"updatedAt":null,"updatedBy":null,"
+  | wishlisted":false},"error":null,"message":"Fetch id Ro
+  | om","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  165 us    95 us   (cache)      (cache)         5 ms             234 us     36 us     5 ms  
+
+  Pass  status 200
+  Pass  discounts[] is an array
+  Pass  discounts[] does NOT contain P
+
+Sub-folder Toggle P off
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 8 ms time * 1.14 KB^ 905 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 203 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": false
+  | }
+  - 
+  - v application/json * text * json * utf8 * 407 B
+  | {"data":{"active":false,"createdAt":"2026-11-10T07:25:
+  | 29.256902Z","createdBy":"admin@gmail.com","discountUni
+  | t":"PERCENT","discountValue":20,"endDate":"2026-12-12"
+  | ,"hotelId":1,"hotelName":"Sofitel Legend Metropole Han
+  | oi","id":274,"name":"Postman test 20% (updated)","room
+  | Ids":[1],"startDate":"2026-12-11","updatedAt":"2026-11
+  | -10T07:25:30.101160Z"},"error":null,"message":"Update 
+  | a discount","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  154 us    97 us   (cache)      (cache)         7 ms             308 us     33 us     7 ms  
+
+  Pass  status 200
+
+Sub-folder GET room A1: tag hidden while inactive
+
+  GET http://localhost:8080/api/v1/rooms/1  
+  200 OK * 5 ms time * 601 B^ 1.96 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.55 KB
+  | {"data":{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"dich-vu-phong-24-7","id":11,"name":"D
+  | ịch vụ phòng 24/7"},{"icon":"khong-hut-thuoc","id":12,
+  | "name":"Không hút thuốc"}],"cancellationPolicy":true,"
+  | capacity":2,"createdAt":"2026-11-05 01:30:51","created
+  | By":"","description":"Phòng Deluxe Góc yên tĩnh rộng 3
+  | 7 m², phù hợp cho tối đa 2 khách. Không gian được thiế
+  | t kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịc
+  | h vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi
+  |  kèm.","discounts":[{"discountUnit":"PERCENT","discoun
+  | tValue":20.00,"endDate":"2026-11-10","id":279,"name":"
+  | Postman val today","startDate":"2026-11-10"},{"discoun
+  | tUnit":"PERCENT","discountValue":20.00,"endDate":"2027
+  | -01-29","id":276,"name":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | BBBBBBBBBBBBBBBBBBBBB","startDate":"2027-01-29"},{"dis
+  | countUnit":"PERCENT","discountValue":99.00,"endDate":"
+  | 2027-01-29","id":277,"name":"Postman val 99","startDat
+  | e":"2027-01-29"},{"discountUnit":"FIXED_AMOUNT","disco
+  | untValue":1.00,"endDate":"2027-01-29","id":278,"name":
+  | "Postman val fixed 1","startDate":"2027-01-29"}],"id":
+  | 1,"images":[],"maxDate":"2027-01-09","minDate":"2026-1
+  | 1-11","name":"Deluxe Góc yên tĩnh","price":1650000.00,
+  | "roomType":{"hibernateLazyInitializer":{},"id":3,"room
+  | TypeName":"Deluxe"},"thumbnail":"https://picsum.photos
+  | /seed/wengo-room-1-0/640/420","unavailableRanges":[],"
+  | updatedAt":null,"updatedBy":null,"wishlisted":false},"
+  | error":null,"message":"Fetch id Room","statuscode":200
+  | }
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  122 us    70 us   (cache)      (cache)         4 ms             197 us     28 us     4 ms  
+
+  Pass  status 200
+  Pass  discounts[] is an array
+  Pass  discounts[] does NOT contain P
+
+Sub-folder Toggle P on
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 7 ms time * 1.14 KB^ 904 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 202 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 406 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-12-12",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":274,"name":"Postman test 20% (updated)","roomI
+  | ds":[1],"startDate":"2026-12-11","updatedAt":"2026-11-
+  | 10T07:25:30.132605Z"},"error":null,"message":"Update a
+  |  discount","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  145 us    91 us   (cache)      (cache)         6 ms             248 us     26 us     6 ms  
+
+  Pass  status 200
+
+Sub-folder GET room A1: tag back
+
+  GET http://localhost:8080/api/v1/rooms/1  
+  200 OK * 6 ms time * 601 B^ 2.1 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.69 KB
+  | {"data":{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"dich-vu-phong-24-7","id":11,"name":"D
+  | ịch vụ phòng 24/7"},{"icon":"khong-hut-thuoc","id":12,
+  | "name":"Không hút thuốc"}],"cancellationPolicy":true,"
+  | capacity":2,"createdAt":"2026-11-05 01:30:51","created
+  | By":"","description":"Phòng Deluxe Góc yên tĩnh rộng 3
+  | 7 m², phù hợp cho tối đa 2 khách. Không gian được thiế
+  | t kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịc
+  | h vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi
+  |  kèm.","discounts":[{"discountUnit":"PERCENT","discoun
+  | tValue":20.00,"endDate":"2026-11-10","id":279,"name":"
+  | Postman val today","startDate":"2026-11-10"},{"discoun
+  | tUnit":"PERCENT","discountValue":20.00,"endDate":"2026
+  | -12-12","id":274,"name":"Postman test 20% (updated)","
+  | startDate":"2026-12-11"},{"discountUnit":"PERCENT","di
+  | scountValue":20.00,"endDate":"2027-01-29","id":276,"na
+  | me":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | B","startDate":"2027-01-29"},{"discountUnit":"PERCENT"
+  | ,"discountValue":99.00,"endDate":"2027-01-29","id":277
+  | ,"name":"Postman val 99","startDate":"2027-01-29"},{"d
+  | iscountUnit":"FIXED_AMOUNT","discountValue":1.00,"endD
+  | ate":"2027-01-29","id":278,"name":"Postman val fixed 1
+  | ","startDate":"2027-01-29"}],"id":1,"images":[],"maxDa
+  | te":"2027-01-09","minDate":"2026-11-11","name":"Deluxe
+  |  Góc yên tĩnh","price":1650000.00,"roomType":{"hiberna
+  | teLazyInitializer":{},"id":3,"roomTypeName":"Deluxe"},
+  | "thumbnail":"https://picsum.photos/seed/wengo-room-1-0
+  | /640/420","unavailableRanges":[],"updatedAt":null,"upd
+  | atedBy":null,"wishlisted":false},"error":null,"message
+  | ":"Fetch id Room","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  145 us    84 us   (cache)      (cache)         5 ms             175 us     24 us     5 ms  
+
+  Pass  status 200
+  Pass  discounts[] is an array
+  Pass  discounts[] contains P
+  Pass  tag shape (TAG-08)
+
+Sub-folder Create hotel-wide discount (roomIds=[])
+
+  POST http://localhost:8080/api/v1/discounts  
+  201 Created * 5 ms time * 1.14 KB^ 913 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 206 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test hotel-wide",
+  |   "discountValue": 50000,
+  |   "discountUnit": "FIXED_AMOUNT",
+  |   "startDate": "2027-02-08",
+  |   "endDate": "2027-02-08",
+  |   "roomIds": [],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 410 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:3
+  | 0.165091Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"FIXED_AMOUNT","discountValue":50000,"endDate":"2027
+  | -02-08","hotelId":1,"hotelName":"Sofitel Legend Metrop
+  | ole Hanoi","id":281,"name":"Postman test hotel-wide","
+  | roomIds":[],"startDate":"2027-02-08","updatedAt":"2026
+  | -11-10T07:25:30.165091Z"},"error":null,"message":"Crea
+  | te a discount","statuscode":201}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  177 us    93 us   (cache)      (cache)         4 ms             216 us     24 us     4 ms  
+
+  Pass  status 201
+  Pass  roomIds = []
+
+Sub-folder GET room A1 has hotel-wide tag
+
+  GET http://localhost:8080/api/v1/rooms/1  
+  200 OK * 6 ms time * 601 B^ 2.24 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.83 KB
+  | {"data":{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"dich-vu-phong-24-7","id":11,"name":"D
+  | ịch vụ phòng 24/7"},{"icon":"khong-hut-thuoc","id":12,
+  | "name":"Không hút thuốc"}],"cancellationPolicy":true,"
+  | capacity":2,"createdAt":"2026-11-05 01:30:51","created
+  | By":"","description":"Phòng Deluxe Góc yên tĩnh rộng 3
+  | 7 m², phù hợp cho tối đa 2 khách. Không gian được thiế
+  | t kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịc
+  | h vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi
+  |  kèm.","discounts":[{"discountUnit":"PERCENT","discoun
+  | tValue":20.00,"endDate":"2026-11-10","id":279,"name":"
+  | Postman val today","startDate":"2026-11-10"},{"discoun
+  | tUnit":"PERCENT","discountValue":20.00,"endDate":"2026
+  | -12-12","id":274,"name":"Postman test 20% (updated)","
+  | startDate":"2026-12-11"},{"discountUnit":"PERCENT","di
+  | scountValue":20.00,"endDate":"2027-01-29","id":276,"na
+  | me":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | B","startDate":"2027-01-29"},{"discountUnit":"PERCENT"
+  | ,"discountValue":99.00,"endDate":"2027-01-29","id":277
+  | ,"name":"Postman val 99","startDate":"2027-01-29"},{"d
+  | iscountUnit":"FIXED_AMOUNT","discountValue":1.00,"endD
+  | ate":"2027-01-29","id":278,"name":"Postman val fixed 1
+  | ","startDate":"2027-01-29"},{"discountUnit":"FIXED_AMO
+  | UNT","discountValue":50000.00,"endDate":"2027-02-08","
+  | id":281,"name":"Postman test hotel-wide","startDate":"
+  | 2027-02-08"}],"id":1,"images":[],"maxDate":"2027-01-09
+  | ","minDate":"2026-11-11","name":"Deluxe Góc yên tĩnh",
+  | "price":1650000.00,"roomType":{"hibernateLazyInitializ
+  | er":{},"id":3,"roomTypeName":"Deluxe"},"thumbnail":"ht
+  | tps://picsum.photos/seed/wengo-room-1-0/640/420","unav
+  | ailableRanges":[],"updatedAt":null,"updatedBy":null,"w
+  | ishlisted":false},"error":null,"message":"Fetch id Roo
+  | m","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  124 us    66 us   (cache)      (cache)         5 ms             191 us     26 us     5 ms  
+
+  Pass  status 200
+  Pass  contains hotel-wide discount
+  Pass  TAG-06: both tags present
+
+Sub-folder GET room B1 has no hotel-wide tag of A
+
+  GET http://localhost:8080/api/v1/rooms/14  
+  200 OK * 7 ms time * 602 B^ 1.72 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.31 KB
+  | {"data":{"allowPets":false,"allowSmoking":false,"ameni
+  | ties":[{"icon":"wifi-mien-phi","id":1,"name":"Wifi miễ
+  | n phí"},{"icon":"may-pha-ca-phe","id":8,"name":"Máy ph
+  | a cà phê"},{"icon":"ban-cong-rieng","id":7,"name":"Ban
+  |  công riêng"},{"icon":"dich-vu-phong-24-7","id":11,"na
+  | me":"Dịch vụ phòng 24/7"},{"icon":"bon-tam","id":5,"na
+  | me":"Bồn tắm"},{"icon":"minibar","id":4,"name":"Miniba
+  | r"},{"icon":"ket-an-toan","id":9,"name":"Két an toàn"}
+  | ],"cancellationPolicy":true,"capacity":2,"createdAt":"
+  | 2026-11-05 01:30:51","createdBy":"","description":"Phò
+  | ng Deluxe Hướng núi rộng 39 m², phù hợp cho tối đa 2 k
+  | hách. Không gian được thiết kế hiện đại, đầy đủ tiện n
+  | ghi với Wifi miễn phí, View biển, Máy pha cà phê cùng 
+  | nhiều tiện ích khác đi kèm.","discounts":[{"discountUn
+  | it":"PERCENT","discountValue":20.00,"endDate":"2027-01
+  | -29","id":280,"name":"Postman test hotel B","startDate
+  | ":"2027-01-29"}],"id":14,"images":[],"maxDate":"2027-0
+  | 1-09","minDate":"2026-11-11","name":"Deluxe Hướng núi"
+  | ,"price":2160000.00,"roomType":{"hibernateLazyInitiali
+  | zer":{},"id":3,"roomTypeName":"Deluxe"},"thumbnail":"h
+  | ttps://picsum.photos/seed/wengo-room-2-0/640/420","una
+  | vailableRanges":[],"updatedAt":null,"updatedBy":null,"
+  | wishlisted":false},"error":null,"message":"Fetch id Ro
+  | om","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  130 us    83 us   (cache)      (cache)         6 ms             269 us     32 us     6 ms  
+
+  Pass  status 200
+  Pass  B1 does not show A hotel-wide discount
+
+Sub-folder Wishlist: admin adds A1
+
+  POST http://localhost:8080/api/v1/wishlist/rooms/1  
+  200 OK * 7 ms time * 933 B^ 1.4 KBv size * 10^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 944 B
+  | {"data":{"id":78,"room":{"allowPets":false,"allowSmoki
+  | ng":false,"amenities":[{"icon":"wifi-mien-phi","id":1,
+  | "name":"Wifi miễn phí"},{"icon":"dich-vu-phong-24-7","
+  | id":11,"name":"Dịch vụ phòng 24/7"},{"icon":"khong-hut
+  | -thuoc","id":12,"name":"Không hút thuốc"}],"cancellati
+  | onPolicy":true,"capacity":2,"createdAt":"2026-11-05 01
+  | :30:51","createdBy":"","description":"Phòng Deluxe Góc
+  |  yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Khôn
+  | g gian được thiết kế hiện đại, đầy đủ tiện nghi với Wi
+  | fi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều 
+  | tiện ích khác đi kèm.","discounts":[],"id":1,"images":
+  | [],"name":"Deluxe Góc yên tĩnh","price":1650000.00,"ro
+  | omType":{"hibernateLazyInitializer":{},"id":3,"roomTyp
+  | eName":"Deluxe"},"thumbnail":"https://picsum.photos/se
+  | ed/wengo-room-1-0/640/420","updatedAt":null,"updatedBy
+  | ":null}},"error":null,"message":"Save rooms","statusco
+  | de":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  181 us    108 us   (cache)      (cache)         5 ms             293 us     48 us     6 ms  
+
+  Pass  added (2xx) or already there
+
+Sub-folder Wishlist: A1 has tag P
+
+  GET http://localhost:8080/api/v1/wishlist  
+  200 OK * 7 ms time * 905 B^ 2.25 KBv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.77 KB
+  | {"data":[{"id":78,"room":{"allowPets":false,"allowSmok
+  | ing":false,"amenities":[{"icon":"wifi-mien-phi","id":1
+  | ,"name":"Wifi miễn phí"},{"icon":"dich-vu-phong-24-7",
+  | "id":11,"name":"Dịch vụ phòng 24/7"},{"icon":"khong-hu
+  | t-thuoc","id":12,"name":"Không hút thuốc"}],"cancellat
+  | ionPolicy":true,"capacity":2,"createdAt":"2026-11-05 0
+  | 1:30:51","createdBy":"","description":"Phòng Deluxe Gó
+  | c yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Khô
+  | ng gian được thiết kế hiện đại, đầy đủ tiện nghi với W
+  | ifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều
+  |  tiện ích khác đi kèm.","discounts":[{"discountUnit":"
+  | PERCENT","discountValue":20.00,"endDate":"2026-11-10",
+  | "id":279,"name":"Postman val today","startDate":"2026-
+  | 11-10"},{"discountUnit":"PERCENT","discountValue":20.0
+  | 0,"endDate":"2026-12-12","id":274,"name":"Postman test
+  |  20% (updated)","startDate":"2026-12-11"},{"discountUn
+  | it":"PERCENT","discountValue":20.00,"endDate":"2027-01
+  | -29","id":276,"name":"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+  | BBBBBBBBBBBBBBBBBB","startDate":"2027-01-29"},{"discou
+  | ntUnit":"PERCENT","discountValue":99.00,"endDate":"202
+  | 7-01-29","id":277,"name":"Postman val 99","startDate":
+  | "2027-01-29"},{"discountUnit":"FIXED_AMOUNT","discount
+  | Value":1.00,"endDate":"2027-01-29","id":278,"name":"Po
+  | stman val fixed 1","startDate":"2027-01-29"},{"discoun
+  | tUnit":"FIXED_AMOUNT","discountValue":50000.00,"endDat
+  | e":"2027-02-08","id":281,"name":"Postman test hotel-wi
+  | de","startDate":"2027-02-08"}],"id":1,"images":[],"nam
+  | e":"Deluxe Góc yên tĩnh","price":1650000.00,"roomType"
+  | :{"hibernateLazyInitializer":{},"id":3,"roomTypeName":
+  | "Deluxe"},"thumbnail":"https://picsum.photos/seed/weng
+  | o-room-1-0/640/420","updatedAt":null,"updatedBy":null}
+  | }],"error":null,"message":"View your wishlist","status
+  | code":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  208 us    114 us   (cache)      (cache)         6 ms             244 us     30 us     6 ms  
+
+  Pass  status 200
+  Pass  A1 found in wishlist
+  Pass  discounts[] is an array
+  Pass  discounts[] contains P
+  Pass  tag shape (TAG-08)
+
+Sub-folder Wishlist: admin removes A1
+
+  DELETE http://localhost:8080/api/v1/wishlist/rooms/1  
+  200 OK * 6 ms time * 916 B^ 563 Bv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Remove a wishlist
+  | ","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  149 us    95 us   (cache)      (cache)         5 ms             163 us     28 us     5 ms  
+
+  Pass  status 200
+
+Folder 06 Booking
+Sub-folder Create booking A1 D..D+3 (P applies 2 nights)
+
+  POST http://localhost:8080/api/v1/bookings  
+  201 Created * 10 ms time * 1.06 KB^ 1.34 KBv size * 12^ 15v headers * 0 cookies
+  - ^ raw * 75 B
+  | {
+  |   "roomIds": [1],
+  |   "checkIn": "2026-12-10",
+  |   "checkOut": "2026-12-13"
+  | }
+  - 
+  - v application/json * text * json * utf8 * 865 B
+  | {"data":{"bookingId":231,"checkIn":"2026-12-10","check
+  | Out":"2026-12-13","discountAmount":660000,"expirationT
+  | ime":"2026-11-09T23:40:30.266938","guestEmail":"admin@
+  | gmail.com","guestFullName":null,"guestPhone":null,"hot
+  | elAddress":"15 Ngo Quyen, Hoan Kiem, Hanoi","hotelName
+  | ":"Sofitel Legend Metropole Hanoi","nights":3,"payable
+  | Amount":4290000.00,"paymentProvider":null,"paymentStat
+  | us":"Pending","rooms":[{"discountAmount":660000,"disco
+  | unts":[{"amount":660000,"discountId":274,"discountUnit
+  | ":"PERCENT","discountValue":20.00,"name":"Postman test
+  |  20% (updated)","nights":2}],"pricePerNight":1650000.0
+  | 0,"roomId":1,"roomName":"Deluxe Góc yên tĩnh","subtota
+  | l":4950000.00,"total":4290000.00}],"serverTime":null,"
+  | status":"Pending","stripePaymentIntentId":null,"subtot
+  | alAmount":4950000.00,"totalAmount":4950000.00},"error"
+  | :null,"message":"Create a booking","statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  172 us    100 us   (cache)      (cache)         9 ms             287 us     34 us     9 ms  
+
+  Pass  status 201
+  Pass  subtotalAmount = 3 x price (4950000)
+  Pass  discountAmount = 2 x round(price x 20%) (660000)
+  Pass  payableAmount = 4290000
+  Pass  nights = 3
+  Pass  totalAmount = full-stay gross (= subtotalAmount)
+  Pass  rooms[] has A1 with subtotal/discountAmount/total
+  Pass  rooms[].discounts[] = P x 2 nights
+
+Sub-folder Lookup booking
+
+  GET http://localhost:8080/api/v1/bookings/lookup?id=231&email=admin@gmail.com  
+  200 OK * 3 ms time * 638 B^ 1.28 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 891 B
+  | {"data":{"bookingId":231,"checkIn":"2026-12-10","check
+  | Out":"2026-12-13","discountAmount":660000.00,"expirati
+  | onTime":"2026-11-09T23:40:30.266938","guestEmail":"adm
+  | in@gmail.com","guestFullName":null,"guestPhone":null,"
+  | hotelAddress":"15 Ngo Quyen, Hoan Kiem, Hanoi","hotelN
+  | ame":"Sofitel Legend Metropole Hanoi","nights":3,"paya
+  | bleAmount":4290000.00,"paymentProvider":null,"paymentS
+  | tatus":"Pending","rooms":[{"discountAmount":660000.00,
+  | "discounts":[{"amount":660000.00,"discountId":274,"dis
+  | countUnit":"PERCENT","discountValue":20.00,"name":"Pos
+  | tman test 20% (updated)","nights":2}],"pricePerNight":
+  | 1650000.00,"roomId":1,"roomName":"Deluxe Góc yên tĩnh"
+  | ,"subtotal":4950000.00,"total":4290000.00}],"serverTim
+  | e":null,"status":"Pending","stripePaymentIntentId":nul
+  | l,"subtotalAmount":4950000.00,"totalAmount":4950000.00
+  | },"error":null,"message":"Look up a booking by id and 
+  | email","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  199 us    77 us   (cache)      (cache)         2 ms             213 us     37 us     3 ms  
+
+  Pass  status 200
+  Pass  same amounts as create
+  Pass  per-room discount detail present
+
+Sub-folder My bookings
+
+  GET http://localhost:8080/api/v1/bookings/me  
+  200 OK * 6 ms time * 908 B^ 1.87 KBv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 1.39 KB
+  | {"data":[{"amount":4950000.00,"bookingDate":"2026-11-0
+  | 9T23:24:36.393525","bookingRooms":[{"id":167,"pricePer
+  | Night":1650000.00,"room":{"id":1,"name":"Deluxe Góc yê
+  | n tĩnh","thumbnail":"https://picsum.photos/seed/wengo-
+  | room-1-0/640/420"}}],"checkIn":"2026-12-09","checkOut"
+  | :"2026-12-12","discountAmount":660000.00,"id":197,"pay
+  | ableAmount":4290000.00,"paymentProvider":null,"payment
+  | Status":"Cancelled","stripePaymentIntentId":null,"subt
+  | otalAmount":4950000.00},{"amount":3300000.00,"bookingD
+  | ate":"2026-11-09T23:24:36.461428","bookingRooms":[{"id
+  | ":168,"pricePerNight":1650000.00,"room":{"id":1,"name"
+  | :"Deluxe Góc yên tĩnh","thumbnail":"https://picsum.pho
+  | tos/seed/wengo-room-1-0/640/420"}}],"checkIn":"2026-12
+  | -14","checkOut":"2026-12-16","discountAmount":0.00,"id
+  | ":198,"payableAmount":3300000.00,"paymentProvider":nul
+  | l,"paymentStatus":"Cancelled","stripePaymentIntentId":
+  | null,"subtotalAmount":3300000.00},{"amount":4950000.00
+  | ,"bookingDate":"2026-11-09T23:25:30.266937","bookingRo
+  | oms":[{"id":189,"pricePerNight":1650000.00,"room":{"id
+  | ":1,"name":"Deluxe Góc yên tĩnh","thumbnail":"https://
+  | picsum.photos/seed/wengo-room-1-0/640/420"}}],"checkIn
+  | ":"2026-12-10","checkOut":"2026-12-13","discountAmount
+  | ":660000.00,"id":231,"payableAmount":4290000.00,"payme
+  | ntProvider":null,"paymentStatus":"Pending","stripePaym
+  | entIntentId":null,"subtotalAmount":4950000.00}],"error
+  | ":null,"message":"Get all bookings of user","statuscod
+  | e":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  150 us    85 us   (cache)      (cache)         5 ms             328 us     42 us     5 ms  
+
+  Pass  status 200
+  Pass  booking present in /me
+  Pass  subtotalAmount/discountAmount/payableAmount on /me
+
+Sub-folder Create booking A1 D+5..D+7 (no discount)
+
+  POST http://localhost:8080/api/v1/bookings  
+  201 Created * 10 ms time * 1.06 KB^ 1.2 KBv size * 12^ 15v headers * 0 cookies
+  - ^ raw * 75 B
+  | {
+  |   "roomIds": [1],
+  |   "checkIn": "2026-12-15",
+  |   "checkOut": "2026-12-17"
+  | }
+  - 
+  - v application/json * text * json * utf8 * 727 B
+  | {"data":{"bookingId":232,"checkIn":"2026-12-15","check
+  | Out":"2026-12-17","discountAmount":0,"expirationTime":
+  | "2026-11-09T23:40:30.318869","guestEmail":"admin@gmail
+  | .com","guestFullName":null,"guestPhone":null,"hotelAdd
+  | ress":"15 Ngo Quyen, Hoan Kiem, Hanoi","hotelName":"So
+  | fitel Legend Metropole Hanoi","nights":2,"payableAmoun
+  | t":3300000.00,"paymentProvider":null,"paymentStatus":"
+  | Pending","rooms":[{"discountAmount":0,"discounts":[],"
+  | pricePerNight":1650000.00,"roomId":1,"roomName":"Delux
+  | e Góc yên tĩnh","subtotal":3300000.00,"total":3300000.
+  | 00}],"serverTime":null,"status":"Pending","stripePayme
+  | ntIntentId":null,"subtotalAmount":3300000.00,"totalAmo
+  | unt":3300000.00},"error":null,"message":"Create a book
+  | ing","statuscode":201}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  170 us    111 us   (cache)      (cache)         9 ms             382 us     40 us     9 ms  
+
+  Pass  status 201
+  Pass  2 x price / 0 / 2 x price
+  Pass  rooms[].discounts = []
+  Pass  totalAmount = full-stay gross
+
+Sub-folder Disable P after booking (snapshot check)
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 7 ms time * 1.14 KB^ 905 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 203 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": false
+  | }
+  - 
+  - v application/json * text * json * utf8 * 407 B
+  | {"data":{"active":false,"createdAt":"2026-11-10T07:25:
+  | 29.256902Z","createdBy":"admin@gmail.com","discountUni
+  | t":"PERCENT","discountValue":20,"endDate":"2026-12-12"
+  | ,"hotelId":1,"hotelName":"Sofitel Legend Metropole Han
+  | oi","id":274,"name":"Postman test 20% (updated)","room
+  | Ids":[1],"startDate":"2026-12-11","updatedAt":"2026-11
+  | -10T07:25:30.338485Z"},"error":null,"message":"Update 
+  | a discount","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  182 us    117 us   (cache)      (cache)         6 ms             356 us     39 us     6 ms  
+
+  Pass  status 200
+
+Sub-folder Lookup booking after P disabled: amounts unchanged
+
+  GET http://localhost:8080/api/v1/bookings/lookup?id=231&email=admin@gmail.com  
+  200 OK * 4 ms time * 638 B^ 1.28 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 891 B
+  | {"data":{"bookingId":231,"checkIn":"2026-12-10","check
+  | Out":"2026-12-13","discountAmount":660000.00,"expirati
+  | onTime":"2026-11-09T23:40:30.266938","guestEmail":"adm
+  | in@gmail.com","guestFullName":null,"guestPhone":null,"
+  | hotelAddress":"15 Ngo Quyen, Hoan Kiem, Hanoi","hotelN
+  | ame":"Sofitel Legend Metropole Hanoi","nights":3,"paya
+  | bleAmount":4290000.00,"paymentProvider":null,"paymentS
+  | tatus":"Pending","rooms":[{"discountAmount":660000.00,
+  | "discounts":[{"amount":660000.00,"discountId":274,"dis
+  | countUnit":"PERCENT","discountValue":20.00,"name":"Pos
+  | tman test 20% (updated)","nights":2}],"pricePerNight":
+  | 1650000.00,"roomId":1,"roomName":"Deluxe Góc yên tĩnh"
+  | ,"subtotal":4950000.00,"total":4290000.00}],"serverTim
+  | e":null,"status":"Pending","stripePaymentIntentId":nul
+  | l,"subtotalAmount":4950000.00,"totalAmount":4950000.00
+  | },"error":null,"message":"Look up a booking by id and 
+  | email","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  147 us    90 us   (cache)      (cache)         3 ms             250 us     32 us     3 ms  
+
+  Pass  status 200
+  Pass  payableAmount unchanged (snapshot)
+  Pass  discount detail kept
+
+Sub-folder Re-enable P
+
+  PUT http://localhost:8080/api/v1/discounts/274  
+  200 OK * 7 ms time * 1.14 KB^ 904 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 202 B
+  | {
+  |   "hotelId": 1,
+  |   "name": "Postman test 20% (updated)",
+  |   "discountValue": 20,
+  |   "discountUnit": "PERCENT",
+  |   "startDate": "2026-12-11",
+  |   "endDate": "2026-12-12",
+  |   "roomIds": [1],
+  |   "active": true
+  | }
+  - 
+  - v application/json * text * json * utf8 * 406 B
+  | {"data":{"active":true,"createdAt":"2026-11-10T07:25:2
+  | 9.256902Z","createdBy":"admin@gmail.com","discountUnit
+  | ":"PERCENT","discountValue":20,"endDate":"2026-12-12",
+  | "hotelId":1,"hotelName":"Sofitel Legend Metropole Hano
+  | i","id":274,"name":"Postman test 20% (updated)","roomI
+  | ds":[1],"startDate":"2026-12-11","updatedAt":"2026-11-
+  | 10T07:25:30.368906Z"},"error":null,"message":"Update a
+  |  discount","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  163 us    80 us   (cache)      (cache)         5 ms             216 us     28 us     6 ms  
+
+  Pass  status 200
+
+Folder 07 Payment
+Sub-folder SePay create-payment-intent
+
+  POST http://localhost:8080/api/v1/payment/create-payment-intent  
+  200 OK * 5 ms time * 1 KB^ 850 Bv size * 11^ 15v headers * 0 cookies
+  - ^ raw * 45 B
+  | {
+  |   "bookingId": 231,
+  |   "provider": "SEPAY"
+  | }
+  - 
+  - v application/json * text * json * utf8 * 352 B
+  | {"data":{"paymentProvider":"SEPAY","clientSecret":null
+  | ,"redirectUrl":null,"qrImageUrl":"https://qr.sepay.vn/
+  | img?acc=8453619208&bank=MBBank&amount=4290000&des=MB00
+  | 0231","transferContent":"MB000231","bankAccountNumber"
+  | :"8453619208","bankName":"TRAN KHUONG TRUNG NHAT QUANG
+  | ","amount":4290000.00},"error":null,"message":"Call Ap
+  | i success","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  162 us    91 us   (cache)      (cache)         4 ms             255 us     28 us     5 ms  
+
+  Pass  status 200
+  Pass  provider SEPAY
+  Pass  amount == payableAmount
+  Pass  QR url amount == payableAmount
+  Pass  transferContent present
+
+Sub-folder Stripe create-payment-intent (booking without discount)
+
+  -
+  | 'SKIP: Stripe not enabled for this run (set env runStr
+  | ipe=true when a Stripe TEST key is configured)'
+  -
+
+Sub-folder SePay webhook wrong amount (payable - 1)
+
+  -
+  | 'SKIP: sepayWebhookApiKey not set (must equal SEPAY_WE
+  | BHOOK_API_KEY of the app)'
+  -
+
+Sub-folder SePay webhook wrong amount (payable + 1)
+
+
+Sub-folder SePay webhook gross subtotal (should not match)
+
+
+Sub-folder Booking still Pending after mismatches
+
+
+Sub-folder SePay webhook exact payableAmount -> MARKED_PAID
+
+
+Sub-folder Booking Completed after webhook
+
+
+Folder 99 Cleanup
+Sub-folder Delete discount P (+ extra discounts)
+
+  DELETE http://localhost:8080/api/v1/discounts/274  
+  200 OK * 5 ms time * 913 B^ 571 Bv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  163 us    86 us   (cache)      (cache)         4 ms             227 us     29 us     4 ms  
+
+  Pass  status 200
+  DELETE http://localhost:8080/api/v1/discounts/275   DELETE http://localhost:8080/api/v1/discounts/276   DELETE http://localhost:8080/api/v1/discounts/277   DELETE http://localhost:8080/api/v1/discounts/278   DELETE http://localhost:8080/api/v1/discounts/279   DELETE http://localhost:8080/api/v1/discounts/280   DELETE http://localhost:8080/api/v1/discounts/281  
+  404 Not Found * 4 ms time * 913 B^ 600 Bv size * 9^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 95 B
+  | {"data":null,"error":"This discount is not exist","mes
+  | sage":"Call API failed","statuscode":404}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  506 us    77 us   (cache)      (cache)         3 ms             293 us     33 us     4 ms  
+
+  Pass  cleanup discount 275 (200 or already gone 404)
+ 
+  200 OK * 5 ms time * 913 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  960 us    123 us   244 us       120 us          3 ms             245 us     25 us     5 ms  
+
+ 
+  200 OK * 6 ms time * 913 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  748 us    115 us   499 us       191 us          4 ms             99 us      26 us     6 ms  
+
+ 
+  200 OK * 6 ms time * 913 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  885 us    119 us   339 us       117 us          5 ms             123 us     14 us     6 ms  
+
+ 
+  200 OK * 7 ms time * 913 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  816 us    112 us   434 us       145 us          5 ms             100 us     12 us     7 ms  
+
+ 
+  200 OK * 8 ms time * 913 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  484 us    237 us   687 us       254 us          6 ms             99 us      13 us     8 ms  
+
+ 
+  200 OK * 8 ms time * 913 B^ 496 Bv size * 9^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 73 B
+  | {"data":null,"error":null,"message":"Delete a discount
+  | ","statuscode":200}
+  -
+  prepare   wait     dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  666 us    132 us   601 us       210 us          4 ms             2 ms       18 us     8 ms  
+
+  Pass  cleanup discount 281 (200 or already gone 404)
+  Pass  cleanup discount 278 (200 or already gone 404)
+  Pass  cleanup discount 280 (200 or already gone 404)
+  Pass  cleanup discount 279 (200 or already gone 404)
+  Pass  cleanup discount 276 (200 or already gone 404)
+  Pass  cleanup discount 277 (200 or already gone 404)
+
+Sub-folder Lookup booking after P deleted: snapshot kept
+
+  GET http://localhost:8080/api/v1/bookings/lookup?id=231&email=admin@gmail.com  
+  200 OK * 3 ms time * 638 B^ 1.28 KBv size * 8^ 14v headers * 0 cookies
+  - v application/json * text * json * utf8 * 891 B
+  | {"data":{"bookingId":231,"checkIn":"2026-12-10","check
+  | Out":"2026-12-13","discountAmount":660000.00,"expirati
+  | onTime":"2026-11-09T23:40:30.266938","guestEmail":"adm
+  | in@gmail.com","guestFullName":null,"guestPhone":null,"
+  | hotelAddress":"15 Ngo Quyen, Hoan Kiem, Hanoi","hotelN
+  | ame":"Sofitel Legend Metropole Hanoi","nights":3,"paya
+  | bleAmount":4290000.00,"paymentProvider":null,"paymentS
+  | tatus":"Pending","rooms":[{"discountAmount":660000.00,
+  | "discounts":[{"amount":660000.00,"discountId":274,"dis
+  | countUnit":"PERCENT","discountValue":20.00,"name":"Pos
+  | tman test 20% (updated)","nights":2}],"pricePerNight":
+  | 1650000.00,"roomId":1,"roomName":"Deluxe Góc yên tĩnh"
+  | ,"subtotal":4950000.00,"total":4290000.00}],"serverTim
+  | e":null,"status":"Pending","stripePaymentIntentId":nul
+  | l,"subtotalAmount":4950000.00,"totalAmount":4950000.00
+  | },"error":null,"message":"Look up a booking by id and 
+  | email","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  138 us    73 us   (cache)      (cache)         2 ms             164 us     21 us     3 ms  
+
+  Pass  status 200
+  Pass  payableAmount unchanged
+  Pass  discount snapshot (name/value/unit/nights/amount) kept
+
+Sub-folder Cancel booking 1
+
+  PATCH http://localhost:8080/api/v1/bookings/231/cancel  
+  200 OK * 5 ms time * 937 B^ 575 Bv size * 10^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 77 B
+  | {"data":null,"error":null,"message":"User cancel a boo
+  | king","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  116 us    72 us   (cache)      (cache)         4 ms             230 us     24 us     4 ms  
+
+  Pass  cancelled, or not cancellable any more (paid)
+
+Sub-folder Cancel booking 2
+
+  PATCH http://localhost:8080/api/v1/bookings/232/cancel  
+  200 OK * 5 ms time * 937 B^ 575 Bv size * 10^ 15v headers * 0 cookies
+  - v application/json * text * json * utf8 * 77 B
+  | {"data":null,"error":null,"message":"User cancel a boo
+  | king","statuscode":200}
+  -
+  prepare   wait    dns-lookup   tcp-handshake   transfer-start   download   process   total 
+  112 us    68 us   (cache)      (cache)         4 ms             185 us     21 us     4 ms  
+
+  Pass  cancelled or tolerated
+
+Sub-folder Delete room A1 (only if created by this run)
+
+  -
+  | 'SKIP: room was not created by this run'
+  -
+
+---------------------------------------------------------------------------
+|                         |               executed |               failed |
+--------------------------+------------------------+-----------------------
+|              iterations |                      1 |                    0 |
+--------------------------+------------------------+-----------------------
+|                requests |                     86 |                    0 |
+--------------------------+------------------------+-----------------------
+|            test-scripts |                     79 |                    0 |
+--------------------------+------------------------+-----------------------
+|      prerequest-scripts |                    111 |                    0 |
+--------------------------+------------------------+-----------------------
+|              assertions |                    216 |                    0 |
+---------------------------------------------------------------------------
+| total run duration: 1612 ms                                             |
+---------------------------------------------------------------------------
+| total data received: 471.22 KB (approx)                                 |
+---------------------------------------------------------------------------
+| average response time: 8 ms [min: 2 ms, max: 117 ms, s.d.: 15 ms]       |
+---------------------------------------------------------------------------
+| average DNS lookup time: 215 us [min: 36 us, max: 687 us, s.d.: 127 us] |
+---------------------------------------------------------------------------
+| average first byte time: 6 ms [min: 1 ms, max: 67 ms, s.d.: 10 ms]      |
+---------------------------------------------------------------------------
+Postman credentials are required for publishing run details to Postman cloud.
+Please specify it by using the `postman login` command

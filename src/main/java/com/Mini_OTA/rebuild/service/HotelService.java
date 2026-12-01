@@ -27,6 +27,8 @@ import java.util.*;
 
 @Service
 public class HotelService {
+    private static final double NEARBY_MAX_RADIUS_KM = 100;
+
     private final HotelRepository hotelRepository;
     private final WardRepository wardRepository;
     private final UserRepository userRepository;
@@ -115,9 +117,41 @@ public class HotelService {
         resHotelDTo.setWard(hotel.get().getWard());
         resHotelDTo.setImage(hotel.get().getImage());
         resHotelDTo.setRooms(hotel.get().getRooms());
+        // Tag khuyến mãi trên từng phòng (docs/modules/Discount/DISCOUNT_API.md mục 4).
+        this.roomService.attachDiscountTags(hotel.get().getRooms());
         resHotelDTo.setAveragePrice(hotel.get().getAveragePrice());
         return resHotelDTo;
     }
+    // Khách sạn trong bán kính quanh (lat, lng), gần nhất trước — không phân trang vì bán
+    // kính đã giới hạn số kết quả (tối đa NEARBY_MAX_RADIUS_KM).
+    public List<ResHotelDTo> getNearby(double lat, double lng, double radiusKm, String query) throws ExceptMessage {
+        if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) {
+            throw new ExceptMessage("Invalid coordinates");
+        }
+        if (!(radiusKm > 0 && radiusKm <= NEARBY_MAX_RADIUS_KM)) {
+            throw new ExceptMessage("radiusKm must be between 0 and " + NEARBY_MAX_RADIUS_KM);
+        }
+        String name = query == null || query.isBlank() ? null : query.trim();
+        List<Hotel> nearby = this.hotelRepository.findNearby(lat, lng, radiusKm * 1000, name);
+        attachDiscountTags(nearby);
+        return nearby.stream()
+                .map(t -> new ResHotelDTo(
+                        t.getId(), t.getName(), t.getAddress(), t.getImage(), t.getLatitude(),
+                        t.getLongitude(), t.getWard(), t.getRooms(), t.getAveragePrice()))
+                .toList();
+    }
+
+    // Tag khuyến mãi cho mọi phòng của danh sách hotel — 1 query cho cả lô.
+    private void attachDiscountTags(List<Hotel> hotels) {
+        List<Room> rooms = new ArrayList<>();
+        for (Hotel hotel : hotels) {
+            if (hotel.getRooms() != null) {
+                rooms.addAll(hotel.getRooms());
+            }
+        }
+        this.roomService.attachDiscountTags(rooms);
+    }
+
     public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
@@ -155,6 +189,7 @@ public class HotelService {
             }
         }
         Page<Hotel> page = this.hotelRepository.findAll(finalSpec, pageable);
+        attachDiscountTags(page.getContent());
         ResHotelPaginate resUserPagniate=new ResHotelPaginate();
         Meta metaGet=new Meta();
         metaGet.setCurrent(current);

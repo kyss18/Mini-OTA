@@ -1,41 +1,33 @@
 package com.Mini_OTA.rebuild.repository;
 
-import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.Discounts;
-import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface DiscountRepository extends JpaRepository<Discounts, Long>, JpaSpecificationExecutor<Discounts> {
-//    @Query("select d from Discounts d left join fetch d.rooms dr where d.id=:id")
-//    Optional<Discounts> findDetail(Long id);
-@Query("""
+    // Danh sách quản trị: lấy kèm hotel (hotelId/hotelName) trong cùng query;
+    // rooms (roomIds) nạp theo lô nhờ @BatchSize trên Discounts.rooms.
+    @Override
+    @EntityGraph(attributePaths = {"hotel"})
+    Page<Discounts> findAll(Specification<Discounts> spec, Pageable pageable);
 
-    SELECT d
+    // Xoá discount: booking cũ đã snapshot tên/giá trị/số tiền nên chỉ cần gỡ
+    // khoá ngoại (tương đương ON DELETE SET NULL), chạy chung transaction với
+    // delete ở DiscountService.delete.
+    @Modifying(flushAutomatically = true)
+    @Query("update BookingRoom br set br.discount = null where br.discount.id = :discountId")
+    int detachFromBookingRooms(@Param("discountId") Long discountId);
 
-    FROM Discounts d
-
-    WHERE d.id IN :discountIds
-
-      AND d.user.id = :userId
-
-""")
-
-List<Discounts> findAllByIdsAndOwnerId(
-        @Param("discountIds") List<Long> discountIds,
-        @Param("userId") Long userId
-
-);
-@Query("select d from Discounts d join fetch d.user where d.id in :discountId")
-    List<Discounts> findAllByIds(List<Long> discountId);
-
-
+    @Modifying(flushAutomatically = true)
+    @Query("update BookingRoomDiscount brd set brd.discount = null where brd.discount.id = :discountId")
+    int detachFromBookingRoomDiscounts(@Param("discountId") Long discountId);
 }

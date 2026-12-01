@@ -5,8 +5,11 @@ import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDiscountDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomNightDTO;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
@@ -24,14 +27,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.management.relation.Role;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -229,18 +235,72 @@ public class BookingService {
         booking.setExpirationTime(LocalDateTime.now().plusMinutes(expirationMinutes));
         booking.setPaymentStatus(PaymentStatus.Pending);
 
+        // Giảm giá theo từng đêm (docs/modules/Discount/DISCOUNT_API.md mục 1 + 5):
+        // khách không nhập mã, BE tự áp. Lấy thô các discount có thể áp cho
+        // [checkIn, checkOut - 1] (1 query), chọn từng đêm ở DiscountPricing.
+        // Giá + giảm giá chốt (snapshot) vào booking ngay lúc này.
+        Map<Long, List<Discounts>> candidatesByRoom = new HashMap<>();
+        for (Object[] row : this.roomRepository.findApplicableDiscountsByRoomIds(
+                roomIds, checkIn, checkOut.minusDays(1))) {
+            candidatesByRoom.computeIfAbsent((Long) row[0], k -> new ArrayList<>()).add((Discounts) row[1]);
+        }
+
         List<BookingRoom> bookingRooms = new ArrayList<>();
         BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal discountTotal = BigDecimal.ZERO;
         for (Room room : rooms) {
+            DiscountPricing.RoomPrice price = DiscountPricing.priceRoom(
+                    room, checkIn, checkOut, candidatesByRoom.getOrDefault(room.getId(), List.of()));
             BookingRoom bookingRoom = new BookingRoom();
             bookingRoom.setBooking(booking);
             bookingRoom.setRoom(room);
             bookingRoom.setPricePerNight(room.getPrice());
+            bookingRoom.setDiscountAmount(price.discountAmount());
+            DiscountPricing.AppliedDiscount primary = price.primary();
+            if (primary != null) {
+                bookingRoom.setDiscount(primary.discount());
+                bookingRoom.setDiscountName(primary.discount().getName());
+            }
+            for (DiscountPricing.AppliedDiscount applied : price.applied()) {
+                BookingRoomDiscount snapshot = new BookingRoomDiscount();
+                snapshot.setBookingRoom(bookingRoom);
+                snapshot.setDiscount(applied.discount());
+                snapshot.setOriginalDiscountId(applied.discount().getId());
+                snapshot.setName(applied.discount().getName());
+                snapshot.setDiscountValue(applied.discount().getDiscountValue());
+                snapshot.setDiscountUnit(applied.discount().getDiscountUnit());
+                snapshot.setNights(applied.nights());
+                snapshot.setAmount(applied.amount());
+                bookingRoom.getAppliedDiscounts().add(snapshot);
+            }
+            for (DiscountPricing.NightPrice night : price.nightly()) {
+                BookingRoomNight nightSnapshot = new BookingRoomNight();
+                nightSnapshot.setBookingRoom(bookingRoom);
+                nightSnapshot.setNightDate(night.date());
+                // scale 2 = scale cột DB: response lúc tạo và lúc lookup (đọc
+                // lại từ DB) serialize y hệt nhau (200000.00, không lúc 200000 lúc 200000.00).
+                nightSnapshot.setPrice(night.price().setScale(2, RoundingMode.HALF_UP));
+                nightSnapshot.setDiscountAmount(night.discountAmount().setScale(2, RoundingMode.HALF_UP));
+                nightSnapshot.setFinalPrice(night.finalPrice().setScale(2, RoundingMode.HALF_UP));
+                nightSnapshot.setDiscountId(night.discount() != null ? night.discount().getId() : null);
+                bookingRoom.getNights().add(nightSnapshot);
+            }
             bookingRooms.add(bookingRoom);
             totalAmount = totalAmount.add((room.getPrice().multiply(BigDecimal.valueOf(nights))));
+            discountTotal = discountTotal.add(price.discountAmount());
         }
         booking.setBookingRooms(bookingRooms);
+        // amount giữ nghĩa cũ (tổng giá gốc cả kỳ ở) — trùng subtotalAmount.
         booking.setAmount(totalAmount);
+        booking.setSubtotalAmount(totalAmount);
+        booking.setDiscountAmount(discountTotal);
+        booking.setPayableAmount(totalAmount.subtract(discountTotal));
+        // Giảm hết tiền (vd. giảm cố định >= giá phòng): không có gì để thanh
+        // toán -> xác nhận luôn, không tạo phiên thanh toán (create-payment-intent
+        // từ chối vì không còn Pending).
+        if (booking.getPayableAmount().signum() <= 0) {
+            booking.setPaymentStatus(PaymentStatus.Completed);
+        }
 
         // Khách vãng lai không có JWT -> cấp token ngẫu nhiên để authorize
         // /payments/{id}/sync; DB chỉ giữ hash, token gốc trả về đúng 1 lần.
@@ -347,13 +407,58 @@ public class BookingService {
         res.setPaymentProvider(booking.getPaymentProvider());
         res.setStripePaymentIntentId(booking.getStripePaymentId());
         res.setExpirationTime(booking.getExpirationTime());
-        res.setTotalAmount(booking.getAmount());
+        // totalAmount = số tiền khách thực trả (đã trừ giảm giá) = payableAmount.
+        res.setTotalAmount(booking.resolvePayableAmount());
+        // 3 tổng tiền (docs/modules/Discount/DISCOUNT_API.md mục 5). Booking cũ
+        // chưa có snapshot: payable = resolvePayableAmount(), giảm = 0.
+        BigDecimal payable = booking.resolvePayableAmount();
+        res.setPayableAmount(payable);
+        res.setDiscountAmount(booking.getDiscountAmount() != null ? booking.getDiscountAmount() : BigDecimal.ZERO);
+        res.setSubtotalAmount(booking.getSubtotalAmount() != null ? booking.getSubtotalAmount() : payable);
+        long nights = booking.getCheckIn() != null && booking.getCheckOut() != null
+                ? ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut())
+                : 0;
+        res.setNights(nights);
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
             ResBookingRoomDTO roomRes = new ResBookingRoomDTO();
             roomRes.setRoomId(bookingRoom.getRoom().getId());
             roomRes.setRoomName(bookingRoom.getRoom().getName());
             roomRes.setPricePerNight(bookingRoom.getPricePerNight());
+            BigDecimal subtotal = bookingRoom.getPricePerNight() == null
+                    ? BigDecimal.ZERO
+                    : bookingRoom.getPricePerNight().multiply(BigDecimal.valueOf(nights));
+            BigDecimal roomDiscount = bookingRoom.getDiscountAmount() != null ? bookingRoom.getDiscountAmount() : BigDecimal.ZERO;
+            roomRes.setSubtotal(subtotal);
+            roomRes.setDiscountAmount(roomDiscount);
+            roomRes.setTotal(subtotal.subtract(roomDiscount));
+            List<ResBookingRoomDiscountDTO> discountsRes = new ArrayList<>();
+            if (bookingRoom.getAppliedDiscounts() != null) {
+                for (BookingRoomDiscount applied : bookingRoom.getAppliedDiscounts()) {
+                    ResBookingRoomDiscountDTO discountRes = new ResBookingRoomDiscountDTO();
+                    discountRes.setDiscountId(applied.getOriginalDiscountId());
+                    discountRes.setName(applied.getName());
+                    discountRes.setDiscountValue(applied.getDiscountValue());
+                    discountRes.setDiscountUnit(applied.getDiscountUnit());
+                    discountRes.setNights(applied.getNights());
+                    discountRes.setAmount(applied.getAmount());
+                    discountsRes.add(discountRes);
+                }
+            }
+            roomRes.setDiscounts(discountsRes);
+            List<ResBookingRoomNightDTO> nightlyRes = new ArrayList<>();
+            if (bookingRoom.getNights() != null) {
+                for (BookingRoomNight night : bookingRoom.getNights()) {
+                    ResBookingRoomNightDTO nightRes = new ResBookingRoomNightDTO();
+                    nightRes.setDate(night.getNightDate());
+                    nightRes.setPrice(night.getPrice());
+                    nightRes.setDiscount(night.getDiscountAmount());
+                    nightRes.setFinalPrice(night.getFinalPrice());
+                    nightRes.setDiscountId(night.getDiscountId());
+                    nightlyRes.add(nightRes);
+                }
+            }
+            roomRes.setNightly(nightlyRes);
             roomsRes.add(roomRes);
         }
         res.setRooms(roomsRes);
@@ -417,7 +522,7 @@ public class BookingService {
     // tuyệt đối); khớp SePay chỉ dựa vào chuỗi trong nội dung chuyển khoản —
     // dễ bị khớp nhầm/giả mạo nếu ai đó cố tình ghi "DH<id>" vào nội dung
     // chuyển 1 khoản tiền khác. Vì vậy bắt buộc so thêm đúng SỐ TIỀN thật
-    // (đã nhân số đêm — xem SePayPayment) trước khi đánh dấu đã trả.
+    // (= payableAmount — xem SePayPayment) trước khi đánh dấu đã trả.
     public SePayWebhookResult markPaidIfAmountMatches(Long id, BigDecimal transferredAmount) {
         Optional<Booking> optionalBooking = this.bookingRepository.findById(id);
         if (optionalBooking.isEmpty()) {
@@ -438,12 +543,13 @@ public class BookingService {
                     ? SePayWebhookResult.ALREADY_PAID
                     : SePayWebhookResult.NOT_PENDING;
         }
-        long nights = ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut());
-        BigDecimal expected = booking.getAmount().multiply(BigDecimal.valueOf(Math.max(nights, 1)));
-        if (transferredAmount == null || transferredAmount.compareTo(expected) < 0) {
-            // Chuyển thiếu tiền (hoặc không đọc được số tiền) -> KHÔNG đánh dấu
-            // đã trả, dù đúng mã tham chiếu. Chuyển THỪA thì vẫn chấp nhận (ít
-            // nhất đủ tiền), không hoàn lại phần dư ở đây.
+        // Số tiền phải trả sau giảm giá (snapshot lúc tạo booking) — cùng số
+        // với QR SePay (SePayPayment). Không còn nhân số đêm ở đây.
+        BigDecimal expected = booking.resolvePayableAmount();
+        if (transferredAmount == null || expected == null || transferredAmount.compareTo(expected) != 0) {
+            // Phải khớp ĐÚNG số tiền (docs/modules/Discount/DiscountTest.md
+            // PAY-04): thiếu, thừa, hay chuyển theo giá gốc chưa giảm đều KHÔNG
+            // đánh dấu đã trả, dù đúng mã tham chiếu.
             return SePayWebhookResult.AMOUNT_MISMATCH;
         }
         booking.setPaymentStatus(PaymentStatus.Completed);

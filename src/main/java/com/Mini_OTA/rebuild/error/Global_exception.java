@@ -28,7 +28,7 @@ public class Global_exception {
     @ExceptionHandler(value = {ExceptionMessageArrayList.class})
     public ResponseEntity<RestResponse<Object>> handleIDexception(ExceptionMessageArrayList ExceptMessage){
         RestResponse<Object> res=new RestResponse<>();
-        res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
+        res.setError(ExceptMessage.isAlwaysArray() || ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
         res.setMessage("Call API success");
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);

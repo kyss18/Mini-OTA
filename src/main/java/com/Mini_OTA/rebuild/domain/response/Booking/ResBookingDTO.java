@@ -24,7 +24,21 @@ public class ResBookingDTO {
     // Hạn chót thanh toán — quá giờ này cron tự huỷ booking (xem
     // BookingScheduler), FE dùng để hiện đồng hồ đếm ngược.
     private LocalDateTime expirationTime;
+    // Giờ hiện tại của server, cùng đồng hồ với expirationTime — FE lấy hiệu
+    // 2 mốc này để tính thời gian còn lại, không phải đoán múi giờ server.
+    private LocalDateTime serverTime;
+    // Số đêm ở = checkOut - checkIn.
+    private Long nights;
+    // Giữ nguyên nghĩa cũ cho tương thích (Booking.amount — tổng giá gốc), FE
+    // không còn dựa vào; dùng payableAmount.
     private BigDecimal totalAmount;
+    // docs/modules/Discount/DISCOUNT_API.md mục 5:
+    // subtotalAmount = Σ phòng (giá/đêm × số đêm), discountAmount = tổng giảm
+    // cả kỳ, payableAmount = subtotalAmount - discountAmount = số tiền phải trả
+    // (Stripe/SePay dùng đúng số này).
+    private BigDecimal subtotalAmount;
+    private BigDecimal discountAmount;
+    private BigDecimal payableAmount;
     private List<ResBookingRoomDTO> rooms;
     // Cho trang success (hiển thị hoá đơn trong lúc chờ webhook xác nhận
     // thanh toán) — trước đây không endpoint booking nào trả tên/địa chỉ

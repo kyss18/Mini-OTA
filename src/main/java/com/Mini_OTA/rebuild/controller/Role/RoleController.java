@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.controller.Role;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
+import com.Mini_OTA.rebuild.domain.request.Role.RoleSetDefaultRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
 import com.Mini_OTA.rebuild.service.RoleService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
@@ -57,6 +58,17 @@ public class RoleController {
     public Role updateRole(@Valid @RequestBody RoleUpdateRequest roleUpdateRequest,
                            @PathVariable("roleId") Long roleId) throws Exception {
         return this.roleService.update_role(roleUpdateRequest,roleId);
+    }
+
+    // Set the default role (assigned to every new user, and the fallback for
+    // users of a deleted role). Declared before /{roleId} mappings for clarity;
+    // "/default" is a literal path so it never matches {roleId}.
+    @PutMapping("/default")
+    @PreAuthorize("hasAuthority('ROLE_UPDATE')")
+    @ResponseBody
+    @ApiMessage("Set default role")
+    public Role setDefaultRole(@Valid @RequestBody RoleSetDefaultRequest roleSetDefaultRequest) throws Exception {
+        return this.roleService.set_default_role(roleSetDefaultRequest.getRoleId());
     }
 
     // Delete role

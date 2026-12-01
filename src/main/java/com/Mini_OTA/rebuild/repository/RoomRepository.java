@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,8 +32,6 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select distinct r from Room r left " +
             "join fetch r.amenities ra join fetch r.hotel hotel where r.id=:id")
     Optional<Room> findDetail(Long id);
-    @Query("select distinct r from Room r left join fetch r.discountDetails room_discount left join fetch room_discount.discounts where r.id=:id")
-    Optional<Room> findDetailWithDiscount(Long id);
 
     @Query("select r from Room r join fetch r.hotel hotel where hotel.id = (select u.hotel.id from User u where u.id = :id)")
     List<Room> findAllRoomByUser(Long id);
@@ -52,8 +52,36 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select distinct r from Room r left join fetch r.amenities left join fetch r.roomType where r.id in :ids")
     List<Room> fetchAmenitiesAndType(@Param("ids") List<Long> ids);
 
-    @Query("select distinct r from Room r left join fetch r.discountDetails where r.id in :ids")
-    List<Room> fetchDiscountDetails(@Param("ids") List<Long> ids);
+    // Tag khuyến mãi cho khách (docs/modules/Discount/DISCOUNT_API.md mục 4):
+    // discount cùng hotel với phòng, active, chưa hết hạn (endDate >= today),
+    // áp cho phòng (discount_rooms chứa phòng, hoặc rỗng = mọi phòng). Mỗi dòng
+    // = {Long roomId, Discounts discount}; 1 query cho cả lô phòng (không N+1).
+    @Query("""
+            select r.id, d from Room r, Discounts d
+            where r.id in :roomIds
+              and d.hotel = r.hotel
+              and d.active = true
+              and d.endDate >= :today
+              and (d.rooms is empty or r member of d.rooms)
+            order by d.startDate asc, d.id asc
+            """)
+    List<Object[]> findDiscountTagsByRoomIds(@Param("roomIds") Collection<Long> roomIds, @Param("today") LocalDate today);
+
+    // Discount có thể áp cho các phòng trong khoảng đêm [firstNight, lastNight]
+    // (BookingService.create). Lọc thô ở DB; chọn discount từng đêm do
+    // DiscountPricing làm. Mỗi dòng = {Long roomId, Discounts discount}.
+    @Query("""
+            select r.id, d from Room r, Discounts d
+            where r.id in :roomIds
+              and d.hotel = r.hotel
+              and d.active = true
+              and d.startDate <= :lastNight
+              and d.endDate >= :firstNight
+              and (d.rooms is empty or r member of d.rooms)
+            """)
+    List<Object[]> findApplicableDiscountsByRoomIds(@Param("roomIds") Collection<Long> roomIds,
+                                                    @Param("firstNight") LocalDate firstNight,
+                                                    @Param("lastNight") LocalDate lastNight);
 
     @Query("select distinct r from Room r left join fetch r.images where r.id in :ids")
     List<Room> fetchImages(@Param("ids") List<Long> ids);

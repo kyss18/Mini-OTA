@@ -67,7 +67,7 @@ public class StripePaymentService {
         if (metadataBookingId == null || !metadataBookingId.equals(String.valueOf(booking.getId()))) {
             return false;
         }
-        Long expectedAmount = StripePayment.toCents(booking.getAmount());
+        Long expectedAmount = StripePayment.toStripeAmount(booking.resolvePayableAmount());
         return expectedAmount.equals(intent.getAmount())
                 && StripePayment.CURRENCY.equalsIgnoreCase(intent.getCurrency());
     }

@@ -227,7 +227,8 @@ public class AuthService {
         user.setFullName(dto.getName());
         user.setPhone(reqCreateAccountFromProviderDTO.getPhone());
         user.setUserName(reqCreateAccountFromProviderDTO.getUsername());
-        User user_created= this.userService.save_user(user);
+        // New account -> server assigns the current default role.
+        User user_created= this.userService.create_user_default_role(user);
 
         RestLoginDTO.UserLogin userLogin= new RestLoginDTO.UserLogin(
                 user_created.getId(),user_created.getEmail(),user_created.getUserName());

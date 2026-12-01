@@ -1,0 +1,18 @@
+{
+  "name": "mini-ota-api-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server that exposes every Mini-OTA backend endpoint (read from the Spring Boot source + docs) to AI coding assistants",
+  "type": "module",
+  "bin": { "mini-ota-api-mcp": "src/server.js" },
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node scripts/check-docs.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.1.12"
+  }
+}
