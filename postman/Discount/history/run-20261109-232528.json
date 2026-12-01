@@ -1,0 +1,2275 @@
+{
+  "source": "history/run-20261109-232528.cli.txt",
+  "summary": {
+    "requestsTotal": 93,
+    "requestsExecuted": 79,
+    "requestsSkipped": 14,
+    "requestsWithFailures": 0,
+    "assertionsTotal": 216,
+    "assertionsPassed": 216,
+    "assertionsFailed": 0,
+    "cli_requests": {
+      "executed": 86,
+      "failed": 0
+    },
+    "cli_test-scripts": {
+      "executed": 79,
+      "failed": 0
+    },
+    "cli_prerequest-scripts": {
+      "executed": 111,
+      "failed": 0
+    },
+    "cli_assertions": {
+      "executed": 216,
+      "failed": 0
+    }
+  },
+  "executions": [
+    {
+      "folder": "00 Auth",
+      "name": "Admin login",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/auth/login",
+      "status": 200,
+      "statusText": "OK",
+      "time": "73 ms",
+      "requestBody": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"123456\"\n}",
+      "responseBody": "{\"data\":{\"access_token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhZG1pbkBnbWFpbC5jb20iLCJleHAiOjI2NTgyOTU1MjgsImlhdCI6MTc5NDI5NTUyOCwidXNlciI6eyJpZCI6MSwiZW1haWwiOiJhZG1pbkBnbWFpbC5jb20iLCJuYW1lIjpudWxsLCJob3RlbElkIjpudWxsfX0.6Vy5qyteogZbW4Feq4LjBdnnqAf0m9IZnV0U8C3WyW9aPBJ6v_DVuT-Gt0kw1akBuKZGuSINLM3NAxAeNKHNTQ\",\"user\":{\"id\":1,\"email\":\"admin@gmail.com\",\"name\":null,\"hotelId\":0}},\"error\":null,\"message\":\"Call Api success\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "access_token returned",
+          "result": "PASS"
+        },
+        {
+          "name": "admin hotelId = 0 (system admin)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "00 Auth",
+      "name": "Owner login",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/auth/login",
+      "status": 200,
+      "statusText": "OK",
+      "time": "68 ms",
+      "requestBody": "{\n  \"email\": \"utkim113@gmail.com\",\n  \"password\": \"123456\"\n}",
+      "responseBody": "{\"data\":{\"access_token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJ1dGtpbTExM0BnbWFpbC5jb20iLCJleHAiOjI2NTgyOTU1MjksImlhdCI6MTc5NDI5NTUyOSwidXNlciI6eyJpZCI6MiwiZW1haWwiOiJ1dGtpbTExM0BnbWFpbC5jb20iLCJuYW1lIjpudWxsLCJob3RlbElkIjpudWxsfX0.SLCtRyspIvY-sSCm3sb32bLB5rMwKb8Zz92zocTGmgvn-BdJL4phnwP-W6vneEp6OC87j8qjZNt8xfSqhQSyAg\",\"user\":{\"id\":2,\"email\":\"utkim113@gmail.com\",\"name\":null,\"hotelId\":null}},\"error\":null,\"message\":\"Call Api success\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "access_token returned",
+          "result": "PASS"
+        }
+      ],
+      "console": "'Owner has no hotel (hotelId=null); discount management falls back to admin token.'",
+      "skipped": false
+    },
+    {
+      "folder": "01 Setup",
+      "name": "Compute dates D..D+7",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/hotels?page=1&size=1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "14 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":1,\"total\":500,\"totalPages\":500},\"result\":[{\"id\":1,\"name\":\"Sofitel Legend Metropole Hanoi\",\"address\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"image\":\"/Content/hotelimages/hotel1.jpg\",\"latitude\":\"21.0251\",\"longitude\":\"105.8557\",\"ward\":{\"id\":\"00070\",\"name\":\"Hoàn Kiếm\",\"province\":{\"id\":\"01\",\"name\":\"Hà Nội\"}},\"rooms\":[{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":1,\"images\":[],\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"updatedAt\":null,\"updatedBy\":null},{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"voi-sen-dung\",\"id\":6,\"name\":\"Vòi sen đứng\"},{\"icon\":\"ban-cong-rieng\",\"id\":7,\"name\":\"Ban công riêng\"},{\"icon\":\"minibar\",\"id\":4,\"name\":\"Minibar\"},{\"icon\":\"tv-man-hinh-phang\",\"id\":3,\"name\":\"TV màn hình phẳng\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Superior Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, View thành phố cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":2,\"images\":[],\"name\":\"Superior Ban công riêng\",\"price\":1170000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":2,\"roomTypeName\":\"Superior\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-1/640/420\",\"updatedAt\":null,\"updatedBy\":null},{\"allowPets\":(showing 2 KB/13.35 KB)",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "D0 is set (today + 30)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "01 Setup",
+      "name": "Resolve hotel A and hotel B",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/hotels?page=1&size=30",
+      "status": 200,
+      "statusText": "OK",
+      "time": "117 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":30,\"total\":500,\"totalPages\":17},\"result\":[{\"id\":1,\"name\":\"Sofitel Legend Metropole Hanoi\",\"address\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"image\":\"/Content/hotelimages/hotel1.jpg\",\"latitude\":\"21.0251\",\"longitude\":\"105.8557\",\"ward\":{\"id\":\"00070\",\"name\":\"Hoàn Kiếm\",\"province\":{\"id\":\"01\",\"name\":\"Hà Nội\"}},\"rooms\":[{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":1,\"images\":[],\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"updatedAt\":null,\"updatedBy\":null},{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"voi-sen-dung\",\"id\":6,\"name\":\"Vòi sen đứng\"},{\"icon\":\"ban-cong-rieng\",\"id\":7,\"name\":\"Ban công riêng\"},{\"icon\":\"minibar\",\"id\":4,\"name\":\"Minibar\"},{\"icon\":\"tv-man-hinh-phang\",\"id\":3,\"name\":\"TV màn hình phẳng\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Superior Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, View thành phố cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":2,\"images\":[],\"name\":\"Superior Ban công riêng\",\"price\":1170000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":2,\"roomTypeName\":\"Superior\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-1/640/420\",\"updatedAt\":null,\"updatedBy\":null},{\"allowPets\":(showing 2 KB/396.74 KB)",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "hotel A resolved",
+          "result": "PASS"
+        },
+        {
+          "name": "hotel B (with a room) resolved",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "01 Setup",
+      "name": "Create room A1 (1,000,000/night)",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: rooms can only be created by a user of hotel A; will pick an existing room instead'",
+      "skipped": true
+    },
+    {
+      "folder": "01 Setup",
+      "name": "Fallback: pick existing room of hotel A",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/hotel/1/rooms?page=1&size=10",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":10,\"total\":13,\"totalPages\":2},\"result\":[{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":1,\"images\":[],\"maxDate\":null,\"minDate\":null,\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"unavailableRanges\":null,\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"voi-sen-dung\",\"id\":6,\"name\":\"Vòi sen đứng\"},{\"icon\":\"ban-cong-rieng\",\"id\":7,\"name\":\"Ban công riêng\"},{\"icon\":\"minibar\",\"id\":4,\"name\":\"Minibar\"},{\"icon\":\"tv-man-hinh-phang\",\"id\":3,\"name\":\"TV màn hình phẳng\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Superior Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, View thành phố cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":2,\"images\":[],\"maxDate\":null,\"minDate\":null,\"name\":\"Superior Ban công riêng\",\"price\":1170000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":2,\"roomTypeName\":\"Superior\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-1/640/420\",\"unavailableRanges\":null,\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24(showing 2 KB/10.83 KB)",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "hotel A has at least one room",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Create discount P (20%, A1, D+1..D+2)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20%\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.256902Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "envelope has statuscode/error/message/data",
+          "result": "PASS"
+        },
+        {
+          "name": "Discount object shape (discountUnit, roomIds, audit)",
+          "result": "PASS"
+        },
+        {
+          "name": "belongs to hotel A",
+          "result": "PASS"
+        },
+        {
+          "name": "values echoed",
+          "result": "PASS"
+        },
+        {
+          "name": "roomIds = [A1]",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Get discount by id",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "4 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20%\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.256902Z\"},\"error\":null,\"message\":\"Get a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "envelope has statuscode/error/message/data",
+          "result": "PASS"
+        },
+        {
+          "name": "Discount object shape (discountUnit, roomIds, audit)",
+          "result": "PASS"
+        },
+        {
+          "name": "same id and hotel",
+          "result": "PASS"
+        },
+        {
+          "name": "hotelName present",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "List discounts",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?page=1&size=100",
+      "status": 200,
+      "statusText": "OK",
+      "time": "4 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":100,\"total\":1,\"totalPages\":1},\"result\":[{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20%\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.256902Z\"}]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "envelope has statuscode/error/message/data",
+          "result": "PASS"
+        },
+        {
+          "name": "paginated meta/result",
+          "result": "PASS"
+        },
+        {
+          "name": "contains discount P",
+          "result": "PASS"
+        },
+        {
+          "name": "sorted by startDate desc",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "List with filter name~'*test*'",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?filter=name~'*test*'&page=1&size=100",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":100,\"total\":1,\"totalPages\":1},\"result\":[{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20%\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.256902Z\"}]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "every result name contains \"test\"",
+          "result": "PASS"
+        },
+        {
+          "name": "contains discount P",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "List with filter that matches nothing",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?filter=name~'*zzq-no-match-qzz*'&page=1&size=10",
+      "status": 200,
+      "statusText": "OK",
+      "time": "4 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":10,\"total\":0,\"totalPages\":0},\"result\":[]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "result is []",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "List paging page=1&size=2",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?page=1&size=2",
+      "status": 200,
+      "statusText": "OK",
+      "time": "4 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":2,\"total\":1,\"totalPages\":1},\"result\":[{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20%\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.256902Z\"}]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "meta.current = 1, pageSize = 2",
+          "result": "PASS"
+        },
+        {
+          "name": "at most 2 results",
+          "result": "PASS"
+        },
+        {
+          "name": "totalPages = ceil(total/2)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "List paging page=2&size=2",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?page=2&size=2",
+      "status": 200,
+      "statusText": "OK",
+      "time": "3 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":2,\"pageSize\":2,\"total\":1,\"totalPages\":1},\"result\":[]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "meta.current = 2",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Update discount P (rename)",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.358603Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "Discount object shape (discountUnit, roomIds, audit)",
+          "result": "PASS"
+        },
+        {
+          "name": "name updated",
+          "result": "PASS"
+        },
+        {
+          "name": "other fields unchanged",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Admin update with hotelId of B (hotel must not change)",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 2,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.377009Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "still belongs to hotel A",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Toggle P active=false",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": false\n}",
+      "responseBody": "{\"data\":{\"active\":false,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.394221Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "active = false",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Toggle P active=true",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.408179Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "active = true",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Create temp discount (to delete)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman temp delete\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.423536Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":275,\"name\":\"Postman temp delete\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.423536Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Delete temp discount",
+      "method": "DELETE",
+      "url": "http://localhost:8080/api/v1/discounts/275",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "data is null",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "Get temp discount after delete -> 404",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts/275",
+      "status": 404,
+      "statusText": "Not Found",
+      "time": "3 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":\"This discount is not exist\",\"message\":\"Call API failed\",\"statuscode\":404}",
+      "assertions": [
+        {
+          "name": "status 404",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "02 Discount CRUD",
+      "name": "List no longer contains temp discount",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?page=1&size=100",
+      "status": 200,
+      "statusText": "OK",
+      "time": "4 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":100,\"total\":1,\"totalPages\":1},\"result\":[{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.408455Z\"}]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "temp discount gone",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-01 name empty",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount name is required\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount name is required",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-01 name whitespace only",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"   \",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount name is required\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount name is required",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-01 name 51 chars",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nAAAAAAAA\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount name must be at most 50 characters\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount name must be at most 50 characters",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-01 name 50 chars (valid)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nBBBBBBB\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.529270Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.529270Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "50-char name accepted",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-02 PERCENT -1",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": -1,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount value must be between 0 and 100\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount value must be between 0 and 100",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-02 PERCENT 0",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 0,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount value must be between 0 and 100\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount value must be between 0 and 100",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-02 PERCENT 100",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 100,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount value must be between 0 and 100\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount value must be between 0 and 100",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-02 PERCENT 101",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 101,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount value must be between 0 and 100\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount value must be between 0 and 100",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-02 PERCENT 99 (valid)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman val 99\",\n  \"discountValue\": 99,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.611112Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":99,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":277,\"name\":\"Postman val 99\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.611112Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "99% accepted",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-03 FIXED_AMOUNT -1",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": -1,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount value must be greater than 0\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount value must be greater than 0",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-03 FIXED_AMOUNT 0",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 0,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount value must be greater than 0\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount value must be greater than 0",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-03 FIXED_AMOUNT 1 (valid)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman val fixed 1\",\n  \"discountValue\": 1,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.659986Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":278,\"name\":\"Postman val fixed 1\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.659986Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "FIXED_AMOUNT 1 accepted",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-04 startDate > endDate",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-12\",\n  \"endDate\": \"2026-12-11\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Start date must be before or equal to end date\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Start date must be before or equal to end date",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-05 endDate yesterday",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-11-09\",\n  \"endDate\": \"2026-11-09\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"End date must not be in the past\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: End date must not be in the past",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-05 endDate today (valid)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman val today\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-11-10\",\n  \"endDate\": \"2026-11-10\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.711633Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-11-10\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":279,\"name\":\"Postman val today\",\"roomIds\":[],\"startDate\":\"2026-11-10\",\"updatedAt\":\"2026-11-10T07:25:29.711633Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "endDate = today accepted",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-06 roomIds contains room of hotel B",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1, 14],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Room 14 does not belong to this hotel\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: does not belong to this hotel",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-06 roomIds contains unknown room",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [999999999],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Room 999999999 does not belong to this hotel\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Room 999999999 does not belong to this hotel",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-07 admin create without hotelId",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Hotel is required\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Hotel is required",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-07 admin create with hotelId 0",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 0,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Hotel is required\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Hotel is required",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-07 admin create with unknown hotelId",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 999999999,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"This hotel is not exist\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: This hotel is not exist",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-08 unknown discountUnit enum",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "4 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"BOGUS\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":\"JSON parse error: Cannot deserialize value of type `com.Mini_OTA.rebuild.util.constant.DiscountUnit` from String \\\"BOGUS\\\": not one of the values accepted for Enum class: [FIXED_AMOUNT, PERCENT]\",\"message\":\"Call API failed\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is a single string (malformed body -> HttpMessageNotReadable handler)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-08 legacy field 'unit' instead of discountUnit",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "6 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"unit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount unit is required\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Discount unit is required",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-08 wrong type for discountValue",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "4 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": \"twenty\",\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":\"JSON parse error: Cannot deserialize value of type `java.math.BigDecimal` from String \\\"twenty\\\": not a valid representation\",\"message\":\"Call API failed\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is a single string (malformed body -> HttpMessageNotReadable handler)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-08 bad date format",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "3 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026/12/01\",\n  \"endDate\": \"2026/12/02\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":\"JSON parse error: Cannot deserialize value of type `java.time.LocalDate` from String \\\"2026/12/01\\\": Failed to deserialize `java.time.LocalDate` (with format 'Value(Year,4,10,EXCEEDS_PAD)'-'Value(MonthOfYear,2)'-'Value(DayOfMonth,2)'): (java.time.format.DateTimeParseException) Text '2026/12/01' could not be parsed at index 4\",\"message\":\"Call API failed\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is a single string (malformed body -> HttpMessageNotReadable handler)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "VAL-08 PUT with missing fields",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 400,
+      "statusText": "Bad Request",
+      "time": "5 ms",
+      "requestBody": "{\n  \"name\": \"Postman partial\"\n}",
+      "responseBody": "{\"data\":null,\"error\":[\"Discount unit is required\",\"Discount value is required\",\"Start date is required\",\"End date is required\",\"Room ids are required\",\"Active is required\"],\"message\":\"Call API success\",\"statuscode\":400}",
+      "assertions": [
+        {
+          "name": "status 400",
+          "result": "PASS"
+        },
+        {
+          "name": "error is an array of strings",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions spec message: Active is required",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "03 Validation",
+      "name": "Discount P unchanged after failed PUT",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.408455Z\"},\"error\":null,\"message\":\"Get a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "name unchanged",
+          "result": "PASS"
+        },
+        {
+          "name": "still active, 20%",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "No token: list discounts -> 401",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 401,
+      "statusText": "Unauthorized",
+      "time": "2 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":\"Access Denied\",\"message\":\"Token incorrect\",\"statuscode\":401}",
+      "assertions": [
+        {
+          "name": "status 401",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "No token: create discount -> 401",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 401,
+      "statusText": "Unauthorized",
+      "time": "2 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20%\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":null,\"error\":\"Access Denied\",\"message\":\"Token incorrect\",\"statuscode\":401}",
+      "assertions": [
+        {
+          "name": "status 401",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Invalid token: get discount -> 401",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 401,
+      "statusText": "Unauthorized",
+      "time": "2 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":\"An error occurred while attempting to decode the Jwt: Malformed token\",\"message\":\"Token incorrect\",\"statuscode\":401}",
+      "assertions": [
+        {
+          "name": "status 401",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Owner without hotel -> 403 on discount list",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 403,
+      "statusText": "Forbidden",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":\"You are not allowed to manage discounts\",\"message\":\"Call API failed\",\"statuscode\":403}",
+      "assertions": [
+        {
+          "name": "status 403",
+          "result": "PASS"
+        },
+        {
+          "name": "error mentions not allowed to manage discounts",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Admin creates discount on hotel B",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 2,\n  \"name\": \"Postman test hotel B\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2027-01-29\",\n  \"endDate\": \"2027-01-29\",\n  \"roomIds\": [14],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.956793Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2027-01-29\",\"hotelId\":2,\"hotelName\":\"Hotel Nikko Saigon\",\"id\":280,\"name\":\"Postman test hotel B\",\"roomIds\":[14],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.956793Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "belongs to hotel B",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Admin reads discount of hotel B",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts/280",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.956793Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"hotelId\":2,\"hotelName\":\"Hotel Nikko Saigon\",\"id\":280,\"name\":\"Postman test hotel B\",\"roomIds\":[14],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.956793Z\"},\"error\":null,\"message\":\"Get a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Admin list filtered by hotelId=A",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts?hotelId=1&page=1&size=100",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"meta\":{\"current\":1,\"pageSize\":100,\"total\":5,\"totalPages\":1},\"result\":[{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.659986Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":278,\"name\":\"Postman val fixed 1\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.659986Z\"},{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.611112Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":277,\"name\":\"Postman val 99\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.611112Z\"},{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.529270Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"roomIds\":[1],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.529270Z\"},{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:29.408455Z\"},{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.711633Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":279,\"name\":\"Postman val today\",\"roomIds\":[],\"startDate\":\"2026-11-10\",\"updatedAt\":\"2026-11-10T07:25:29.711633Z\"}]},\"error\":null,\"message\":\"Get all discounts\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "only hotel A",
+          "result": "PASS"
+        },
+        {
+          "name": "contains P",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Owner GET discount of hotel B -> 404",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: owner account has no hotel, owner-scope test not applicable'",
+      "skipped": true
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Owner PUT discount of hotel B -> 403",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: owner account has no hotel, owner-scope test not applicable'",
+      "skipped": true
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Owner DELETE discount of hotel B -> 403",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: owner account has no hotel, owner-scope test not applicable'",
+      "skipped": true
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Discount B unchanged",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/discounts/280",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.956793Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"hotelId\":2,\"hotelName\":\"Hotel Nikko Saigon\",\"id\":280,\"name\":\"Postman test hotel B\",\"roomIds\":[14],\"startDate\":\"2027-01-29\",\"updatedAt\":\"2026-11-10T07:25:29.956793Z\"},\"error\":null,\"message\":\"Get a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "name unchanged",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Owner list with hotelId=B still only sees A",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: owner account has no hotel, owner-scope test not applicable'",
+      "skipped": true
+    },
+    {
+      "folder": "04 Auth-Scope",
+      "name": "Owner create with hotelId=B -> 403 or created for A",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: owner account has no hotel, owner-scope test not applicable'",
+      "skipped": true
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET room A1 has tag P",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/rooms/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"id\":279,\"name\":\"Postman val today\",\"startDate\":\"2026-11-10\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"startDate\":\"2026-12-11\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"id\":277,\"name\":\"Postman val 99\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"id\":278,\"name\":\"Postman val fixed 1\",\"startDate\":\"2027-01-29\"}],\"id\":1,\"images\":[],\"maxDate\":\"2027-01-09\",\"minDate\":\"2026-11-11\",\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"unavailableRanges\":[],\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},\"error\":null,\"message\":\"Fetch id Room\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] is an array",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] contains P",
+          "result": "PASS"
+        },
+        {
+          "name": "tag shape (TAG-08)",
+          "result": "PASS"
+        },
+        {
+          "name": "price unchanged",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET hotel A detail: A1 has tag P",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/hotels/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "11 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"id\":1,\"name\":\"Sofitel Legend Metropole Hanoi\",\"address\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"image\":\"/Content/hotelimages/hotel1.jpg\",\"latitude\":\"21.0251\",\"longitude\":\"105.8557\",\"ward\":{\"id\":\"00070\",\"name\":\"Hoàn Kiếm\",\"province\":{\"id\":\"01\",\"name\":\"Hà Nội\"}},\"rooms\":[{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"id\":279,\"name\":\"Postman val today\",\"startDate\":\"2026-11-10\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"startDate\":\"2026-12-11\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"id\":277,\"name\":\"Postman val 99\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"id\":278,\"name\":\"Postman val fixed 1\",\"startDate\":\"2027-01-29\"}],\"id\":1,\"images\":[],\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"updatedAt\":null,\"updatedBy\":null},{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"voi-sen-dung\",\"id\":6,\"name\":\"Vòi sen đứng\"},{\"icon\":\"ban-cong-rieng\",\"id\":7,\"name\":\"Ban công riêng\"},{\"icon\":\"minibar\",\"id\":4,\"name\":\"Minibar\"},{\"icon\":\"t(showing 2 KB/15.52 KB)",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "A1 present in hotel rooms",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] is an array",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] contains P",
+          "result": "PASS"
+        },
+        {
+          "name": "tag shape (TAG-08)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET room B1 has no tag P",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/rooms/14",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"may-pha-ca-phe\",\"id\":8,\"name\":\"Máy pha cà phê\"},{\"icon\":\"ban-cong-rieng\",\"id\":7,\"name\":\"Ban công riêng\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"bon-tam\",\"id\":5,\"name\":\"Bồn tắm\"},{\"icon\":\"minibar\",\"id\":4,\"name\":\"Minibar\"},{\"icon\":\"ket-an-toan\",\"id\":9,\"name\":\"Két an toàn\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Hướng núi rộng 39 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":280,\"name\":\"Postman test hotel B\",\"startDate\":\"2027-01-29\"}],\"id\":14,\"images\":[],\"maxDate\":\"2027-01-09\",\"minDate\":\"2026-11-11\",\"name\":\"Deluxe Hướng núi\",\"price\":2160000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-2-0/640/420\",\"unavailableRanges\":[],\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},\"error\":null,\"message\":\"Fetch id Room\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] is an array",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] does NOT contain P",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "Toggle P off",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "8 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": false\n}",
+      "responseBody": "{\"data\":{\"active\":false,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:30.101160Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET room A1: tag hidden while inactive",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/rooms/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"id\":279,\"name\":\"Postman val today\",\"startDate\":\"2026-11-10\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"id\":277,\"name\":\"Postman val 99\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"id\":278,\"name\":\"Postman val fixed 1\",\"startDate\":\"2027-01-29\"}],\"id\":1,\"images\":[],\"maxDate\":\"2027-01-09\",\"minDate\":\"2026-11-11\",\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"unavailableRanges\":[],\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},\"error\":null,\"message\":\"Fetch id Room\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] is an array",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] does NOT contain P",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "Toggle P on",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:30.132605Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET room A1: tag back",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/rooms/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"id\":279,\"name\":\"Postman val today\",\"startDate\":\"2026-11-10\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"startDate\":\"2026-12-11\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"id\":277,\"name\":\"Postman val 99\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"id\":278,\"name\":\"Postman val fixed 1\",\"startDate\":\"2027-01-29\"}],\"id\":1,\"images\":[],\"maxDate\":\"2027-01-09\",\"minDate\":\"2026-11-11\",\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"unavailableRanges\":[],\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},\"error\":null,\"message\":\"Fetch id Room\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] is an array",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] contains P",
+          "result": "PASS"
+        },
+        {
+          "name": "tag shape (TAG-08)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "Create hotel-wide discount (roomIds=[])",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/discounts",
+      "status": 201,
+      "statusText": "Created",
+      "time": "5 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test hotel-wide\",\n  \"discountValue\": 50000,\n  \"discountUnit\": \"FIXED_AMOUNT\",\n  \"startDate\": \"2027-02-08\",\n  \"endDate\": \"2027-02-08\",\n  \"roomIds\": [],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:30.165091Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":50000,\"endDate\":\"2027-02-08\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":281,\"name\":\"Postman test hotel-wide\",\"roomIds\":[],\"startDate\":\"2027-02-08\",\"updatedAt\":\"2026-11-10T07:25:30.165091Z\"},\"error\":null,\"message\":\"Create a discount\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "roomIds = []",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET room A1 has hotel-wide tag",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/rooms/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"id\":279,\"name\":\"Postman val today\",\"startDate\":\"2026-11-10\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"startDate\":\"2026-12-11\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"id\":277,\"name\":\"Postman val 99\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"id\":278,\"name\":\"Postman val fixed 1\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":50000.00,\"endDate\":\"2027-02-08\",\"id\":281,\"name\":\"Postman test hotel-wide\",\"startDate\":\"2027-02-08\"}],\"id\":1,\"images\":[],\"maxDate\":\"2027-01-09\",\"minDate\":\"2026-11-11\",\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"unavailableRanges\":[],\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},\"error\":null,\"message\":\"Fetch id Room\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "contains hotel-wide discount",
+          "result": "PASS"
+        },
+        {
+          "name": "TAG-06: both tags present",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "GET room B1 has no hotel-wide tag of A",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/rooms/14",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"may-pha-ca-phe\",\"id\":8,\"name\":\"Máy pha cà phê\"},{\"icon\":\"ban-cong-rieng\",\"id\":7,\"name\":\"Ban công riêng\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"bon-tam\",\"id\":5,\"name\":\"Bồn tắm\"},{\"icon\":\"minibar\",\"id\":4,\"name\":\"Minibar\"},{\"icon\":\"ket-an-toan\",\"id\":9,\"name\":\"Két an toàn\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Hướng núi rộng 39 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":280,\"name\":\"Postman test hotel B\",\"startDate\":\"2027-01-29\"}],\"id\":14,\"images\":[],\"maxDate\":\"2027-01-09\",\"minDate\":\"2026-11-11\",\"name\":\"Deluxe Hướng núi\",\"price\":2160000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-2-0/640/420\",\"unavailableRanges\":[],\"updatedAt\":null,\"updatedBy\":null,\"wishlisted\":false},\"error\":null,\"message\":\"Fetch id Room\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "B1 does not show A hotel-wide discount",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "Wishlist: admin adds A1",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/wishlist/rooms/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"id\":78,\"room\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[],\"id\":1,\"images\":[],\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"updatedAt\":null,\"updatedBy\":null}},\"error\":null,\"message\":\"Save rooms\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "added (2xx) or already there",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "Wishlist: A1 has tag P",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/wishlist",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":[{\"id\":78,\"room\":{\"allowPets\":false,\"allowSmoking\":false,\"amenities\":[{\"icon\":\"wifi-mien-phi\",\"id\":1,\"name\":\"Wifi miễn phí\"},{\"icon\":\"dich-vu-phong-24-7\",\"id\":11,\"name\":\"Dịch vụ phòng 24/7\"},{\"icon\":\"khong-hut-thuoc\",\"id\":12,\"name\":\"Không hút thuốc\"}],\"cancellationPolicy\":true,\"capacity\":2,\"createdAt\":\"2026-11-05 01:30:51\",\"createdBy\":\"\",\"description\":\"Phòng Deluxe Góc yên tĩnh rộng 37 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.\",\"discounts\":[{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-11-10\",\"id\":279,\"name\":\"Postman val today\",\"startDate\":\"2026-11-10\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2026-12-12\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"startDate\":\"2026-12-11\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"endDate\":\"2027-01-29\",\"id\":276,\"name\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"PERCENT\",\"discountValue\":99.00,\"endDate\":\"2027-01-29\",\"id\":277,\"name\":\"Postman val 99\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":1.00,\"endDate\":\"2027-01-29\",\"id\":278,\"name\":\"Postman val fixed 1\",\"startDate\":\"2027-01-29\"},{\"discountUnit\":\"FIXED_AMOUNT\",\"discountValue\":50000.00,\"endDate\":\"2027-02-08\",\"id\":281,\"name\":\"Postman test hotel-wide\",\"startDate\":\"2027-02-08\"}],\"id\":1,\"images\":[],\"name\":\"Deluxe Góc yên tĩnh\",\"price\":1650000.00,\"roomType\":{\"hibernateLazyInitializer\":{},\"id\":3,\"roomTypeName\":\"Deluxe\"},\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\",\"updatedAt\":null,\"updatedBy\":null}}],\"error\":null,\"message\":\"View your wishlist\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "A1 found in wishlist",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] is an array",
+          "result": "PASS"
+        },
+        {
+          "name": "discounts[] contains P",
+          "result": "PASS"
+        },
+        {
+          "name": "tag shape (TAG-08)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "05 Room tags",
+      "name": "Wishlist: admin removes A1",
+      "method": "DELETE",
+      "url": "http://localhost:8080/api/v1/wishlist/rooms/1",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":null,\"message\":\"Remove a wishlist\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "Create booking A1 D..D+3 (P applies 2 nights)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/bookings",
+      "status": 201,
+      "statusText": "Created",
+      "time": "10 ms",
+      "requestBody": "{\n  \"roomIds\": [1],\n  \"checkIn\": \"2026-12-10\",\n  \"checkOut\": \"2026-12-13\"\n}",
+      "responseBody": "{\"data\":{\"bookingId\":231,\"checkIn\":\"2026-12-10\",\"checkOut\":\"2026-12-13\",\"discountAmount\":660000,\"expirationTime\":\"2026-11-09T23:40:30.266938\",\"guestEmail\":\"admin@gmail.com\",\"guestFullName\":null,\"guestPhone\":null,\"hotelAddress\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"nights\":3,\"payableAmount\":4290000.00,\"paymentProvider\":null,\"paymentStatus\":\"Pending\",\"rooms\":[{\"discountAmount\":660000,\"discounts\":[{\"amount\":660000,\"discountId\":274,\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"name\":\"Postman test 20% (updated)\",\"nights\":2}],\"pricePerNight\":1650000.00,\"roomId\":1,\"roomName\":\"Deluxe Góc yên tĩnh\",\"subtotal\":4950000.00,\"total\":4290000.00}],\"serverTime\":null,\"status\":\"Pending\",\"stripePaymentIntentId\":null,\"subtotalAmount\":4950000.00,\"totalAmount\":4950000.00},\"error\":null,\"message\":\"Create a booking\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "subtotalAmount = 3 x price (4950000)",
+          "result": "PASS"
+        },
+        {
+          "name": "discountAmount = 2 x round(price x 20%) (660000)",
+          "result": "PASS"
+        },
+        {
+          "name": "payableAmount = 4290000",
+          "result": "PASS"
+        },
+        {
+          "name": "nights = 3",
+          "result": "PASS"
+        },
+        {
+          "name": "totalAmount = full-stay gross (= subtotalAmount)",
+          "result": "PASS"
+        },
+        {
+          "name": "rooms[] has A1 with subtotal/discountAmount/total",
+          "result": "PASS"
+        },
+        {
+          "name": "rooms[].discounts[] = P x 2 nights",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "Lookup booking",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/bookings/lookup?id=231&email=admin@gmail.com",
+      "status": 200,
+      "statusText": "OK",
+      "time": "3 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"bookingId\":231,\"checkIn\":\"2026-12-10\",\"checkOut\":\"2026-12-13\",\"discountAmount\":660000.00,\"expirationTime\":\"2026-11-09T23:40:30.266938\",\"guestEmail\":\"admin@gmail.com\",\"guestFullName\":null,\"guestPhone\":null,\"hotelAddress\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"nights\":3,\"payableAmount\":4290000.00,\"paymentProvider\":null,\"paymentStatus\":\"Pending\",\"rooms\":[{\"discountAmount\":660000.00,\"discounts\":[{\"amount\":660000.00,\"discountId\":274,\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"name\":\"Postman test 20% (updated)\",\"nights\":2}],\"pricePerNight\":1650000.00,\"roomId\":1,\"roomName\":\"Deluxe Góc yên tĩnh\",\"subtotal\":4950000.00,\"total\":4290000.00}],\"serverTime\":null,\"status\":\"Pending\",\"stripePaymentIntentId\":null,\"subtotalAmount\":4950000.00,\"totalAmount\":4950000.00},\"error\":null,\"message\":\"Look up a booking by id and email\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "same amounts as create",
+          "result": "PASS"
+        },
+        {
+          "name": "per-room discount detail present",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "My bookings",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/bookings/me",
+      "status": 200,
+      "statusText": "OK",
+      "time": "6 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":[{\"amount\":4950000.00,\"bookingDate\":\"2026-11-09T23:24:36.393525\",\"bookingRooms\":[{\"id\":167,\"pricePerNight\":1650000.00,\"room\":{\"id\":1,\"name\":\"Deluxe Góc yên tĩnh\",\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\"}}],\"checkIn\":\"2026-12-09\",\"checkOut\":\"2026-12-12\",\"discountAmount\":660000.00,\"id\":197,\"payableAmount\":4290000.00,\"paymentProvider\":null,\"paymentStatus\":\"Cancelled\",\"stripePaymentIntentId\":null,\"subtotalAmount\":4950000.00},{\"amount\":3300000.00,\"bookingDate\":\"2026-11-09T23:24:36.461428\",\"bookingRooms\":[{\"id\":168,\"pricePerNight\":1650000.00,\"room\":{\"id\":1,\"name\":\"Deluxe Góc yên tĩnh\",\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\"}}],\"checkIn\":\"2026-12-14\",\"checkOut\":\"2026-12-16\",\"discountAmount\":0.00,\"id\":198,\"payableAmount\":3300000.00,\"paymentProvider\":null,\"paymentStatus\":\"Cancelled\",\"stripePaymentIntentId\":null,\"subtotalAmount\":3300000.00},{\"amount\":4950000.00,\"bookingDate\":\"2026-11-09T23:25:30.266937\",\"bookingRooms\":[{\"id\":189,\"pricePerNight\":1650000.00,\"room\":{\"id\":1,\"name\":\"Deluxe Góc yên tĩnh\",\"thumbnail\":\"https://picsum.photos/seed/wengo-room-1-0/640/420\"}}],\"checkIn\":\"2026-12-10\",\"checkOut\":\"2026-12-13\",\"discountAmount\":660000.00,\"id\":231,\"payableAmount\":4290000.00,\"paymentProvider\":null,\"paymentStatus\":\"Pending\",\"stripePaymentIntentId\":null,\"subtotalAmount\":4950000.00}],\"error\":null,\"message\":\"Get all bookings of user\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "booking present in /me",
+          "result": "PASS"
+        },
+        {
+          "name": "subtotalAmount/discountAmount/payableAmount on /me",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "Create booking A1 D+5..D+7 (no discount)",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/bookings",
+      "status": 201,
+      "statusText": "Created",
+      "time": "10 ms",
+      "requestBody": "{\n  \"roomIds\": [1],\n  \"checkIn\": \"2026-12-15\",\n  \"checkOut\": \"2026-12-17\"\n}",
+      "responseBody": "{\"data\":{\"bookingId\":232,\"checkIn\":\"2026-12-15\",\"checkOut\":\"2026-12-17\",\"discountAmount\":0,\"expirationTime\":\"2026-11-09T23:40:30.318869\",\"guestEmail\":\"admin@gmail.com\",\"guestFullName\":null,\"guestPhone\":null,\"hotelAddress\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"nights\":2,\"payableAmount\":3300000.00,\"paymentProvider\":null,\"paymentStatus\":\"Pending\",\"rooms\":[{\"discountAmount\":0,\"discounts\":[],\"pricePerNight\":1650000.00,\"roomId\":1,\"roomName\":\"Deluxe Góc yên tĩnh\",\"subtotal\":3300000.00,\"total\":3300000.00}],\"serverTime\":null,\"status\":\"Pending\",\"stripePaymentIntentId\":null,\"subtotalAmount\":3300000.00,\"totalAmount\":3300000.00},\"error\":null,\"message\":\"Create a booking\",\"statuscode\":201}",
+      "assertions": [
+        {
+          "name": "status 201",
+          "result": "PASS"
+        },
+        {
+          "name": "2 x price / 0 / 2 x price",
+          "result": "PASS"
+        },
+        {
+          "name": "rooms[].discounts = []",
+          "result": "PASS"
+        },
+        {
+          "name": "totalAmount = full-stay gross",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "Disable P after booking (snapshot check)",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": false\n}",
+      "responseBody": "{\"data\":{\"active\":false,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:30.338485Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "Lookup booking after P disabled: amounts unchanged",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/bookings/lookup?id=231&email=admin@gmail.com",
+      "status": 200,
+      "statusText": "OK",
+      "time": "4 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"bookingId\":231,\"checkIn\":\"2026-12-10\",\"checkOut\":\"2026-12-13\",\"discountAmount\":660000.00,\"expirationTime\":\"2026-11-09T23:40:30.266938\",\"guestEmail\":\"admin@gmail.com\",\"guestFullName\":null,\"guestPhone\":null,\"hotelAddress\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"nights\":3,\"payableAmount\":4290000.00,\"paymentProvider\":null,\"paymentStatus\":\"Pending\",\"rooms\":[{\"discountAmount\":660000.00,\"discounts\":[{\"amount\":660000.00,\"discountId\":274,\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"name\":\"Postman test 20% (updated)\",\"nights\":2}],\"pricePerNight\":1650000.00,\"roomId\":1,\"roomName\":\"Deluxe Góc yên tĩnh\",\"subtotal\":4950000.00,\"total\":4290000.00}],\"serverTime\":null,\"status\":\"Pending\",\"stripePaymentIntentId\":null,\"subtotalAmount\":4950000.00,\"totalAmount\":4950000.00},\"error\":null,\"message\":\"Look up a booking by id and email\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "payableAmount unchanged (snapshot)",
+          "result": "PASS"
+        },
+        {
+          "name": "discount detail kept",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "06 Booking",
+      "name": "Re-enable P",
+      "method": "PUT",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "7 ms",
+      "requestBody": "{\n  \"hotelId\": 1,\n  \"name\": \"Postman test 20% (updated)\",\n  \"discountValue\": 20,\n  \"discountUnit\": \"PERCENT\",\n  \"startDate\": \"2026-12-11\",\n  \"endDate\": \"2026-12-12\",\n  \"roomIds\": [1],\n  \"active\": true\n}",
+      "responseBody": "{\"data\":{\"active\":true,\"createdAt\":\"2026-11-10T07:25:29.256902Z\",\"createdBy\":\"admin@gmail.com\",\"discountUnit\":\"PERCENT\",\"discountValue\":20,\"endDate\":\"2026-12-12\",\"hotelId\":1,\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"id\":274,\"name\":\"Postman test 20% (updated)\",\"roomIds\":[1],\"startDate\":\"2026-12-11\",\"updatedAt\":\"2026-11-10T07:25:30.368906Z\"},\"error\":null,\"message\":\"Update a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "07 Payment",
+      "name": "SePay create-payment-intent",
+      "method": "POST",
+      "url": "http://localhost:8080/api/v1/payment/create-payment-intent",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "{\n  \"bookingId\": 231,\n  \"provider\": \"SEPAY\"\n}",
+      "responseBody": "{\"data\":{\"paymentProvider\":\"SEPAY\",\"clientSecret\":null,\"redirectUrl\":null,\"qrImageUrl\":\"https://qr.sepay.vn/img?acc=8453619208&bank=MBBank&amount=4290000&des=MB000231\",\"transferContent\":\"MB000231\",\"bankAccountNumber\":\"8453619208\",\"bankName\":\"TRAN KHUONG TRUNG NHAT QUANG\",\"amount\":4290000.00},\"error\":null,\"message\":\"Call Api success\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "provider SEPAY",
+          "result": "PASS"
+        },
+        {
+          "name": "amount == payableAmount",
+          "result": "PASS"
+        },
+        {
+          "name": "QR url amount == payableAmount",
+          "result": "PASS"
+        },
+        {
+          "name": "transferContent present",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "07 Payment",
+      "name": "Stripe create-payment-intent (booking without discount)",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: Stripe not enabled for this run (set env runStripe=true when a Stripe TEST key is configured)'",
+      "skipped": true
+    },
+    {
+      "folder": "07 Payment",
+      "name": "SePay webhook wrong amount (payable - 1)",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: sepayWebhookApiKey not set (must equal SEPAY_WEBHOOK_API_KEY of the app)'",
+      "skipped": true
+    },
+    {
+      "folder": "07 Payment",
+      "name": "SePay webhook wrong amount (payable + 1)",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "",
+      "skipped": true
+    },
+    {
+      "folder": "07 Payment",
+      "name": "SePay webhook gross subtotal (should not match)",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "",
+      "skipped": true
+    },
+    {
+      "folder": "07 Payment",
+      "name": "Booking still Pending after mismatches",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "",
+      "skipped": true
+    },
+    {
+      "folder": "07 Payment",
+      "name": "SePay webhook exact payableAmount -> MARKED_PAID",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "",
+      "skipped": true
+    },
+    {
+      "folder": "07 Payment",
+      "name": "Booking Completed after webhook",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "",
+      "skipped": true
+    },
+    {
+      "folder": "99 Cleanup",
+      "name": "Delete discount P (+ extra discounts)",
+      "method": "DELETE",
+      "url": "http://localhost:8080/api/v1/discounts/274",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}{\"data\":null,\"error\":\"This discount is not exist\",\"message\":\"Call API failed\",\"statuscode\":404}{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}{\"data\":null,\"error\":null,\"message\":\"Delete a discount\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 275 (200 or already gone 404)",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 281 (200 or already gone 404)",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 278 (200 or already gone 404)",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 280 (200 or already gone 404)",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 279 (200 or already gone 404)",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 276 (200 or already gone 404)",
+          "result": "PASS"
+        },
+        {
+          "name": "cleanup discount 277 (200 or already gone 404)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "99 Cleanup",
+      "name": "Lookup booking after P deleted: snapshot kept",
+      "method": "GET",
+      "url": "http://localhost:8080/api/v1/bookings/lookup?id=231&email=admin@gmail.com",
+      "status": 200,
+      "statusText": "OK",
+      "time": "3 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":{\"bookingId\":231,\"checkIn\":\"2026-12-10\",\"checkOut\":\"2026-12-13\",\"discountAmount\":660000.00,\"expirationTime\":\"2026-11-09T23:40:30.266938\",\"guestEmail\":\"admin@gmail.com\",\"guestFullName\":null,\"guestPhone\":null,\"hotelAddress\":\"15 Ngo Quyen, Hoan Kiem, Hanoi\",\"hotelName\":\"Sofitel Legend Metropole Hanoi\",\"nights\":3,\"payableAmount\":4290000.00,\"paymentProvider\":null,\"paymentStatus\":\"Pending\",\"rooms\":[{\"discountAmount\":660000.00,\"discounts\":[{\"amount\":660000.00,\"discountId\":274,\"discountUnit\":\"PERCENT\",\"discountValue\":20.00,\"name\":\"Postman test 20% (updated)\",\"nights\":2}],\"pricePerNight\":1650000.00,\"roomId\":1,\"roomName\":\"Deluxe Góc yên tĩnh\",\"subtotal\":4950000.00,\"total\":4290000.00}],\"serverTime\":null,\"status\":\"Pending\",\"stripePaymentIntentId\":null,\"subtotalAmount\":4950000.00,\"totalAmount\":4950000.00},\"error\":null,\"message\":\"Look up a booking by id and email\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "status 200",
+          "result": "PASS"
+        },
+        {
+          "name": "payableAmount unchanged",
+          "result": "PASS"
+        },
+        {
+          "name": "discount snapshot (name/value/unit/nights/amount) kept",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "99 Cleanup",
+      "name": "Cancel booking 1",
+      "method": "PATCH",
+      "url": "http://localhost:8080/api/v1/bookings/231/cancel",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":null,\"message\":\"User cancel a booking\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "cancelled, or not cancellable any more (paid)",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "99 Cleanup",
+      "name": "Cancel booking 2",
+      "method": "PATCH",
+      "url": "http://localhost:8080/api/v1/bookings/232/cancel",
+      "status": 200,
+      "statusText": "OK",
+      "time": "5 ms",
+      "requestBody": "",
+      "responseBody": "{\"data\":null,\"error\":null,\"message\":\"User cancel a booking\",\"statuscode\":200}",
+      "assertions": [
+        {
+          "name": "cancelled or tolerated",
+          "result": "PASS"
+        }
+      ],
+      "console": "",
+      "skipped": false
+    },
+    {
+      "folder": "99 Cleanup",
+      "name": "Delete room A1 (only if created by this run)",
+      "method": null,
+      "url": null,
+      "status": null,
+      "statusText": null,
+      "time": null,
+      "requestBody": "",
+      "responseBody": "",
+      "assertions": [],
+      "console": "'SKIP: room was not created by this run'",
+      "skipped": true
+    }
+  ]
+}
