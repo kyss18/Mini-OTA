@@ -13,12 +13,10 @@ import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateMeLocal;
 import com.Mini_OTA.rebuild.domain.request.Users.ReqUpdateUserDTO;
 import com.Mini_OTA.rebuild.domain.request.Users.UserSearchRequest;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResPasswordChangeSession;
-import com.Mini_OTA.rebuild.domain.response.Role.ResRoleOption;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPaginate;
 import com.Mini_OTA.rebuild.service.PasswordResetService;
 import com.Mini_OTA.rebuild.service.PermissionService;
-import com.Mini_OTA.rebuild.service.RoleService;
 import com.Mini_OTA.rebuild.service.UserService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
@@ -40,12 +38,10 @@ public class UserController {
     private final UserService userService;
     private final PasswordResetService passwordResetService;
     private final PermissionService permissionService;
-    private final RoleService roleService;
-    public UserController(UserService userService, PasswordResetService passwordResetService, PermissionService permissionService, RoleService roleService) {
+    public UserController(UserService userService, PasswordResetService passwordResetService, PermissionService permissionService) {
         this.userService = userService;
         this.passwordResetService = passwordResetService;
         this.permissionService = permissionService;
-        this.roleService = roleService;
     }
 
     @PostMapping("/users")
@@ -209,14 +205,5 @@ public class UserController {
     public ResponseEntity<Void> delete(@PathVariable Long id) throws ExceptMessage {
         this.userService.delete(id);
         return ResponseEntity.ok().build();
-    }
-
-    // Role dropdown for the admin user list filter (id + name only).
-    @GetMapping("/admin/roles/options")
-    @PreAuthorize("hasAuthority('USER_READ_ALL')")
-    @ResponseBody
-    @ApiMessage("get role options")
-    public ResponseEntity<List<ResRoleOption>> getRoleOptions() {
-        return ResponseEntity.ok(roleService.getRoleOptions());
     }
 }
