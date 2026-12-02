@@ -14,7 +14,9 @@ Specs this was built from: [email-domain.md](email-domain.md),
 
 1. On page load, call `GET /api/v1/admin/users/email-domains` → fill the
    "Email domain" dropdown (e.g. `gmail.com`, `miniota.dev`, ...).
-2. Call `GET /api/v1/admin/roles/options` → fill the "Role" dropdown.
+2. Call `GET /api/v1/roles` → fill the "Role" dropdown (`id`, `roleName`,
+   `level`). It only returns roles below the caller, so every option is a
+   valid `roleId`. Needs `ROLE_READ`.
 3. The admin types part of an email, picks e.g. `@gmail.com` and/or a role,
    and the page calls `GET /api/v1/admin/users?emailName=...&emailDomain=gmail.com&roleId=...&page=1&size=20`.
 4. Any filter left empty is simply not sent (or sent blank) and is ignored.
@@ -23,12 +25,12 @@ Specs this was built from: [email-domain.md](email-domain.md),
 
 | Piece | File |
 |---|---|
-| Endpoints | [`UserController`](../../../src/main/java/com/Mini_OTA/rebuild/controller/UserController.java) — `searchUsers`, `getEmailDomains`, `getRoleOptions` |
+| Endpoints | [`UserController`](../../../src/main/java/com/Mini_OTA/rebuild/controller/UserController.java) — `searchUsers`, `getEmailDomains` |
 | Search logic | [`UserService.searchUsers`](../../../src/main/java/com/Mini_OTA/rebuild/service/UserService.java), [`UserSpecification.search`](../../../src/main/java/com/Mini_OTA/rebuild/specification/UserSpecification.java) |
 | Domain list | `UserService.getEmailDomains` → [`UserRepository.findDistinctEmailDomains`](../../../src/main/java/com/Mini_OTA/rebuild/repository/UserRepository.java) (native query) |
-| Role list | [`RoleService.getRoleOptions`](../../../src/main/java/com/Mini_OTA/rebuild/service/RoleService.java) |
+| Role list | `GET /api/v1/roles` → [`RoleService.get_all_role`](../../../src/main/java/com/Mini_OTA/rebuild/service/RoleService.java) |
 | Query params DTO | [`UserSearchRequest`](../../../src/main/java/com/Mini_OTA/rebuild/domain/request/Users/UserSearchRequest.java) (`emailName`, `emailDomain`, `roleId`) |
-| Responses | [`ResUserPaginate`](../../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUserPaginate.java), [`ResUser`](../../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUser.java), [`ResRoleOption`](../../../src/main/java/com/Mini_OTA/rebuild/domain/response/Role/ResRoleOption.java) |
+| Responses | [`ResUserPaginate`](../../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUserPaginate.java), [`ResUser`](../../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUser.java) |
 | 400 messages for bad query params | [`Global_exception`](../../../src/main/java/com/Mini_OTA/rebuild/error/Global_exception.java) (`bind_exception`, `type_mismatch`, `fieldErrorMessage`) |
 | Page size cap | `spring.data.web.pageable.max-page-size=100` in [`application.properties`](../../../src/main/resources/application.properties) |
 
@@ -96,9 +98,9 @@ result as before.)
 
   | Param | Type | Meaning |
   |---|---|---|
-  | `emailName` | string | Case-insensitive **prefix** of the email. |
+  | `emailName` | string | Case-insensitive text **contained** in the part before `@` (whole email if the text has `@`). |
   | `emailDomain` | string | Case-insensitive **exact** domain; `gmail.com` and `@gmail.com` are the same. |
-  | `roleId` | number | Exact role id (from `/admin/roles/options`). |
+  | `roleId` | number | Exact role id (from `GET /api/v1/roles`). |
   | `page` | number | **1-indexed** page, default 1. |
   | `size` | number | Page size, default 20, max 100. |
   | `sort` | string | `field,asc\|desc`, e.g. `sort=email,asc`. Repeatable. |
@@ -110,11 +112,17 @@ result as before.)
   `emailDomain=@` alone is also ignored.
 - Filtering happens in the SQL query, before pagination and sorting, so
   `meta.total` is the number of matching users.
-- **`emailName`** — trimmed, lowercased, matched as
-  `LOWER(email) LIKE '<value>%'`. It is prefix-only:
-  `emailName=nguyen` matches `nguyenvana@gmail.com`, but `emailName=van`
-  does **not**. `%`, `_` and `\` in the value are escaped and matched
-  literally (`a_b` does not match `abc@...`; `%` does not match everything).
+- **`emailName`** — trimmed, lowercased, contains match:
+  - no `@` in the value → `LOWER(email) LIKE '%<value>%@%'`, so only the part
+    before `@` is searched: `113` matches `utkim113@gmail.com`, `van`
+    matches `nguyenvana@...`, but `gmail` alone matches nothing (use
+    `emailDomain` for that).
+  - value contains `@` → `LOWER(email) LIKE '%<value>%'` (whole email), so
+    typing a full or partial address such as `a@gmail` still works.
+  - `%`, `_` and `\` in the value are escaped and matched literally (`a_b`
+    does not match `abc@...`; `%` does not match everything).
+  - A leading `%` means MySQL cannot use an index on `email`; fine at
+    admin-list scale.
 - **`emailDomain`** — trimmed, lowercased, one leading `@` removed, then
   matched as `LOWER(TRIM(email)) LIKE '%@<domain>'`. Anchored on the `@`,
   so it is an exact domain match: `company.vn` does **not** match
@@ -129,10 +137,10 @@ result as before.)
   the caller's own (a bigger number = less privilege; ADMIN is level 1).
   An admin therefore never sees other admins.
 - Users **without a role** are never listed (inner join on the role).
-- The filters are AND-ed on top of this rule. Because
-  `/admin/roles/options` returns every role, picking a role at or above
-  your own level (e.g. ADMIN as an admin) returns an empty page, not an
-  error.
+- The filters are AND-ed on top of this rule. `roleId` must be a role
+  **below** your own level: picking a role at or above it (e.g. ADMIN as
+  an admin) returns `403 "You don't have permission to view users of this
+  role"`. An unknown `roleId` still returns an empty page with 200.
 
 ### Pagination
 
@@ -151,7 +159,7 @@ result as before.)
 # all visible users, first page
 curl -s "http://localhost:8080/api/v1/admin/users" -H "Authorization: Bearer $TOKEN"
 
-# gmail users whose email starts with "nguyen", role 4, sorted by email
+# gmail users whose name part contains "nguyen", role 4, sorted by email
 curl -s "http://localhost:8080/api/v1/admin/users?emailName=nguyen&emailDomain=@gmail.com&roleId=4&page=1&size=20&sort=email,asc" \
   -H "Authorization: Bearer $TOKEN"
 ```
@@ -171,7 +179,7 @@ curl -s "http://localhost:8080/api/v1/admin/users?emailName=nguyen&emailDomain=@
         "username": "seedowner1",
         "phone": "0900000001",
         "roleId": 2,
-        "roleName": "OWNER",
+        "roleName": "ROLE_OWNER",
         "hotelId": 3,
         "createdAt": "2026-11-20T08:00:00Z",
         "updatedAt": "2026-11-20T08:00:00Z",
@@ -186,37 +194,7 @@ curl -s "http://localhost:8080/api/v1/admin/users?emailName=nguyen&emailDomain=@
 
 No match → `"meta": { "current": 1, "pageSize": 20, "totalPages": 0, "total": 0 }, "result": []`.
 
-## `GET /api/v1/admin/roles/options`
-
-Role dropdown for the filter: id + name only (no permissions, no users).
-
-- **Auth:** `USER_READ_ALL`
-- **Params:** none
-- **Order:** by `level` ascending, then name.
-- Returns **all** roles; it does not apply the role-hierarchy rule (see the
-  note above about empty pages).
-- **Request:**
-  ```bash
-  curl -s http://localhost:8080/api/v1/admin/roles/options -H "Authorization: Bearer $TOKEN"
-  ```
-- **200:**
-  ```json
-  {
-    "statuscode": 200,
-    "message": "get role options",
-    "data": [
-      { "id": 1, "name": "ADMIN" },
-      { "id": 2, "name": "OWNER" },
-      { "id": 3, "name": "STAFF" },
-      { "id": 4, "name": "CUSTOMER" }
-    ],
-    "error": null
-  }
-  ```
-
----
-
-## Errors (all three endpoints)
+## Errors (both endpoints)
 
 | Status | When | Body |
 |---|---|---|

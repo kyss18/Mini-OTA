@@ -9,7 +9,7 @@ All routes below are prefixed as shown. Unless noted as **Public**, every endpoi
 | [AuthController](AuthController.md) | `/api/v1/auth` | Login, refresh, logout, Google login | login, login-google, session |
 | [RoleController](RoleController.md) | `/api/v1/roles` | Create/list/update/delete roles, assign permissions | — |
 | [PermissionController](PermissionController.md) | `/api/v1/permissions` | Read the permission catalog | — |
-| [UserController](UserController.md) | `/api/v1/users` | Register, read, update, delete users, assign roles | create (register) |
+| [UserController](UserController.md) | `/api/v1/users` | Register, read, update, delete users, assign roles · admin user search ([FE guide](UserSearchFrontend.md)) | create (register) |
 | [HotelController](HotelController.md) | `/api/v1/hotels` | Hotel CRUD & paginated search | `GET /hotels`, `GET /hotels/{id}` |
 | [HotelDevController](HotelDevController.md) | `/api/v1/dev` | **Dev profile only.** Hotel search-as-you-type (Elasticsearch), reindex, hotel CRUD without ownership checks | all |
 | [RoomController](RoomController.md) | `/api/v1/rooms` | Room CRUD, public room browsing | `GET /rooms/{id}`, `GET /hotel/{id_hotel}/rooms` |
