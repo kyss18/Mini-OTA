@@ -45,8 +45,14 @@ public final class UserSpecification {
 
             if (req != null) {
                 if (StringUtils.hasText(req.getEmailName())) {
-                    String name = escapeLike(req.getEmailName().trim().toLowerCase(Locale.ROOT));
-                    predicates.add(cb.like(cb.lower(root.get("email")), name + "%", LIKE_ESCAPE));
+                    String raw = req.getEmailName().trim().toLowerCase(Locale.ROOT);
+                    String name = escapeLike(raw);
+                    // Contains match. Without '@' the text must sit in the part
+                    // before '@' ("113" finds utkim113@gmail.com, but "gmail"
+                    // does not match every gmail user — that is emailDomain's
+                    // job). With '@' typed, match anywhere in the full email.
+                    String pattern = raw.contains("@") ? "%" + name + "%" : "%" + name + "%@%";
+                    predicates.add(cb.like(cb.lower(root.get("email")), pattern, LIKE_ESCAPE));
                 }
 
                 if (StringUtils.hasText(req.getEmailDomain())) {

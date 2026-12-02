@@ -287,6 +287,17 @@ public class UserService {
         Role callerRole = caller.getRoleEntity();
         Integer level_user = callerRole != null ? callerRole.getLevel() : 0;
 
+        // roleId filter must point at a role BELOW the caller (level > caller
+        // level). A role at or above the caller is rejected with 403 instead of
+        // silently returning an empty page. Unknown roleId -> still empty 200.
+        if (req.getRoleId() != null) {
+            this.roleRepository.findById(req.getRoleId()).ifPresent(r -> {
+                if (r.getLevel() <= level_user) {
+                    throw new Forbidden("You don't have permission to view users of this role");
+                }
+            });
+        }
+
         int current = pageable.getPageNumber() + 1;
         int pageSize = pageable.getPageSize();
         Page<User> page = this.userRepository.findAll(UserSpecification.search(req, level_user), pageable);
