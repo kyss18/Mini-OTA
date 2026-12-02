@@ -109,7 +109,7 @@ Root package: `com.Mini_OTA.rebuild`.
   `@Filter Specification<Entity> specification` (turkraft `springfilter`,
   query-string driven) plus a plain `Pageable pageable` parameter, and
   forwards both straight to a service method that returns a
-  `ResXPaginate`/`ResXPagniate` DTO (see [DTO Conventions](#dto-conventions)).
+  `ResXPaginate` DTO (see [DTO Conventions](#dto-conventions)).
 - Controllers do not `try/catch`. Methods declare
   `throws ExceptMessage/NotFound/Forbidden/Exception`, and
   `Global_exception` converts whatever surfaces.
@@ -229,8 +229,9 @@ Code-level conventions:
     `<Verb><Noun>Request` also appears (`CreateReviewRequest`,
     `UpdateReviewRequest`, `RoleCreateRequest`).
   - Response: `Res<Noun>DTo`/`Res<Noun>` is the majority pattern
-    (`ResHotelDTo`, `ResUser`, `ResHotelPaginate`, `ResUserPagniate` — note
-    the misspelling "Pagniate", used consistently as the actual class name),
+    (`ResHotelDTo`, `ResUser`, `ResHotelPaginate`, `ResUserPaginate` — the
+    latter was misspelled `ResUserPagniate` until the admin user-search change
+    renamed it),
     but `<Noun>ResponseDto` also appears (`ProvinceResponseDto`,
     `RegionResponseDto`).
   - Treat both forms as valid existing convention; match whichever pattern
@@ -252,7 +253,7 @@ Code-level conventions:
 - Pagination response DTOs share one shape: a `Meta meta` field
   (`domain/Meta.java`: `current`, `pageSize`, `totalPages`, `total`) plus a
   `List<ResX> result` field, built manually in the service from a Spring
-  `Page<Entity>` (`ResHotelPaginate`, `ResUserPagniate`).
+  `Page<Entity>` (`ResHotelPaginate`, `ResUserPaginate`).
 
 ## Exception Handling
 
@@ -290,8 +291,9 @@ Code-level conventions:
 - Classes: `PascalCase`, feature-suffixed by role — `XController`,
   `XService`, `XRepository`, `ReqXDTO`/`XRequest`, `ResXDTO`/`XResponseDto`.
   Several files carry acknowledged misspellings that are the real, in-use
-  class names, not typos to silently fix: `Confict`, `ResUserPagniate`,
-  `RoomTypeReopository`, `interFace` (package).
+  class names, not typos to silently fix: `Confict`,
+  `RoomTypeReopository`, `interFace` (package). (`ResUserPagniate` was on
+  this list until it was deliberately renamed to `ResUserPaginate`.)
 - Methods: inconsistent — see [Service Conventions](#service-conventions).
   Both `camelCase` (`fetchAll`-style is rare) and underscored
   (`fetch_id`, `create_user`) verb-first names are established; controllers

@@ -44,13 +44,43 @@ Account registration and management. Passwords are BCrypt-hashed server-side.
 
 - **Auth:** `USER_READ`
 - **Query params:** standard Spring `Pageable` (`page`, `size`, `sort`) — note `page` is **1-indexed** — plus an optional `filter` query param (turkraft spring-filter syntax) applied as a `Specification<User>`, e.g. `?filter=email=='jane@example.com'`.
-- **Response** — `data`: [`ResUserPagniate`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUserPagniate.java):
+- **Response** — `data`: [`ResUserPaginate`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUserPaginate.java):
   ```json
   {
-    "meta": { "page": 1, "pageSize": 10, "pages": 3, "total": 25 },
+    "meta": { "current": 1, "pageSize": 10, "totalPages": 3, "total": 25 },
     "result": [ { "id": 1, "email": "admin@gmail.com", "...": "..." } ]
   }
   ```
+
+## `GET /api/v1/admin/users`
+
+- **Auth:** `USER_READ_ALL`
+- **Handler:** `UserController.searchUsers(@ModelAttribute UserSearchRequest req, Pageable pageable)` → `UserService.searchUsers`
+- **Query params** (all optional, AND-ed, blank values ignored):
+  - `emailName` — case-insensitive email **prefix** (`nguyen` matches `nguyenvana@…`, `van` does not).
+  - `emailDomain` — case-insensitive **exact** domain, `gmail.com` or `@gmail.com`.
+  - `roleId` — exact role id (non-number → `400 "roleId must be a number"`).
+  - `page` (**1-indexed**, default 1), `size` (default 20, max 100), `sort` (e.g. `email,asc`).
+- Only users whose role `level` is greater than the caller's (lower
+  privilege) are listed; users without a role are never listed.
+- **Response** — `data`: [`ResUserPaginate`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Users/ResUserPaginate.java)
+  (`meta {current, pageSize, totalPages, total}` + `result` of `ResUser`).
+- Full rules and examples: [user-search.md](../modules/search/user-search.md#get-apiv1adminusers).
+
+## `GET /api/v1/admin/users/email-domains`
+
+- **Auth:** `USER_READ_ALL`
+- **Response** — `data`: distinct email domains of all users, lowercased,
+  sorted A–Z, e.g. `["gmail.com", "miniota.dev"]`.
+- Details: [user-search.md](../modules/search/user-search.md#get-apiv1adminusersemail-domains).
+
+## `GET /api/v1/admin/roles/options`
+
+- **Auth:** `USER_READ_ALL`
+- **Response** — `data`: every role as `{ "id": 1, "name": "ADMIN" }`
+  ([`ResRoleOption`](../../src/main/java/com/Mini_OTA/rebuild/domain/response/Role/ResRoleOption.java)),
+  ordered by level then name. Feeds the role filter of `GET /admin/users`.
+- Details: [user-search.md](../modules/search/user-search.md#get-apiv1adminrolesoptions).
 
 ## `DELETE /api/v1/users/{id}`
 
