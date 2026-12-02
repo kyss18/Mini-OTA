@@ -60,7 +60,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 public class UserSearchIntegrationTest {
     private static final String URL = "/api/v1/admin/users";
-    private static final String ROLE_OPTIONS_URL = "/api/v1/admin/roles/options";
     private static final int CALLER_LEVEL = 700;
 
     private static final String NGUYENVANA = "nguyenvana@gmail.com";
@@ -287,9 +286,24 @@ public class UserSearchIntegrationTest {
         assertSearch(Set.of(NGUYENVANA), "emailName", "nguyenvana@gmail.com");
     }
 
-    @Test @DisplayName("#20 emailName=van -> empty (prefix only)")
+    @Test @DisplayName("#20 emailName=van -> nguyenvana, nguyenvanb, levand (contains, middle of the name)")
     void t20_middle() throws Exception {
-        assertSearch(Set.of(), "emailName", "van");
+        assertSearch(Set.of(NGUYENVANA, NGUYENVANB, LEVAND), "emailName", "van");
+    }
+
+    @Test @DisplayName("#20b emailName=vana -> nguyenvana (contains, end of the name)")
+    void t20b_endOfName() throws Exception {
+        assertSearch(Set.of(NGUYENVANA), "emailName", "vana");
+    }
+
+    @Test @DisplayName("#20c emailName=gmail -> empty (no '@' -> only the part before '@' is searched)")
+    void t20c_domainTextNotMatched() throws Exception {
+        assertSearch(Set.of(), "emailName", "gmail");
+    }
+
+    @Test @DisplayName("#20d emailName=a@gmail -> nguyenvana (with '@' -> full email searched)")
+    void t20d_withAt() throws Exception {
+        assertSearch(Set.of(NGUYENVANA), "emailName", "a@gmail");
     }
 
     @Test @DisplayName("#21 emailName=a_b -> a_b only (underscore escaped)")
@@ -319,6 +333,19 @@ public class UserSearchIntegrationTest {
                 .andExpect(jsonPath("$.statuscode").value(400))
                 .andExpect(jsonPath("$.message").value("Call API failed"))
                 .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test @DisplayName("#25b roleId at or above caller's level -> 403 in RestResponse error format")
+    void t25b_roleIdNotBelowCaller() throws Exception {
+        for (Role r : List.of(callerRole, roleRepository.findAll().stream()
+                .filter(x -> x.getLevel() < CALLER_LEVEL).findFirst().orElseThrow())) {
+            mockMvc.perform(get(URL).param("roleId", String.valueOf(r.getId()))
+                            .header("Authorization", "Bearer " + callerToken))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.statuscode").value(403))
+                    .andExpect(jsonPath("$.message").value("Call API failed"))
+                    .andExpect(jsonPath("$.error").value("You don't have permission to view users of this role"));
+        }
     }
 
     @Test @DisplayName("#26 emailname=nguyen (wrong case) -> ignored, all 6")
@@ -381,37 +408,17 @@ public class UserSearchIntegrationTest {
         assertEquals(6, meta(r, "total").intValue());
     }
 
-    // ---------- G. roles/options ----------
-
-    @Test @DisplayName("#46 roles/options -> each item has exactly id and name")
-    void t46_roleOptionsShape() throws Exception {
-        MvcResult r = call(ROLE_OPTIONS_URL, callerToken);
-        assertEquals(200, r.getResponse().getStatus(), body(r));
-        List<Map<String, Object>> items = JsonPath.read(body(r), "$.data");
-        assertFalse(items.isEmpty());
-        for (Map<String, Object> item : items) {
-            assertEquals(Set.of("id", "name"), item.keySet(), "unexpected keys: " + item);
-        }
-        Map<Long, String> byId = new HashMap<>();
-        items.forEach(i -> byId.put(((Number) i.get("id")).longValue(), (String) i.get("name")));
-        for (Role role : List.of(callerRole, adminRole, userRole, guestRole, noPermRole)) {
-            assertEquals(role.getRoleName(), byId.get(role.getId()), "role option missing/wrong for " + role.getRoleName());
-        }
-    }
-
-    // ---------- H. security (search + roles/options; email-domains is Track A) ----------
+    // ---------- H. security (search; email-domains is Track A) ----------
 
     @Test @DisplayName("#48 no token -> 401")
     void t48_noToken() throws Exception {
         assertEquals(401, call(URL, null).getResponse().getStatus());
-        assertEquals(401, call(ROLE_OPTIONS_URL, null).getResponse().getStatus());
     }
 
     @Test @DisplayName("#49 invalid and expired token -> 401")
     void t49_badToken() throws Exception {
         String garbage = "not.a.jwt";
         assertEquals(401, call(URL, garbage).getResponse().getStatus());
-        assertEquals(401, call(ROLE_OPTIONS_URL, garbage).getResponse().getStatus());
 
         // Signed with the app's own key (JwtEncoder bean) but expired 1h ago.
         Instant past = Instant.now().minus(2, ChronoUnit.HOURS);
@@ -424,19 +431,16 @@ public class UserSearchIntegrationTest {
         String expired = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(JwtUtils.JWT_ALGORITHM).build(), claims)).getTokenValue();
         assertEquals(401, call(URL, expired).getResponse().getStatus());
-        assertEquals(401, call(ROLE_OPTIONS_URL, expired).getResponse().getStatus());
     }
 
     @Test @DisplayName("#50 authenticated without USER_READ_ALL -> 403")
     void t50_noPermission() throws Exception {
         String token = jwtUtils.createAccessToken(noPermUser);
         assertEquals(403, call(URL, token).getResponse().getStatus());
-        assertEquals(403, call(ROLE_OPTIONS_URL, token).getResponse().getStatus());
     }
 
     @Test @DisplayName("#51 authenticated with USER_READ_ALL -> 200")
     void t51_withPermission() throws Exception {
         assertEquals(200, call(URL, callerToken).getResponse().getStatus());
-        assertEquals(200, call(ROLE_OPTIONS_URL, callerToken).getResponse().getStatus());
     }
 }
