@@ -179,6 +179,15 @@ public class UserController {
         return ResponseEntity.ok(userService.fetch_all_permission(pageable));
     }
 
+    // Distinct email domains for the admin filter dropdown.
+    @GetMapping("/admin/users/email-domains")
+    @PreAuthorize("hasAuthority('USER_READ_ALL')")
+    @ResponseBody
+    @ApiMessage("get all email domains")
+    public ResponseEntity<List<String>> getEmailDomains() {
+        return ResponseEntity.ok(this.userService.getEmailDomains());
+    }
+
     @GetMapping("/admin/users/{userId}")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody

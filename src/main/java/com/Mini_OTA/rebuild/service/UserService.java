@@ -162,6 +162,11 @@ public class UserService {
         throw new ExceptMessage("Id isn't exist");
     }
 
+    // Admin filter dropdown: distinct, lowercased, trimmed email domains sorted A-Z.
+    public List<String> getEmailDomains() {
+        return this.userRepository.findDistinctEmailDomains();
+    }
+
 
 
     @Transactional

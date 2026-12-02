@@ -38,6 +38,18 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByIdAndRequirePasswordChangeTrue(Long id);
 
+    // GET /admin/users/email-domains. Native because JPQL has no SUBSTRING_INDEX.
+    // LIKE '%_@_%' drops NULL, "", no-'@', "abc@" and "@x"; the extra check drops a domain
+    // that is blank after TRIM (e.g. "abc@ " or "a@b@"). Domain = text after the LAST '@'.
+    @Query(value = """
+            SELECT DISTINCT LOWER(TRIM(SUBSTRING_INDEX(email, '@', -1))) AS domain
+            FROM users
+            WHERE email LIKE '%_@_%'
+              AND TRIM(SUBSTRING_INDEX(email, '@', -1)) <> ''
+            ORDER BY domain ASC
+            """, nativeQuery = true)
+    List<String> findDistinctEmailDomains();
+
     // RoleService.delete_role: move every user of the deleted role to the
     // default role in ONE statement, before the role row is removed.
     @Modifying(flushAutomatically = true)
