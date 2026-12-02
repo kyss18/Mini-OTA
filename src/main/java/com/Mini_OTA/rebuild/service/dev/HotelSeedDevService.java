@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.service.dev;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.Hotel;
+import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.RoomType;
@@ -33,16 +34,23 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // Dev-only one-click seed: creates the 100 real hotels from
-// resources/seed/hotels-rooms.json ("hotels" array) with all their rooms, plus
-// one fake ROLE_OWNER user per hotel who owns it (User.hotel).
+// resources/seed/hotels-rooms.json ("hotels" array) plus the Vietnamese-named
+// hotels (accented names, e.g. "Khách sạn Hồ Gươm") from
+// resources/seed/hotels-vi.json, each with all its rooms and one fake
+// ROLE_OWNER user who owns it (User.hotel).
 //
-// Owner N (N = position in the JSON, 1..100):
-//   email    seed.owner{N}@miniota.local
+// Owner N (N = position in its JSON file, from 1):
+//   email    seed.owner{N}@miniota.local      (hotels-rooms.json)
+//            seed.vi.owner{N}@miniota.local   (hotels-vi.json)
 //   password 123456
+//
+// deleteVietnamese() removes only the hotels-vi.json hotels, found through
+// their seed.vi.owner emails.
 //
 // Safe to call again: a hotel whose owner email already exists is skipped.
 // Needs the reference data (provinces, wards, room types, amenities, views)
@@ -53,6 +61,9 @@ import java.util.stream.Collectors;
 public class HotelSeedDevService {
     private static final String SEED_FILE = "seed/hotels-rooms.json";
     private static final String OWNER_EMAIL = "seed.owner%d@miniota.local";
+    private static final String VI_SEED_FILE = "seed/hotels-vi.json";
+    private static final String VI_OWNER_EMAIL_PREFIX = "seed.vi.owner";
+    private static final String VI_OWNER_EMAIL = VI_OWNER_EMAIL_PREFIX + "%d@miniota.local";
     private static final String OWNER_PASSWORD = "123456";
     private static final String OWNER_ROLE = "ROLE_OWNER";
 
@@ -66,12 +77,14 @@ public class HotelSeedDevService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher eventPublisher;
+    private final HotelDevService hotelDevService;
 
     public HotelSeedDevService(HotelRepository hotelRepository, RoomRepository roomRepository,
                                WardRepository wardRepository, RoomTypeRepository roomTypeRepository,
                                AmenityRepository amenityRepository, ViewRepository viewRepository,
                                UserRepository userRepository, RoleRepository roleRepository,
-                               PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher) {
+                               PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher,
+                               HotelDevService hotelDevService) {
         this.hotelRepository = hotelRepository;
         this.roomRepository = roomRepository;
         this.wardRepository = wardRepository;
@@ -82,16 +95,53 @@ public class HotelSeedDevService {
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.eventPublisher = eventPublisher;
+        this.hotelDevService = hotelDevService;
     }
 
-    public record SeedResult(int createdHotels, int createdRooms, int skippedExisting,
-                             int skippedNoWard, String ownerEmailPattern, String ownerPassword) {
+    // createdHotels / createdRooms / skipped* count both files;
+    // createdVietnameseHotels is the part of createdHotels from hotels-vi.json.
+    public record SeedResult(int createdHotels, int createdVietnameseHotels, int createdRooms,
+                             int skippedExisting, int skippedNoWard,
+                             String ownerEmailPattern, String vietnameseOwnerEmailPattern, String ownerPassword) {
+    }
+
+    public record DeleteResult(int deletedHotels) {
     }
 
     @Transactional
     public SeedResult seed() throws IOException {
+        Counts main = seedFile(SEED_FILE, OWNER_EMAIL);
+        Counts vi = seedFile(VI_SEED_FILE, VI_OWNER_EMAIL);
+        return new SeedResult(main.createdHotels + vi.createdHotels, vi.createdHotels,
+                main.createdRooms + vi.createdRooms,
+                main.skippedExisting + vi.skippedExisting, main.skippedNoWard + vi.skippedNoWard,
+                OWNER_EMAIL.replace("%d", "{N}"), VI_OWNER_EMAIL.replace("%d", "{N}"), OWNER_PASSWORD);
+    }
+
+    // Deletes every hotel seeded from hotels-vi.json (rooms, media, owner and
+    // Elasticsearch document go with it, same as DELETE /api/v1/dev/hotel/{id}).
+    // Safe to call again: nothing left -> deletedHotels 0.
+    @Transactional(rollbackFor = Exception.class)
+    public DeleteResult deleteVietnamese() throws NotFound {
+        List<Long> hotelIds = this.userRepository.findByEmailStartingWith(VI_OWNER_EMAIL_PREFIX).stream()
+                .map(User::getHotel)
+                .filter(Objects::nonNull)
+                .map(Hotel::getId)
+                .distinct()
+                .toList();
+        for (Long id : hotelIds) {
+            this.hotelDevService.delete(id);
+        }
+        return new DeleteResult(hotelIds.size());
+    }
+
+    private static final class Counts {
+        int createdHotels, createdRooms, skippedExisting, skippedNoWard;
+    }
+
+    private Counts seedFile(String file, String ownerEmail) throws IOException {
         SeedData data;
-        try (InputStream is = new ClassPathResource(SEED_FILE).getInputStream()) {
+        try (InputStream is = new ClassPathResource(file).getInputStream()) {
             data = new ObjectMapper().readValue(is, SeedData.class);
         }
 
@@ -109,17 +159,17 @@ public class HotelSeedDevService {
                 .collect(Collectors.toMap(View::getName, Function.identity(), (a, b) -> a));
         String encodedPassword = this.passwordEncoder.encode(OWNER_PASSWORD);
 
-        int createdHotels = 0, createdRooms = 0, skippedExisting = 0, skippedNoWard = 0;
+        Counts counts = new Counts();
         for (int i = 0; i < data.hotels.size(); i++) {
             SeedHotel h = data.hotels.get(i);
-            String email = String.format(OWNER_EMAIL, i + 1);
+            String email = String.format(ownerEmail, i + 1);
             if (this.userRepository.existsByEmail(email)) {
-                skippedExisting++;
+                counts.skippedExisting++;
                 continue;
             }
             Ward ward = wards.get(h.provinceName + "||" + h.wardName);
             if (ward == null) {
-                skippedNoWard++;
+                counts.skippedNoWard++;
                 continue;
             }
 
@@ -137,7 +187,7 @@ public class HotelSeedDevService {
                 rooms.add(toRoom(r, hotel, roomTypes, amenities, views));
             }
             this.roomRepository.saveAll(rooms);
-            createdRooms += rooms.size();
+            counts.createdRooms += rooms.size();
             hotel.setAveragePrice(averagePrice(rooms));
             hotel = this.hotelRepository.save(hotel);
 
@@ -151,10 +201,9 @@ public class HotelSeedDevService {
 
             // Indexed into Elasticsearch after commit.
             this.eventPublisher.publishEvent(HotelsDocuments.from(hotel));
-            createdHotels++;
+            counts.createdHotels++;
         }
-        return new SeedResult(createdHotels, createdRooms, skippedExisting, skippedNoWard,
-                OWNER_EMAIL.replace("%d", "{N}"), OWNER_PASSWORD);
+        return counts;
     }
 
     // Amenity names that are not amenities (e.g. "View biển") are views.

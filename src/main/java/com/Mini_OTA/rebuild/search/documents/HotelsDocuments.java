@@ -33,20 +33,23 @@ public class HotelsDocuments {
     @Field(type = FieldType.Long)
     private Long hotelId;
 
-    // name          : full text
-    // name.keyword  : whole name lowercased -> exact match, "starts with", sorting
-    // name.prefix   : edge n-grams of every word at index time, plain lowercase
+    // Every name field is lowercased AND accent-folded (asciifolding), so
+    // "ho guom", "Hồ Gươm" and "HỒ GƯƠM" all match "Khách sạn Hồ Gươm".
+    // name          : full text (typo matching)
+    // name.keyword  : whole name lowercased + folded -> exact match, "starts with", sorting
+    // name.prefix   : edge n-grams of every word at index time, plain folded
     //                 words at search time -> matches the beginning of any word
+    // Changing these needs POST /api/v1/dev/hotels/index/rebuild.
     @MultiField(
-            mainField = @Field(type = FieldType.Text),
+            mainField = @Field(type = FieldType.Text, analyzer = "name_folded"),
             otherFields = {
                     @InnerField(suffix = "keyword", type = FieldType.Keyword, normalizer = "lowercase_normalizer"),
                     @InnerField(suffix = "prefix", type = FieldType.Text,
-                            analyzer = "name_prefix_index", searchAnalyzer = "standard")
+                            analyzer = "name_prefix_index", searchAnalyzer = "name_folded")
             })
     private String name;
 
-    // First word of the name, lowercased -> typo (fuzzy) matching.
+    // First word of the name, lowercased + folded -> typo (fuzzy) matching.
     @Field(type = FieldType.Keyword, normalizer = "lowercase_normalizer")
     private String nameFirstWord;
 

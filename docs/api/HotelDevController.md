@@ -154,6 +154,7 @@ Tried in this order; the first one with results wins.
 
 ### Matching rules
 
+- Ignores **case and accents** (Vietnamese and others): `"ho guom"`, `"Hồ Gươm"`, `"HỒ GƯƠM"` → *Khách sạn Hồ Gươm*; `"da lat"` → *Nhà nghỉ Đà Lạt Xanh*; `"movenpick"` → *Mövenpick …*.
 - Matches the **beginning of any word** in the name, ignoring case: `"I"`, `"Ind"` → *Indigo Sparrow Inn*.
 - Never the middle of a word: `"digo"` will not find *Indigo*.
 - Multi-word input keeps word order: `"Sparrow Pa"` → *Sparrow Passage Boutique*.
@@ -267,12 +268,15 @@ export async function searchHotels(
 
 One-click seed, hard-coded data, **no request body**. Creates the 100 real hotels from
 `src/main/resources/seed/hotels-rooms.json` (`hotels` array) with all their rooms (1,300 in
-total, with room type, amenities, views and price) and one fake owner per hotel.
+total, with room type, amenities, views and price), plus **32 hotels with Vietnamese (accented)
+names** from `src/main/resources/seed/hotels-vi.json` (189 rooms, e.g. *Khách sạn Hồ Gươm*,
+*Nhà nghỉ Đèn Lồng*), and one fake owner per hotel.
 
 - **Auth:** Public
 - **Body:** none
-- **Owner of hotel N** (N = 1..100, the hotel's position in the JSON):
-  - email `seed.owner{N}@miniota.local`, password `123456`
+- **Owner of hotel N** (N = the hotel's position in its JSON file):
+  - email `seed.owner{N}@miniota.local` (hotels-rooms.json, N = 1..100) or
+    `seed.vi.owner{N}@miniota.local` (hotels-vi.json, N = 1..32), password `123456`
   - role `ROLE_OWNER`, linked to that hotel (`User.hotel`), full name `Owner of <hotel name>`
 - **Hotel:** `averagePrice` = average of its room prices. Indexed into Elasticsearch after commit.
 - **Re-running is safe:** a hotel whose owner email already exists is skipped.
@@ -280,15 +284,54 @@ total, with room type, amenities, views and price) and one fake owner per hotel.
 - **Response:** `201 Created`, `data`:
   ```json
   {
-    "createdHotels": 100,
-    "createdRooms": 1300,
+    "createdHotels": 132,
+    "createdVietnameseHotels": 32,
+    "createdRooms": 1489,
     "skippedExisting": 0,
     "skippedNoWard": 0,
     "ownerEmailPattern": "seed.owner{N}@miniota.local",
+    "vietnameseOwnerEmailPattern": "seed.vi.owner{N}@miniota.local",
     "ownerPassword": "123456"
   }
   ```
-  On a second call: `createdHotels: 0`, `skippedExisting: 100`.
+  `createdHotels` / `createdRooms` / `skipped*` count both files. On a second call:
+  `createdHotels: 0`, `skippedExisting: 132`. If the 100 hotels were seeded before this
+  change, the call creates only the 32 Vietnamese ones.
+
+---
+
+## `DELETE /api/v1/dev/hotels/seed/vi`
+
+Deletes **only** the Vietnamese-named seed hotels (the ones whose owner is
+`seed.vi.owner{N}@miniota.local`), with their rooms, media and owner users, and removes them
+from Elasticsearch after commit. The 100 hotels from `hotels-rooms.json` are kept.
+
+- **Auth:** Public
+- **Body:** none
+- **Response:** `200 OK`, `data`: `{ "deletedHotels": 32 }`. Calling again → `{ "deletedHotels": 0 }`.
+- Run `POST /api/v1/dev/hotels/seed` again to recreate them.
+
+---
+
+## `DELETE /api/v1/dev/hotels/all`
+
+> ⚠️ **Wipes every hotel.** Dev profile only; there is no undo (re-run `POST /api/v1/dev/hotels/seed` to get the seed data back).
+
+Deletes, in one transaction:
+- **every hotel** with its rooms, room images, hotel + room media (R2 files removed after commit), panorama scenes and hotspots, reviews, wishlists;
+- **all discounts**;
+- **all bookings** (every booking is for rooms, so none would be left valid);
+- **every user linked to a hotel** (`User.hotel`: owners/staff, including the `seed.owner…` / `seed.vi.owner…` users).
+
+Users without a hotel (admins, customers) are **kept**. Every deleted hotel is removed from Elasticsearch after commit.
+
+- **Auth:** Public
+- **Body:** none
+- **Response:** `200 OK`, `data` (counts before the delete):
+  ```json
+  { "deletedHotels": 132, "deletedRooms": 1489, "deletedBookings": 7, "deletedDiscounts": 3, "deletedUsers": 132 }
+  ```
+  Calling again → all `0`.
 
 ---
 
@@ -301,11 +344,22 @@ Does not delete the index; re-running it is safe.
 - **Body:** none
 - **Response** — `data`: number of hotels indexed, e.g. `113`.
 
-Rebuilding the index after a mapping change (backend only):
-1. Stop the backend.
-2. `DELETE localhost:9200/hotels` on Elasticsearch.
-3. Start the backend (the index is recreated with the new mapping).
-4. `POST /api/v1/dev/hotels/reindex`.
+After a **mapping change** use `POST /api/v1/dev/hotels/index/rebuild` instead: this endpoint keeps the old mapping.
+
+---
+
+## `POST /api/v1/dev/hotels/index/rebuild`
+
+Rebuilds the Elasticsearch `hotels` index from scratch:
+1. deletes the `hotels` index,
+2. recreates it with the **current** settings and mapping (`hotels-settings.json` + `HotelsDocuments`),
+3. copies every MySQL hotel into it (same as `/hotels/reindex`).
+
+MySQL is only read. Call it **once** after a mapping/analyzer change (e.g. adding `asciifolding`), after restarting the backend with the new code. Adding/editing/deleting hotels never needs it. Search returns nothing for the second or two it runs.
+
+- **Auth:** Public
+- **Body:** none
+- **Response:** `200 OK`, `data`: `{ "indexedHotels": 132 }`
 
 ---
 

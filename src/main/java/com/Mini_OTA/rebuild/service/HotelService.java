@@ -58,6 +58,8 @@ public class HotelService {
 
     }
 
+    // Transactional so the ES sync event below fires only after commit.
+    @Transactional(rollbackFor = Exception.class)
     public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage,Confict, IOException {
         Long user_id= JwtUtils.getIdUserLogin();
         User user =this.userRepository.getReferenceById(user_id);
@@ -92,6 +94,9 @@ public class HotelService {
 
         //this.fileService.upload_HotelImg(multipartFile,created.getId());
 
+        // Index in Elasticsearch after commit (dropped on rollback). Before this,
+        // hotels created here never reached search until edited or reindexed.
+        this.eventPublisher.publishEvent(HotelsDocuments.from(created));
         return created;
     }
 //    public void update(Long id,MultipartFile multipartFile) throws ExceptMessage, IOException {

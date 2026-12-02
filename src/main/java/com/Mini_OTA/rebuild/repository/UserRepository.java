@@ -20,6 +20,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Optional<User> findByEmail(String email);
     Optional<User> findByRefreshTokenAndEmail(String ref, String email);
     boolean existsByEmail(String email);
+    List<User> findByEmailStartingWith(String prefix);
+    long countByHotelIsNotNull();
     @Query("select u from User u left join fetch u.roleEntity r left join fetch r.permissions where u.email=:email")
     Optional<User> findByEmailGetPermission(String email);
     @Query("select u from User u left join fetch u.roleEntity r where u.id=:id")

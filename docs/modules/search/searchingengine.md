@@ -113,7 +113,7 @@ Sync tests:
 Use Testcontainers with an Elasticsearch image for integration tests.
 
 ## Assumptions (confirm or flag if the code or spec says otherwise)
-1. Matching ignores case only, not Vietnamese diacritics. If accent-insensitive search is wanted, add ASCII folding to the normalizer and analyzers.
+1. Matching ignores case **and** diacritics: the normalizer and the name analyzers use `lowercase` + `asciifolding`, and the service folds the input the same way (`ho guom` ↔ `Hồ Gươm`, `da lat` ↔ `Đà Lạt`). A mapping change needs `POST /api/v1/dev/hotels/index/rebuild`.
 2. Province + ward with no visible map → filter by ward only.
 3. No selection and no visible map → no location filter.
 4. Multi-word input in FUZZY_MATCH → the whole input is used; for the `name` clause every input word must typo-match some word of the name.

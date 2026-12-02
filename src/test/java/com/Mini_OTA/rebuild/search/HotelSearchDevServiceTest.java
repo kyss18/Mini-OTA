@@ -107,7 +107,11 @@ class HotelSearchDevServiceTest {
                 doc(103L, "Saigon Riverside Hotel", thuDuc, "10.8520", "106.7720"),
                 doc(104L, "Ocean Pearl Hotel", thuDuc, "10.8530", "106.7730"),
                 doc(105L, "Ocean View Resort", thuDuc, "10.8540", "106.7740"),
-                doc(106L, "Blue Ocean Suites", thuDuc, "10.8550", "106.7750")));
+                doc(106L, "Blue Ocean Suites", thuDuc, "10.8550", "106.7750"),
+                // accented names (asciifolding)
+                doc(201L, "Khách sạn Hồ Gươm", thuDuc, "10.8560", "106.7760"),
+                doc(202L, "Nhà nghỉ Đà Lạt Xanh", thuDuc, "10.8570", "106.7770"),
+                doc(203L, "Mövenpick Resort Cam Ranh", thuDuc, "10.8580", "106.7780")));
         index.refresh();
 
         SearchProperties props = new SearchProperties(); // nearbyRadiusKm = 3
@@ -273,6 +277,54 @@ class HotelSearchDevServiceTest {
         ResSearchHotelDTO res = service.search(req);
         assertThat(res.getItems()).isEmpty();
         assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+    }
+
+    // ---- accents (asciifolding): with or without diacritics, any case ----
+
+    @Test
+    void noAccents_findsAccentedName() {
+        ResSearchHotelDTO res = search("ho guom");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NAME_MATCH);
+        assertThat(names(res)).containsExactly("Khách sạn Hồ Gươm");
+    }
+
+    @Test
+    void withAccents_anyCase_findsAccentedName() {
+        assertThat(names(search("Hồ Gươm"))).containsExactly("Khách sạn Hồ Gươm");
+        assertThat(names(search("HỒ GƯƠM"))).containsExactly("Khách sạn Hồ Gươm");
+    }
+
+    @Test
+    void fullNameWithoutAccents_isExactMatch() {
+        assertThat(names(search("khach san ho guom")).get(0)).isEqualTo("Khách sạn Hồ Gươm");
+    }
+
+    @Test
+    void dStroke_foldsToD() {
+        assertThat(names(search("da lat"))).containsExactly("Nhà nghỉ Đà Lạt Xanh");
+        assertThat(names(search("Đà Lạt"))).containsExactly("Nhà nghỉ Đà Lạt Xanh");
+        assertThat(names(search("đa"))).contains("Nhà nghỉ Đà Lạt Xanh");
+    }
+
+    @Test
+    void foreignAccents_areFoldedToo() {
+        ResSearchHotelDTO res = search("movenpick");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NAME_MATCH);
+        assertThat(names(res)).containsExactly("Mövenpick Resort Cam Ranh");
+    }
+
+    @Test
+    void typoWithoutAccents_stillFuzzyMatchesAccentedName() {
+        ResSearchHotelDTO res = search("guomm");
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).containsExactly("Khách sạn Hồ Gươm");
+    }
+
+    @Test
+    void fold_matchesTheIndexFolding() {
+        assertThat(HotelSearchDevService.fold("Đà Lạt")).isEqualTo("da lat");
+        assertThat(HotelSearchDevService.fold("Khách sạn Hồ Gươm")).isEqualTo("khach san ho guom");
+        assertThat(HotelSearchDevService.fold("Mövenpick")).isEqualTo("movenpick");
     }
 
     // ---- viewport / nearby (requirement section 8) ----

@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.text.Normalizer;
 import java.util.Locale;
 
 // Dev-only search-as-you-type over the Elasticsearch "hotels" index.
@@ -54,6 +55,10 @@ import java.util.Locale;
 //                             (wardId without provinceId is allowed)
 //   nothing selected       -> visible map box (if sent); no box -> no location filter
 // The map center is never a filter: it is only used for NEARBY.
+//
+// Matching ignores case AND Vietnamese/other accents: the index folds names
+// (asciifolding) and the input is folded the same way (fold()), so "ho guom"
+// finds "Khách sạn Hồ Gươm" and "Đà" finds "Da Nang".
 //
 // Input is validated with the Bean Validation rules on ReqSearchHotelDTO (the
 // controller does it with @Valid; search() checks again so direct callers are safe),
@@ -171,7 +176,7 @@ public class HotelSearchDevService {
     // dis_max keeps the HIGHEST tier score (not the sum), so every hotel in a
     // tier scores exactly the same.
     private static Query nameMatchQuery(String input) {
-        String lower = input.toLowerCase(Locale.ROOT);
+        String lower = fold(input);
         Query exact = Query.of(q -> q.term(t -> t.field("name.keyword").value(lower)));
         Query startsWith = Query.of(q -> q.prefix(p -> p.field("name.keyword").value(lower)));
         // match_phrase on edge n-grams: every input word must be the start of a
@@ -188,7 +193,7 @@ public class HotelSearchDevService {
     //   "oryginal" -> Fusion Original Saigon Centre (later word, 10)
     //   "occean"   -> Ocean Pearl Hotel (first word + word, 30) before Blue Ocean Suites (10)
     private static Query fuzzyQuery(String input, String fuzziness) {
-        String lower = input.toLowerCase(Locale.ROOT);
+        String lower = fold(input);
         Query firstWord = Query.of(q -> q.fuzzy(f -> f
                 .field("nameFirstWord").value(lower).fuzziness(fuzziness).prefixLength(1)));
         Query anyWord = Query.of(q -> q.match(m -> m
@@ -197,6 +202,15 @@ public class HotelSearchDevService {
                 .should(constant(firstWord, FUZZY_FIRST_WORD_SCORE))
                 .should(constant(anyWord, FUZZY_ANY_WORD_SCORE))
                 .minimumShouldMatch("1")));
+    }
+
+    // Lowercase + strip accents, like the index's lowercase + asciifolding, for the
+    // term-level queries (term / prefix / fuzzy) that send the value as-is.
+    // "đ" has no combining mark, so it is mapped by hand.
+    public static String fold(String input) {
+        String noMarks = Normalizer.normalize(input.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return noMarks.replace('đ', 'd');
     }
 
     private Query nearbyQuery(ReqSearchHotelDTO req) {

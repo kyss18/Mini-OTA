@@ -3,7 +3,7 @@
     "normalizer": {
       "lowercase_normalizer": {
         "type": "custom",
-        "filter": ["lowercase"]
+        "filter": ["lowercase", "asciifolding"]
       }
     },
     "filter": {
@@ -14,10 +14,15 @@
       }
     },
     "analyzer": {
+      "name_folded": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "filter": ["lowercase", "asciifolding"]
+      },
       "name_prefix_index": {
         "type": "custom",
         "tokenizer": "standard",
-        "filter": ["lowercase", "name_edge_ngram"]
+        "filter": ["lowercase", "asciifolding", "name_edge_ngram"]
       }
     }
   }

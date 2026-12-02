@@ -8,7 +8,12 @@ import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.Ward;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
+import com.Mini_OTA.rebuild.repository.BookingRepository;
+import com.Mini_OTA.rebuild.repository.DiscountRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
+import com.Mini_OTA.rebuild.repository.PanoramaHotspotRepository;
+import com.Mini_OTA.rebuild.repository.PanoramaSceneRepository;
+import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.WardRepository;
 import com.Mini_OTA.rebuild.search.documents.HotelsDocuments;
@@ -17,6 +22,8 @@ import com.Mini_OTA.rebuild.search.repository.HotelSearchRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.IndexOperations;
 import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,11 +49,27 @@ public class HotelDevService {
     private final RoomRepository roomRepository;
     private final MediaService mediaService;
     private final HotelSearchRepository hotelSearchRepository;
+    private final BookingRepository bookingRepository;
+    private final DiscountRepository discountRepository;
+    private final PanoramaHotspotRepository panoramaHotspotRepository;
+    private final PanoramaSceneRepository panoramaSceneRepository;
+    private final UserRepository userRepository;
+    private final ElasticsearchOperations elasticsearchOperations;
     private static final int REINDEX_BATCH = 500;
 
     public HotelDevService(HotelRepository hotelRepository, WardRepository wardRepository,
                            ApplicationEventPublisher eventPublisher, RoomRepository roomRepository,
-                           MediaService mediaService, HotelSearchRepository hotelSearchRepository) {
+                           MediaService mediaService, HotelSearchRepository hotelSearchRepository,
+                           BookingRepository bookingRepository, DiscountRepository discountRepository,
+                           PanoramaHotspotRepository panoramaHotspotRepository,
+                           PanoramaSceneRepository panoramaSceneRepository, UserRepository userRepository,
+                           ElasticsearchOperations elasticsearchOperations) {
+        this.elasticsearchOperations = elasticsearchOperations;
+        this.bookingRepository = bookingRepository;
+        this.discountRepository = discountRepository;
+        this.panoramaHotspotRepository = panoramaHotspotRepository;
+        this.panoramaSceneRepository = panoramaSceneRepository;
+        this.userRepository = userRepository;
         this.hotelSearchRepository = hotelSearchRepository;
         this.hotelRepository = hotelRepository;
         this.wardRepository = wardRepository;
@@ -125,10 +148,74 @@ public class HotelDevService {
         this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(id)));
     }
 
+    public record DeleteAllResult(int deletedHotels, long deletedRooms, long deletedBookings,
+                                  long deletedDiscounts, int deletedUsers) {
+    }
+
+    // Wipes EVERY hotel and everything hanging off it, in one transaction, in
+    // foreign-key order:
+    //   1. panorama hotspots + scenes (scene -> hotel/media, no cascade)
+    //   2. hotel + room media (R2 files removed after commit)
+    //   3. all bookings (every booking is for rooms; cascades booking rooms,
+    //      nights, applied discounts)
+    //   4. all discounts (discount -> hotel, no cascade)
+    //   5. the hotels: cascades rooms (images, wishlists, reviews), hotel
+    //      reviews and the users linked to the hotel (User.hotel: owners/staff,
+    //      with their wishlists/reviews)
+    //   6. Elasticsearch documents, after commit
+    // Users without a hotel (admins, customers) are kept. Calling again -> all 0.
+    @Transactional(rollbackFor = Exception.class)
+    public DeleteAllResult deleteAll() {
+        List<Hotel> hotels = this.hotelRepository.findAll();
+        long rooms = this.roomRepository.count();
+        long bookings = this.bookingRepository.count();
+        long discounts = this.discountRepository.count();
+        int users = (int) this.userRepository.countByHotelIsNotNull();
+
+        this.panoramaHotspotRepository.deleteAllInBatch();
+        this.panoramaSceneRepository.deleteAllInBatch();
+
+        for (Hotel hotel : hotels) {
+            for (Room room : this.roomRepository.findByHotel_Id(hotel.getId())) {
+                this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
+            }
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, hotel.getId());
+        }
+
+        this.bookingRepository.deleteAll();
+        this.bookingRepository.flush();
+        this.discountRepository.deleteAll();
+        this.discountRepository.flush();
+
+        for (Hotel hotel : hotels) {
+            this.hotelRepository.delete(hotel);
+            // Remove from Elasticsearch after commit.
+            this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(hotel.getId())));
+        }
+        this.hotelRepository.flush();
+        return new DeleteAllResult(hotels.size(), rooms, bookings, discounts, users);
+    }
+
     // Copies every MySQL hotel into Elasticsearch, 500 at a time. Does NOT
     // delete the index first; saving the same _id just overwrites. Runs
     // synchronously (not through the after-commit listener). Returns the count.
     @Transactional(readOnly = true)
+    // Rebuilds the Elasticsearch "hotels" index from scratch: deletes it,
+    // recreates it with the CURRENT settings + mapping (hotels-settings.json +
+    // HotelsDocuments), then copies every MySQL hotel into it (reindexAll).
+    // Needed once after a mapping/analyzer change; MySQL is only read.
+    // Search returns nothing for the second or two it takes.
+    public long rebuildIndex() {
+        IndexOperations index = this.elasticsearchOperations.indexOps(HotelsDocuments.class);
+        if (index.exists()) {
+            index.delete();
+        }
+        index.createWithMapping();
+        long count = reindexAll();
+        index.refresh();
+        return count;
+    }
+
     public long reindexAll() {
         long count = 0;
         Page<Hotel> page = this.hotelRepository.findAll(PageRequest.of(0, REINDEX_BATCH, Sort.by("id")));

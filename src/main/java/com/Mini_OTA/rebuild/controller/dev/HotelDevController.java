@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 // Dev-only, public, no validation: bulk-create hotels from a list of the
 // same DTO used by POST /api/v1/hotels.
@@ -45,11 +46,20 @@ public class HotelDevController {
     }
 
     // One click, no body: create the 100 real hotels (with rooms) from
-    // seed/hotels-rooms.json, each owned by a fake owner
-    // seed.owner{N}@miniota.local / 123456. Already-seeded hotels are skipped.
+    // seed/hotels-rooms.json plus the Vietnamese-named hotels from
+    // seed/hotels-vi.json, each owned by a fake owner (seed.owner{N} /
+    // seed.vi.owner{N} @miniota.local, password 123456). Already-seeded hotels are skipped.
     @PostMapping("/hotels/seed")
     public ResponseEntity<HotelSeedDevService.SeedResult> seed() throws IOException {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelSeedDevService.seed());
+    }
+
+    // Delete only the Vietnamese-named seed hotels (seed/hotels-vi.json, owners
+    // seed.vi.owner{N}@miniota.local) with their rooms, media and owners.
+    // The 100 hotels from hotels-rooms.json are kept. Calling again -> 0.
+    @DeleteMapping("/hotels/seed/vi")
+    public ResponseEntity<HotelSeedDevService.DeleteResult> deleteVietnameseSeed() throws NotFound {
+        return ResponseEntity.ok(this.hotelSeedDevService.deleteVietnamese());
     }
 
     // Search hotels in Elasticsearch. Everything (paging included) comes from the JSON
@@ -58,6 +68,14 @@ public class HotelDevController {
     @PostMapping("/hotels/search")
     public ResponseEntity<ResSearchHotelDTO> search(@Valid @RequestBody ReqSearchHotelDTO req) {
         return ResponseEntity.ok(this.hotelSearchDevService.search(req));
+    }
+
+    // Rebuild the Elasticsearch index: delete "hotels", recreate it with the current
+    // mapping (e.g. after adding asciifolding), then copy every MySQL hotel into it.
+    // Call once after a mapping change. Returns how many hotels were indexed.
+    @PostMapping("/hotels/index/rebuild")
+    public ResponseEntity<Map<String, Long>> rebuildIndex() {
+        return ResponseEntity.ok(Map.of("indexedHotels", this.hotelDevService.rebuildIndex()));
     }
 
     // Copy every MySQL hotel into Elasticsearch (does not delete the index).
@@ -77,6 +95,14 @@ public class HotelDevController {
     @PutMapping("/hotel")
     public ResponseEntity<Hotel> update(@RequestBody ReqUpdateHotelDTO dto) throws NotFound {
         return ResponseEntity.ok(this.hotelDevService.update(dto));
+    }
+
+    // DANGER (dev only): delete EVERY hotel with its rooms, media, panoramas,
+    // discounts, all bookings, and the users linked to a hotel (owners/staff).
+    // Users without a hotel are kept. Removed from Elasticsearch after commit.
+    @DeleteMapping("/hotels/all")
+    public ResponseEntity<HotelDevService.DeleteAllResult> deleteAll() {
+        return ResponseEntity.ok(this.hotelDevService.deleteAll());
     }
 
     // Delete without owner/permission check; removed from Elasticsearch after commit.
