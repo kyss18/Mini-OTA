@@ -4,12 +4,14 @@ import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleUpdateRequest;
+import com.Mini_OTA.rebuild.domain.response.Role.ResRoleOption;
 import com.Mini_OTA.rebuild.repository.PermissionsRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -64,6 +66,15 @@ public class RoleService {
     //get all role
     public List<Role> get_all_role(){
         return this.roleRepository.findAllRoles();
+    }
+    // GET /api/v1/admin/roles/options — role dropdown for the admin user
+    // filter. Every role (no permission join, so roles without permissions
+    // are included too), strongest rank first (level ASC), then name.
+    public List<ResRoleOption> getRoleOptions(){
+        return this.roleRepository.findAll(Sort.by(Sort.Order.asc("level"), Sort.Order.asc("roleName")))
+                .stream()
+                .map(r -> new ResRoleOption(r.getId(), r.getRoleName()))
+                .toList();
     }
     //update role exclude permission
     public Role update_role(RoleUpdateRequest roleUpdateRequest,Long id) throws NotFound,Forbidden {

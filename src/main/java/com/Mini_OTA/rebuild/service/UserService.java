@@ -4,10 +4,11 @@ import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Users.*;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUserPaginate;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.specification.UserSpecification;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
@@ -234,11 +235,11 @@ public class UserService {
         throw new ExceptMessage("Id isn't exist");
     }
     //@Cacheable(value = "users_paginate", key = "#id")
-    public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable){
+    public ResUserPaginate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
         Page<User> page = this.userRepository.findAll(specification, pageable);
-        ResUserPagniate resUserPagniate=new ResUserPagniate();
+        ResUserPaginate resUserPaginate=new ResUserPaginate();
         Meta metaGet=new Meta();
         metaGet.setCurrent(current);
         metaGet.setPageSize(pageSize);
@@ -267,12 +268,17 @@ public class UserService {
             resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
         });
-        resUserPagniate.setMeta(metaGet);
-        resUserPagniate.setResult(resUserList);
+        resUserPaginate.setMeta(metaGet);
+        resUserPaginate.setResult(resUserList);
 
-        return resUserPagniate;
+        return resUserPaginate;
     }
-    public ResUserPagniate fetch_all_permission(Pageable pageable) throws NotFound {
+    // GET /api/v1/admin/users — UserController.searchUsers. Same visibility
+    // rule as before (only users whose role.level > caller's level, role-less
+    // users hidden) with the optional emailName/emailDomain/roleId filters
+    // AND-ed on top (UserSpecification.search). Filtering happens in the
+    // query, before pagination/sorting.
+    public ResUserPaginate searchUsers(UserSearchRequest req, Pageable pageable) {
         Long callerId = JwtUtils.getIdUserLogin();
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
@@ -283,9 +289,9 @@ public class UserService {
 
         int current = pageable.getPageNumber() + 1;
         int pageSize = pageable.getPageSize();
-        Page<User> page = this.userRepository.findAllByEffectiveRoleLevelGreaterThan(level_user, pageable);
+        Page<User> page = this.userRepository.findAll(UserSpecification.search(req, level_user), pageable);
 
-        ResUserPagniate resUserPagniate = new ResUserPagniate();
+        ResUserPaginate resUserPaginate = new ResUserPaginate();
         Meta metaGet = new Meta();
         metaGet.setCurrent(current);
         metaGet.setPageSize(pageSize);
@@ -309,10 +315,10 @@ public class UserService {
             resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
         });
-        resUserPagniate.setMeta(metaGet);
-        resUserPagniate.setResult(resUserList);
+        resUserPaginate.setMeta(metaGet);
+        resUserPaginate.setResult(resUserList);
 
-        return resUserPagniate;
+        return resUserPaginate;
     }
     //User update own
     public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
@@ -374,7 +380,7 @@ public class UserService {
     // request must actually change something, 4) apply only the fields sent.
     public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
         // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
-        // u.roles) for both — same query fetch_all_permission already uses —
+        // u.roles) for both — same query searchUsers already uses —
         // so the role level check below doesn't trigger a second lazy load.
         User targetUser = this.userRepository.updateUserALL(userId)
                 .orElseThrow(() -> new NotFound("User not found"));
@@ -384,7 +390,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFound("User not found"));
 
         // 2) Never yourself, never someone at your level or higher (smaller
-        // level number = higher rank — same convention as fetch_all_permission
+        // level number = higher rank — same convention as searchUsers
         // / RoleService). Effective level = the lowest (= strongest) role a
         // user holds.
         //

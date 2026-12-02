@@ -27,12 +27,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select u from User u left join fetch u.roleEntity r where u.id=:id")
     Optional<User> updateUserALL(Long id);
 
-    @Query(
-            value = "select u from User u join fetch u.roleEntity r where r.level > :level",
-            countQuery = "select count(u) from User u join u.roleEntity r where r.level > :level"
-    )
-    Page<User> findAllByEffectiveRoleLevelGreaterThan(@Param("level") Integer level, Pageable pageable);
-
     @Query("select u from User u left join fetch u.roleEntity where u.id in :ids")
     List<User> findAllWithRoleByIdIn(@Param("ids") Set<Long> ids);
 

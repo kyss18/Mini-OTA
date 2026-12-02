@@ -7,7 +7,7 @@ import lombok.Setter;
 import java.util.List;
 @Getter
 @Setter
-public class ResUserPagniate {
+public class ResUserPaginate {
     private Meta meta;
     private List<ResUser> result;
 }
