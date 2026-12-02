@@ -343,6 +343,68 @@ class HotelSearchDevServiceTest {
         ResSearchHotelDTO res = service.search(hanoiViewport("Indgo"));
         assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
         assertThat(names(res)).containsExactly("Indigo Sparrow Inn");
+        assertThat(res.isOutsideMapArea()).isFalse();
+    }
+
+    // ---- whole-country fallback: no province/ward, nothing matches inside the map ----
+
+    @Test
+    void hanoiViewport_matchInsideBox_staysInsideTheBox() {
+        ResSearchHotelDTO res = service.search(hanoiViewport("Sparrow"));
+        assertThat(names(res)).doesNotContain("West Lake Sparrow Resort");
+        assertThat(res.isOutsideMapArea()).isFalse();
+    }
+
+    @Test
+    void hanoiViewport_nameOnlyInHcm_fallsBackToWholeCountry() {
+        ResSearchHotelDTO res = service.search(hanoiViewport("Fusion"));
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NAME_MATCH);
+        assertThat(names(res)).containsExactly("Fusion Original Saigon Centre", "Fusion Suites Saigon");
+        assertThat(res.isOutsideMapArea()).isTrue();
+    }
+
+    @Test
+    void hanoiViewport_typoOnlyInHcm_fallsBackToWholeCountryFuzzy() {
+        ResSearchHotelDTO res = service.search(hanoiViewport("fussion"));
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
+        assertThat(names(res)).contains("Fusion Original Saigon Centre", "Fusion Suites Saigon");
+        assertThat(res.isOutsideMapArea()).isTrue();
+    }
+
+    @Test
+    void wholeCountryFallback_keepsTypeAndFlagPastTheLastPage() {
+        ReqSearchHotelDTO req = hanoiViewport("Fusion");
+        req.setSize(1);
+        req.setPage(0);
+        ResSearchHotelDTO first = service.search(req);
+        assertThat(first.isHasNext()).isTrue();
+        assertThat(first.isOutsideMapArea()).isTrue();
+
+        req.setPage(5);
+        ResSearchHotelDTO past = service.search(req);
+        assertThat(past.getItems()).isEmpty();
+        assertThat(past.getMatchType()).isEqualTo(SearchMatchType.NAME_MATCH);
+        assertThat(past.isOutsideMapArea()).isTrue();
+    }
+
+    @Test
+    void wardSelected_neverWidens() {
+        ReqSearchHotelDTO req = hcmViewport("Sparrow");
+        req.setProvinceId("01");
+        req.setWardId("00004");
+        ResSearchHotelDTO res = service.search(req);
+        assertThat(res.getItems()).isEmpty();
+        assertThat(res.isOutsideMapArea()).isFalse();
+    }
+
+    @Test
+    void noMatchAnywhere_isNearby_notOutsideMapArea() {
+        ReqSearchHotelDTO req = hanoiViewport("xyz");
+        req.setCenterLat(HN_CENTER_LAT);
+        req.setCenterLon(HN_CENTER_LON);
+        ResSearchHotelDTO res = service.search(req);
+        assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NEARBY);
+        assertThat(res.isOutsideMapArea()).isFalse();
     }
 
     @Test

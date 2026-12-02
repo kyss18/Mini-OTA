@@ -56,6 +56,12 @@ import java.util.Locale;
 //   nothing selected       -> visible map box (if sent); no box -> no location filter
 // The map center is never a filter: it is only used for NEARBY.
 //
+// Whole-country fallback (nothing selected + map box sent, name typed only):
+//   NAME_MATCH in box -> NAME_MATCH anywhere -> FUZZY in box -> FUZZY anywhere -> NEARBY.
+//   A result found outside the box has outsideMapArea = true so the frontend can
+//   move the map to it ("nikko" with the map over Hanoi -> Hotel Nikko Saigon).
+//   BROWSE and NEARBY never widen; a selected province/ward never widens.
+//
 // Matching ignores case AND Vietnamese/other accents: the index folds names
 // (asciifolding) and the input is folded the same way (fold()), so "ho guom"
 // finds "Khách sạn Hồ Gươm" and "Đà" finds "Da Nang".
@@ -102,33 +108,55 @@ public class HotelSearchDevService {
         ReqSearchHotelDTO req = normalize(input);
         int page = req.pageOrDefault();
         int size = req.sizeOrDefault();
-        List<Query> filters = locationFilters(req);
+        List<Query> filters = locationFilters(req, true);
 
         if (req.getName() == null) {
             return run(SearchMatchType.BROWSE, Query.of(q -> q.matchAll(m -> m)), filters,
-                    List.of(BY_NAME, BY_ID), false, page, size);
+                    List.of(BY_NAME, BY_ID), false, false, page, size);
         }
+
+        // "All destinations" + a map: if the name matches nothing inside the map,
+        // search the same name over the whole country (outsideMapArea = true).
+        boolean canWiden = req.getProvinceId() == null && req.getWardId() == null && req.hasViewport();
+        List<Query> wideFilters = locationFilters(req, false);
+        List<SortOptions> byScore = List.of(BY_SCORE, BY_NAME, BY_ID);
 
         String name = req.getName();
         ResSearchHotelDTO result = run(SearchMatchType.NAME_MATCH, nameMatchQuery(name), filters,
-                List.of(BY_SCORE, BY_NAME, BY_ID), false, page, size);
+                byScore, false, false, page, size);
+        if (result == null && canWiden) {
+            result = run(SearchMatchType.NAME_MATCH, nameMatchQuery(name), wideFilters,
+                    byScore, false, true, page, size);
+        }
         if (result != null) {
             return result;
         }
         if (name.length() >= FUZZY_MIN_LENGTH) {
-            for (String fuzziness : List.of(FUZZY_STRICT, FUZZY_LOOSE)) {
-                result = run(SearchMatchType.FUZZY_MATCH, fuzzyQuery(name, fuzziness), filters,
-                        List.of(BY_SCORE, BY_NAME, BY_ID), false, page, size);
-                if (result != null) {
-                    return result;
-                }
+            result = fuzzy(name, filters, false, page, size);
+            if (result == null && canWiden) {
+                result = fuzzy(name, wideFilters, true, page, size);
+            }
+            if (result != null) {
+                return result;
             }
         }
         if (req.hasCenter()) {
             result = run(SearchMatchType.NEARBY, nearbyQuery(req), filters,
-                    List.of(byDistance(req), BY_ID), true, page, size);
+                    List.of(byDistance(req), BY_ID), true, false, page, size);
         }
         return result != null ? result : empty(SearchMatchType.NEARBY, page, size);
+    }
+
+    // STRICT fuzziness first, LOOSE only if STRICT finds nothing (same filters).
+    private ResSearchHotelDTO fuzzy(String name, List<Query> filters, boolean outsideMapArea, int page, int size) {
+        for (String fuzziness : List.of(FUZZY_STRICT, FUZZY_LOOSE)) {
+            ResSearchHotelDTO result = run(SearchMatchType.FUZZY_MATCH, fuzzyQuery(name, fuzziness), filters,
+                    List.of(BY_SCORE, BY_NAME, BY_ID), false, outsideMapArea, page, size);
+            if (result != null) {
+                return result;
+            }
+        }
+        return null;
     }
 
     // ---- validation + normalization ----
@@ -234,7 +262,8 @@ public class HotelSearchDevService {
     }
 
     // Location filter shared by every result type; see the class comment.
-    private static List<Query> locationFilters(ReqSearchHotelDTO req) {
+    // withViewport = false drops the map box (used for the whole-country fallback).
+    private static List<Query> locationFilters(ReqSearchHotelDTO req, boolean withViewport) {
         List<Query> filters = new ArrayList<>();
         boolean province = req.getProvinceId() != null;
         boolean ward = req.getWardId() != null;
@@ -246,7 +275,7 @@ public class HotelSearchDevService {
         }
         // Province only = the whole province, ignore the map.
         boolean useMap = ward || !province;
-        if (useMap && req.hasViewport()) {
+        if (withViewport && useMap && req.hasViewport()) {
             filters.add(Query.of(q -> q.geoBoundingBox(g -> g
                     .field("location")
                     .boundingBox(b -> b.tlbr(t -> t
@@ -265,7 +294,8 @@ public class HotelSearchDevService {
     // Runs one result type. Returns null when the FULL result set is empty
     // (except BROWSE), so the caller can fall through to the next type.
     private ResSearchHotelDTO run(SearchMatchType type, Query main, List<Query> filters,
-                                 List<SortOptions> sorts, boolean withDistance, int page, int size) {
+                                 List<SortOptions> sorts, boolean withDistance, boolean outsideMapArea,
+                                 int page, int size) {
         long from = (long) page * size;
         boolean beyondWindow = from + size > MAX_RESULT_WINDOW;
 
@@ -288,7 +318,7 @@ public class HotelSearchDevService {
                         .map(hit -> ResSearchHotelItemDTO.from(hit.getContent(), withDistance ? distanceKm(hit) : null))
                         .toList();
         boolean hasNext = !beyondWindow && from + size < Math.min(total, MAX_RESULT_WINDOW);
-        return new ResSearchHotelDTO(type, items, page, size, hasNext);
+        return new ResSearchHotelDTO(type, items, page, size, hasNext, outsideMapArea);
     }
 
     // The geo-distance sort is the first sort for NEARBY, so its value is the distance in km.

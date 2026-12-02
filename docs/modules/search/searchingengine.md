@@ -22,6 +22,12 @@ Users search hotels by entering a full or partial name. Elasticsearch returns ma
 
 Apply the same location filters to every result type (name matches, typo suggestions, nearby, browse).
 
+**Whole-country fallback.** When no province, city or ward is selected, a visible map was sent, and a name was typed:
+if the name matches nothing inside the map, search the same name across the whole country.
+Order: NAME_MATCH in map → NAME_MATCH anywhere → FUZZY_MATCH in map → FUZZY_MATCH anywhere → NEARBY.
+Results found outside the map return `outsideMapArea: true`, so the frontend can move the map to them
+and show "Showing results outside this map area". BROWSE and NEARBY never widen, and a selected province or ward never widens.
+
 ### Search order
 1. **NAME_MATCH** – Match the input against the beginning of any word in the hotel name, ignoring capitalization. Rank: exact full-name match first, then names that start with the input, then names with a matching word later in the name. Break ties by hotel name, then hotel ID.
 2. **FUZZY_MATCH** – Only if NAME_MATCH has zero results in the search area. Only for input of at least 3 characters (shorter input skips to NEARBY). Check for typos against **any word** of each eligible hotel's name; a typo match on the first word ranks higher (so `occean` suggests Ocean Pearl Hotel and Ocean View Resort, then Blue Ocean Suites; `oryginal` suggests Fusion Original Saigon Centre).
@@ -29,7 +35,7 @@ Apply the same location filters to every result type (name matches, typo suggest
 4. **BROWSE** – If the name input is blank, return hotels in the search area.
 
 ### Pagination and response
-- Response fields: `matchType`, `items`, `page`, `size`, `hasNext`.
+- Response fields: `matchType`, `items`, `page`, `size`, `hasNext`, `outsideMapArea` (true only for the whole-country fallback).
 - Choose the result type based on whether the **full** search (not the current page) has matches. Requesting a page beyond the last result returns an empty page with the **same** result type.
 - The frontend resets to page 0 when the search text or a location filter changes; the backend just honors the requested page.
 - Clamp page size to a configurable maximum, and respect Elasticsearch's 10,000-result window.
@@ -102,6 +108,10 @@ Sample data (search radius 3 km):
 | 13 | Map, size 2 | `Oc`, page 0 | 1, 2; hasNext true | NAME_MATCH |
 | 14 | Map, size 2 | `Oc`, page 1 | 3; hasNext false | NAME_MATCH |
 | 15 | Map, size 2 | `Oc`, page 5 | empty; hasNext false | NAME_MATCH |
+| 16 | Map | `Breeze` | 7; outsideMapArea true | NAME_MATCH |
+| 17 | Map | `Breez` | 7; outsideMapArea true | NAME_MATCH |
+| 18 | Map | `Brieze` | 7; outsideMapArea true | FUZZY_MATCH |
+| 19 | Province 01 + ward 00004 + map | `Breeze` | empty (no widening) | NEARBY |
 
 Sync tests:
 - Create a hotel → an UPSERT outbox row exists, and the hotel appears in Elasticsearch shortly after.
