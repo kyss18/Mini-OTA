@@ -207,6 +207,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(
                         authz -> authz
+                                // Must come before PUBLIC_GET_ENDPOINTS: "/api/v1/rooms/*" also matches it.
+                                .requestMatchers(HttpMethod.GET, "/api/v1/rooms/me").authenticated()
                                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()

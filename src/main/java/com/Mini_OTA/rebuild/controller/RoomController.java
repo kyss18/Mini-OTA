@@ -93,6 +93,8 @@ public class RoomController {
     public ResponseEntity<Room> delete_relationship_room(@Valid @RequestBody ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
         return ResponseEntity.ok(this.roomService.delete_relationship_room((reqDelRoomAmenityDTO)));
     }
+    // JWT only, no permission needed: rooms of the caller's own hotel (User.hotel),
+    // 403 if they have none. See SecurityConfig for the authenticated() rule.
     @GetMapping("/rooms/me")
     @ResponseBody
     @ApiMessage("Get all room from User")

@@ -50,6 +50,14 @@ Related: [RoomImageController](RoomImageController.md) (photos), [RoomTypeContro
   ```
 - Not found → `400` (`ExceptMessage` "This room is not exist").
 
+## `GET /api/v1/rooms/me`
+
+- **Auth:** valid JWT only, no permission needed.
+- **Purpose:** list every room of the caller's own hotel. No hotel id is sent: the hotel is the one linked to the JWT user (`User.hotel`), so staff linked to the hotel can call it too.
+- **Response** — `data`: array of `Room` (same shape as in `POST /api/v1/rooms`), not paginated; `[]` if the hotel has no rooms.
+- **`401`** — missing or invalid JWT.
+- **`403`** — the caller is not linked to any hotel ("You do not own any hotel").
+
 ## `GET /api/v1/hotel/{id_hotel}/rooms`
 
 - **Auth:** Public (`SecurityConfig.PUBLIC_GET_ENDPOINTS`, no `@PreAuthorize`).

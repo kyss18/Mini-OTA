@@ -473,8 +473,13 @@ public class RoomService {
     }
     public List<Room> show_available_room() throws ExceptMessage{
         Long user_id= JwtUtils.getIdUserLogin();
-       return this.roomRepository.findAllRoomByUser(user_id);
-
+        User caller = this.userRepository.findById(user_id).orElse(null);
+        if (caller == null || caller.getHotel() == null){
+            throw new Forbidden("You do not own any hotel");
+        }
+        List<Room> rooms = this.roomRepository.findAllRoomByUser(user_id);
+        attachDiscountTags(rooms);
+        return rooms;
     }
 
     // POST /api/v1/rooms/unavailable-ranges — công khai, không cần token.
