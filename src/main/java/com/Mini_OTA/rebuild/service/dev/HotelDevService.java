@@ -1,10 +1,12 @@
 package com.Mini_OTA.rebuild.service.dev;
 
+import com.Mini_OTA.rebuild.domain.Confict;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.Province;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.Ward;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
@@ -15,6 +17,7 @@ import com.Mini_OTA.rebuild.repository.PanoramaHotspotRepository;
 import com.Mini_OTA.rebuild.repository.PanoramaSceneRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.WardRepository;
 import com.Mini_OTA.rebuild.search.documents.HotelsDocuments;
 import com.Mini_OTA.rebuild.search.event.HotelDeletedEvent;
@@ -25,6 +28,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
 import com.Mini_OTA.rebuild.service.MediaService;
+import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
@@ -47,6 +51,7 @@ public class HotelDevService {
     private final WardRepository wardRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final RoomRepository roomRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final MediaService mediaService;
     private final HotelSearchRepository hotelSearchRepository;
     private final BookingRepository bookingRepository;
@@ -55,6 +60,7 @@ public class HotelDevService {
     private final PanoramaSceneRepository panoramaSceneRepository;
     private final UserRepository userRepository;
     private final ElasticsearchOperations elasticsearchOperations;
+    private final RoomService roomService;
     private static final int REINDEX_BATCH = 500;
 
     public HotelDevService(HotelRepository hotelRepository, WardRepository wardRepository,
@@ -63,7 +69,10 @@ public class HotelDevService {
                            BookingRepository bookingRepository, DiscountRepository discountRepository,
                            PanoramaHotspotRepository panoramaHotspotRepository,
                            PanoramaSceneRepository panoramaSceneRepository, UserRepository userRepository,
-                           ElasticsearchOperations elasticsearchOperations) {
+                           ElasticsearchOperations elasticsearchOperations, RoomTypeRepository roomTypeRepository,
+                           RoomService roomService) {
+        this.roomTypeRepository = roomTypeRepository;
+        this.roomService = roomService;
         this.elasticsearchOperations = elasticsearchOperations;
         this.bookingRepository = bookingRepository;
         this.discountRepository = discountRepository;
@@ -142,7 +151,17 @@ public class HotelDevService {
         for (Room room : this.roomRepository.findByHotel_Id(id)) {
             this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
         }
+        for (RoomType roomType : this.roomTypeRepository.findByHotelIdOrderByIdAsc(id)) {
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
+        }
         this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
+        // Room.bookingRooms không còn cascade xoá lịch sử booking -> hotel còn
+        // booking thì 409 (giống HotelService.delete_hotel) thay vì lỗi khoá ngoại 500.
+        if (this.roomRepository.countBookingsByHotelId(id) > 0) {
+            throw new Confict("Hotel has bookings and cannot be deleted");
+        }
+        // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
+        this.roomService.deleteRoomsOfHotel(id);
         this.hotelRepository.deleteById(id);
         // Remove from Elasticsearch after commit.
         this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(id)));
@@ -179,6 +198,9 @@ public class HotelDevService {
             for (Room room : this.roomRepository.findByHotel_Id(hotel.getId())) {
                 this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
             }
+            for (RoomType roomType : this.roomTypeRepository.findByHotelIdOrderByIdAsc(hotel.getId())) {
+                this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
+            }
             this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, hotel.getId());
         }
 
@@ -188,6 +210,8 @@ public class HotelDevService {
         this.discountRepository.flush();
 
         for (Hotel hotel : hotels) {
+            // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
+            this.roomService.deleteRoomsOfHotel(hotel.getId());
             this.hotelRepository.delete(hotel);
             // Remove from Elasticsearch after commit.
             this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(hotel.getId())));

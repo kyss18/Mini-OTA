@@ -10,6 +10,7 @@ import com.Mini_OTA.rebuild.search.dto.ResSearchHotelDTO;
 import com.Mini_OTA.rebuild.service.dev.HotelDevService;
 import com.Mini_OTA.rebuild.service.dev.HotelSearchDevService;
 import com.Mini_OTA.rebuild.service.dev.HotelSeedDevService;
+import com.Mini_OTA.rebuild.service.dev.RoomTypeSeedDevService;
 
 import jakarta.validation.Valid;
 import java.io.IOException;
@@ -37,12 +38,14 @@ public class HotelDevController {
     private final HotelDevService hotelDevService;
     private final HotelSearchDevService hotelSearchDevService;
     private final HotelSeedDevService hotelSeedDevService;
+    private final RoomTypeSeedDevService roomTypeSeedDevService;
 
     public HotelDevController(HotelDevService hotelDevService, HotelSearchDevService hotelSearchDevService,
-                              HotelSeedDevService hotelSeedDevService) {
+                              HotelSeedDevService hotelSeedDevService, RoomTypeSeedDevService roomTypeSeedDevService) {
         this.hotelDevService = hotelDevService;
         this.hotelSearchDevService = hotelSearchDevService;
         this.hotelSeedDevService = hotelSeedDevService;
+        this.roomTypeSeedDevService = roomTypeSeedDevService;
     }
 
     // One click, no body: create the 100 real hotels (with rooms) from
@@ -52,6 +55,15 @@ public class HotelDevController {
     @PostMapping("/hotels/seed")
     public ResponseEntity<HotelSeedDevService.SeedResult> seed() throws IOException {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.hotelSeedDevService.seed());
+    }
+
+    // One click, no body: give every hotel that has NO room type the 3 sample
+    // types Standard / Deluxe / Suite (price, capacity, policy, description,
+    // thumbnail, 2 images, ROOM amenities). No physical rooms. averagePrice is
+    // recalculated. Hotels that already have a room type are skipped -> 2nd call creates 0.
+    @PostMapping("/room-types/seed")
+    public ResponseEntity<RoomTypeSeedDevService.SeedResult> seedRoomTypes() {
+        return ResponseEntity.status(HttpStatus.CREATED).body(this.roomTypeSeedDevService.seed());
     }
 
     // Delete only the Vietnamese-named seed hotels (seed/hotels-vi.json, owners

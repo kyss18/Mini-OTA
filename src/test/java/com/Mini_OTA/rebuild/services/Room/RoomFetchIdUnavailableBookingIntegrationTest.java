@@ -2,10 +2,14 @@ package com.Mini_OTA.rebuild.services.Room;
 
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.BookingRoom;
+import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.BookingRepository;
+import com.Mini_OTA.rebuild.repository.HotelRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -39,23 +43,35 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
     private BookingRepository bookingRepository;
     @Autowired
     private RoomService roomService;
+    @Autowired
+    private HotelRepository hotelRepository;
+    @Autowired
+    private RoomTypeRepository roomTypeRepository;
 
     // The booking window RoomService.fetch_id will compute for this run.
     private final LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
     private final LocalDate maxDate = LocalDate.now().plusMonths(2);
 
+    // Room cần hotel + roomType (NOT NULL); giá nằm ở RoomType.
     private Room newRoom() {
+        Hotel hotel = new Hotel();
+        hotel.setName("IT Hotel " + UUID.randomUUID());
+        hotel = hotelRepository.save(hotel);
+
+        RoomType type = new RoomType();
+        type.setName("IT Type " + UUID.randomUUID());
+        type.setPrice(new BigDecimal("1000000"));
+        type.setCapacity(2);
+        type.setThumbnail("https://example.com/it-room.jpg");
+        type.setDescription("integration test room type");
+        type.setCancellationPolicy(true);
+        type.setHotel(hotel);
+        type = roomTypeRepository.save(type);
+
         Room room = new Room();
-        room.setName("IT Room " + UUID.randomUUID());
-        room.setPrice(new BigDecimal("1000000"));
-        room.setCapacity(2);
-        room.setThumbnail("https://example.com/it-room.jpg");
-        room.setDescription("integration test room");
-        room.setAllowSmoking(false);
-        room.setAllowPets(false);
-        room.setCancellationPolicy(true);
-        // hotel left null — fetch_id never dereferences room.getHotel(); Room.hotel
-        // is nullable in the schema (Database.md).
+        room.setRoomNumber("IT" + UUID.randomUUID().toString().substring(0, 8));
+        room.setHotel(hotel);
+        room.setRoomType(type);
         return roomRepository.save(room);
     }
 
@@ -71,7 +87,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         BookingRoom bookingRoom = new BookingRoom();
         bookingRoom.setBooking(booking);
         bookingRoom.setRoom(room);
-        bookingRoom.setPricePerNight(room.getPrice());
+        bookingRoom.setPricePerNight(room.getRoomType().getPrice());
         booking.setBookingRooms(List.of(bookingRoom));
 
         return bookingRepository.save(booking);
@@ -93,7 +109,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
 
             assertEquals(minDate, dto.getMinDate());
             assertEquals(maxDate, dto.getMaxDate());
@@ -121,7 +137,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
 
             assertTrue(dto.getUnavailableRanges().isEmpty());
         }
@@ -135,7 +151,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
 
             assertTrue(dto.getUnavailableRanges().isEmpty());
         }

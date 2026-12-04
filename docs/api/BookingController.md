@@ -17,6 +17,7 @@ Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/contro
   `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`). No discount code is sent: the backend applies the best active discount per room per night and returns `subtotalAmount`, `discountAmount`, `payableAmount` (= `totalAmount`) and `rooms[].discounts[]` — see [DiscountController](DiscountController.md#booking-and-payment).
 - **Response:** `201 Created`, `data`: the created `Booking` (booked by the currently authenticated user).
 - Returns a `400` with an array of errors if the room is unavailable for the given dates.
+- Returns `409` (error array) if any room has `status = MAINTENANCE` ("Room {id} is under maintenance and cannot be booked"). The price per night is the room's room type `price`; `rooms[].roomName` is `"<room type name> - <room number>"`.
 
 ## `GET /api/v1/bookings`
 

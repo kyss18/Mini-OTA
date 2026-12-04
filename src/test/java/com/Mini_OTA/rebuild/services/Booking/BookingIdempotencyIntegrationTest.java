@@ -3,11 +3,13 @@ package com.Mini_OTA.rebuild.services.Booking;
 import com.Mini_OTA.rebuild.domain.Confict;
 import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.UnprocessableEntity;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
 import com.Mini_OTA.rebuild.repository.BookingRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +55,11 @@ public class BookingIdempotencyIntegrationTest {
     @Autowired
     private HotelRepository hotelRepository;
 
+    @Autowired
+    private RoomTypeRepository roomTypeRepository;
+
     private final List<Long> roomIds = new ArrayList<>();
+    private final List<Long> roomTypeIds = new ArrayList<>();
     private final List<Long> hotelIds = new ArrayList<>();
     private final List<String> keys = new ArrayList<>();
 
@@ -63,7 +69,9 @@ public class BookingIdempotencyIntegrationTest {
             bookingRepository.findByIdempotencyKey(key).ifPresent(bookingRepository::delete);
         }
         roomRepository.deleteAllById(roomIds);
+        roomTypeRepository.deleteAllById(roomTypeIds);
         hotelRepository.deleteAllById(hotelIds);
+        roomTypeIds.clear();
         keys.clear();
         roomIds.clear();
         hotelIds.clear();
@@ -75,15 +83,21 @@ public class BookingIdempotencyIntegrationTest {
         hotel = hotelRepository.save(hotel);
         hotelIds.add(hotel.getId());
 
+        // Giá/sức chứa/chính sách nằm ở RoomType (thuộc hotel); Room chỉ là phòng vật lý.
+        RoomType type = new RoomType();
+        type.setName("IT Type " + UUID.randomUUID());
+        type.setPrice(new BigDecimal("1000000"));
+        type.setCapacity(2);
+        type.setThumbnail("https://example.com/it-room.jpg");
+        type.setDescription("idempotency integration test room type");
+        type.setCancellationPolicy(true);
+        type.setHotel(hotel);
+        type = roomTypeRepository.save(type);
+        roomTypeIds.add(type.getId());
+
         Room room = new Room();
-        room.setName("IT Room " + UUID.randomUUID());
-        room.setPrice(new BigDecimal("1000000"));
-        room.setCapacity(2);
-        room.setThumbnail("https://example.com/it-room.jpg");
-        room.setDescription("idempotency integration test room");
-        room.setAllowSmoking(false);
-        room.setAllowPets(false);
-        room.setCancellationPolicy(true);
+        room.setRoomNumber("IT-101");
+        room.setRoomType(type);
         room.setHotel(hotel);
         room = roomRepository.save(room);
         roomIds.add(room.getId());

@@ -219,7 +219,7 @@ public class TourService {
         boolean targetIsHotelLevel = target.getRoom() == null;
         boolean sameRoom = target.getRoom() != null && target.getRoom().getId().equals(source.getRoom().getId());
         if (!targetIsHotelLevel && !sameRoom) {
-            throw new ExceptMessage("Panorama của «" + source.getRoom().getName()
+            throw new ExceptMessage("Panorama của «" + Room.displayName(source.getRoom())
                     + "» chỉ được liên kết tới panorama của chính phòng đó hoặc của khách sạn");
         }
     }

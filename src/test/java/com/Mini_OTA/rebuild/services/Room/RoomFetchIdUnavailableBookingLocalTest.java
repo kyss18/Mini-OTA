@@ -3,10 +3,12 @@ package com.Mini_OTA.rebuild.services.Room;
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.BookingRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.WishlistRepository;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -42,12 +44,20 @@ public class RoomFetchIdUnavailableBookingLocalTest {
     private WishlistRepository wishlistRepository;
     @Mock
     private BookingRepository bookingRepository;
+    @Mock
+    private RoomTypeRepository roomTypeRepository;
     @InjectMocks
     private RoomService roomService;
 
     private Room roomWithId(Long id) {
+        // roomType NOT NULL trong DB — fetch_id map luôn loại phòng của phòng.
+        RoomType type = new RoomType();
+        type.setId(100L + id);
+        type.setName("Deluxe");
         Room room = new Room();
         room.setId(id);
+        room.setRoomNumber("10" + id);
+        room.setRoomType(type);
         return room;
     }
 
@@ -60,7 +70,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
 
     @Test
     void computes_window_now_plus_36h_and_now_plus_2_months_with_no_bookings() throws Exception {
-        when(roomRepository.findById(1L)).thenReturn(Optional.of(roomWithId(1L)));
+        when(roomRepository.findDetail(1L)).thenReturn(Optional.of(roomWithId(1L)));
         when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any(), any())).thenReturn(List.of());
 
         LocalDate expectedMin = LocalDateTime.now().plusHours(36).toLocalDate();
@@ -69,7 +79,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(1L);
+            ResRoomDetailDTO dto = roomService.fetch_id(1L);
 
             assertEquals(expectedMin, dto.getMinDate());
             assertEquals(expectedMax, dto.getMaxDate());
@@ -87,7 +97,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         Booking inside = booking(minDate.plusDays(5), minDate.plusDays(8));
         Booking straddlesMax = booking(maxDate.minusDays(2), maxDate.plusDays(10));
 
-        when(roomRepository.findById(1L)).thenReturn(Optional.of(roomWithId(1L)));
+        when(roomRepository.findDetail(1L)).thenReturn(Optional.of(roomWithId(1L)));
         when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any(), any()))
                 .thenReturn(List.of(straddlesMin, inside, straddlesMax));
 
@@ -110,7 +120,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
 
     @Test
     void room_not_found_throws_and_never_queries_bookings() {
-        when(roomRepository.findById(99L)).thenReturn(Optional.empty());
+        when(roomRepository.findDetail(99L)).thenReturn(Optional.empty());
 
         assertThrows(ExceptMessage.class, () -> roomService.fetch_id(99L));
 

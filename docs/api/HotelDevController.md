@@ -10,6 +10,7 @@ Source: [HotelDevController.java](../../src/main/java/com/Mini_OTA/rebuild/contr
 |---|---|---|
 | `POST` (or `QUERY`) | `/api/v1/dev/hotels/search` | **Hotel search-as-you-type + map viewport + nearby (Elasticsearch)** |
 | `POST` | `/api/v1/dev/hotels/seed` | One click: 100 real hotels + rooms, each with its own owner user |
+| `POST` | `/api/v1/dev/room-types/seed` | One click: Standard / Deluxe / Suite room types for every hotel that has none |
 | `POST` | `/api/v1/dev/hotels/reindex` | Copy every MySQL hotel into Elasticsearch |
 | `POST` | `/api/v1/dev/hotel` | Create one hotel |
 | `POST` | `/api/v1/dev/hotels` | Create many hotels |
@@ -300,6 +301,49 @@ names** from `src/main/resources/seed/hotels-vi.json` (189 rooms, e.g. *Khách s
 
 ---
 
+## `POST /api/v1/dev/room-types/seed`
+
+One-click seed, **no request body**. For every hotel that has **no room type yet**, creates 3
+room types. It creates **no physical rooms**. Add those later with `POST /api/manager/rooms`.
+Source: [RoomTypeSeedDevService.java](../../src/main/java/com/Mini_OTA/rebuild/service/dev/RoomTypeSeedDevService.java)
+
+- **Auth:** Public
+- **Body:** none
+
+| Name | Price (VND) | Capacity | allowSmoking | allowPets | cancellationPolicy | ROOM amenities |
+|---|---|---|---|---|---|---|
+| `Standard` | 800,000 + bump | 2 | false | false | false | first 3 |
+| `Deluxe` | 1,500,000 + bump | 2 | false | false | true | first 5 |
+| `Suite` | 3,000,000 + bump | 4 | false | true | true | first 8 |
+
+- **bump** = `(hotelId % 5) × 50,000`. Prices differ a little per hotel, but the same hotel always gets the same price.
+- **Description:** a short Vietnamese text for each type.
+- **Thumbnail:** `https://picsum.photos/seed/h{hotelId}-{type}/640/420`.
+- **2 images:** `https://picsum.photos/seed/h{hotelId}-{type}-{1|2}/640/420`.
+- **Amenities:** the existing `ROOM`-scope amenities, ordered by id. If there are none, the list is empty.
+- **Hotel:** `averagePrice` is recalculated (AVG of its room-type prices).
+- **Re-running is safe:** hotels that already have at least one room type are skipped, so a
+  second call creates `0`.
+- **Response:** `201 Created`, `data`:
+  ```json
+  {
+    "hotels": 132,
+    "createdRoomTypes": 396,
+    "skippedHotels": 0
+  }
+  ```
+  - `hotels`: hotels that got the 3 types.
+  - `createdRoomTypes`: room types created (`hotels × 3`).
+  - `skippedHotels`: hotels that already had room types.
+
+  On a second call the response is `{"hotels": 0, "createdRoomTypes": 0, "skippedHotels": 132}`.
+
+```bash
+curl -X POST http://localhost:8080/api/v1/dev/room-types/seed
+```
+
+---
+
 ## `DELETE /api/v1/dev/hotels/seed/vi`
 
 Deletes **only** the Vietnamese-named seed hotels (the ones whose owner is
@@ -409,4 +453,7 @@ MySQL is only read. Call it **once** after a mapping/analyzer change (e.g. addin
 - **Path param:** `id` (Long)
 - **Also deletes** the images of the hotel and of all its rooms, like
   [`DELETE /api/v1/hotels/{id}`](HotelController.md#delete-apiv1hotelsid).
-- **Response:** `200`, no body. `404` if the hotel does not exist.
+- Rooms are deleted first, then the hotel's room types, then the hotel.
+- **Response:** `200`, no body. `404` if the hotel does not exist. `409`
+  `"Hotel has bookings and cannot be deleted"` if any room of the hotel has a
+  booking (booking history is never cascade-deleted).

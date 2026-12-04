@@ -2,94 +2,116 @@ package com.Mini_OTA.rebuild.domain;
 
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
 import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.util.constant.RoomStatus;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
-import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.ToString;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+// Phòng VẬT LÝ (101, 102...). Giá, sức chứa, chính sách, mô tả, ảnh, tiện
+// nghi đã chuyển sang RoomType. Bất biến: room.hotel LUÔN bằng
+// room.roomType.hotel — RoomService tự gán hotel = roomType.hotel, không bao
+// giờ nhận hotelId từ request.
 @Entity
-@Table(name="rooms")
+@Table(name = "rooms",
+        uniqueConstraints = @UniqueConstraint(name = "uk_rooms_hotel_room_number", columnNames = {"hotel_id", "room_number"}))
 @Getter
 @Setter
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Room {
     @Id
-    @jakarta.persistence.GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String name;
-    private BigDecimal price;
-    private String thumbnail;
-    private Integer capacity;
-    private Boolean allowSmoking;
-    private Boolean allowPets;
-    private Boolean cancellationPolicy;
-    private String description;
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "America/Los_Angeles")
+    @Column(name = "room_number", nullable = false, length = 20)
+    private String roomNumber;
+
+    private Integer floor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private RoomStatus status = RoomStatus.AVAILABLE;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "America/Los_Angeles")
     private Instant createdAt;
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "UTC")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "UTC")
     private Instant updatedAt;
     private String createdBy;
-
     private String updatedBy;
+
+    // Giữ lại room.hotel_id (phi chuẩn hoá) để lọc nhanh theo hotel; chỉ
+    // service gán, luôn = roomType.hotel.
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "hotel_id")
+    @JoinColumn(name = "hotel_id", nullable = false)
     @JsonIgnore
     private Hotel hotel;
 
-    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-    private List<RoomImage> images;
-
-    // Trang công khai (xem/lọc phòng theo loại) cần field này — bỏ @JsonIgnore.
-    // RoomType chỉ có 2 field (id, roomTypeName) nên không lo phình response.
+    // Trang công khai (wishlist, review trả thẳng entity Room) cần thông tin
+    // loại phòng (giá, ảnh, tiện nghi) — không @JsonIgnore. RoomType.rooms đã
+    // @JsonIgnore nên không lặp vô hạn.
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_type_id")
+    @JoinColumn(name = "room_type_id", nullable = false)
     private RoomType roomType;
 
+    // View là của từng phòng (mỗi phòng có thể nhìn ra hướng khác nhau).
     @ManyToMany
-    @JoinTable(name = "amenities_rooms",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "amenities_id"))
-    private List<Amenities> amenities;
-
-    @ManyToMany
-    @JoinTable(name = "room_views",joinColumns = @JoinColumn(name = "room_id"),inverseJoinColumns = @JoinColumn(name = "view_id"))
+    @JoinTable(name = "room_views", joinColumns = @JoinColumn(name = "room_id"), inverseJoinColumns = @JoinColumn(name = "view_id"))
     @JsonIgnore
-    private List<View> views;
+    private Set<View> views = new HashSet<>();
 
     // Tag khuyến mãi hiển thị cho khách (docs/modules/Discount/DISCOUNT_API.md
     // mục 4) — KHÔNG phải cột DB. Service đổ vào trước khi trả Room ra ngoài
-    // (chi tiết hotel, wishlist, ...) qua RoomService.attachDiscountTags;
-    // chưa đổ thì là [] chứ không null.
+    // (wishlist, ...) qua RoomService.attachDiscountTags; chưa đổ thì là [].
     @Transient
     private List<ResDiscountTagDTO> discounts = new ArrayList<>();
 
-    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    // TODO: chuyển Wishlist/Review sang RoomType (ngoài phạm vi đợt refactor này).
+    @OneToMany(mappedBy = "room", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
     @JsonIgnore
     private List<Wishlist> wishlist;
 
-    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    // KHÔNG cascade REMOVE: xoá phòng không được kéo theo lịch sử booking.
+    // RoomService.delete chặn 409 khi phòng còn booking.
+    // TODO: đặt phòng theo RoomType (khách chọn loại phòng, hệ thống tự xếp phòng).
+    @OneToMany(mappedBy = "room", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<BookingRoom> bookingRooms;
 
-    @OneToMany(mappedBy = "room",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @OneToMany(mappedBy = "room", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
     @JsonIgnore
     private List<Review> reviews;
-    @PrePersist
-    public void prePersist(){
-        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
 
-        this.createdAt = Instant.now();
+    // Tên hiển thị cho khách (booking, tour...) khi Room không còn field name:
+    // "<tên loại phòng> - <số phòng>". Static để Jackson không serialize nó;
+    // chạm roomType (LAZY) nên phải gọi trong transaction / request đang mở.
+    public static String displayName(Room room) {
+        if (room == null) {
+            return null;
+        }
+        String typeName = room.getRoomType() == null ? null : room.getRoomType().getName();
+        return typeName == null ? room.getRoomNumber() : typeName + " - " + room.getRoomNumber();
     }
+
+    @PrePersist
+    public void prePersist() {
+        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
+        this.createdAt = Instant.now();
+        if (this.status == null) {
+            this.status = RoomStatus.AVAILABLE;
+        }
+    }
+
     @PreUpdate
-    public void updateDate(){
+    public void updateDate() {
         this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt=Instant.now();
+        this.updatedAt = Instant.now();
     }
 }

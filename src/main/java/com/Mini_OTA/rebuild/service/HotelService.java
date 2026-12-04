@@ -6,6 +6,8 @@ import com.Mini_OTA.rebuild.domain.request.Hotels.ReqCreateHotelDTO;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
+import com.Mini_OTA.rebuild.domain.response.Amenity.ResAmenityDTO;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTO;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -38,13 +40,14 @@ public class HotelService {
     private final AuthorizeUtil authorizeUtil;
 
     private final RoomRepository roomRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final RoomService roomService;
     private final MediaService mediaService;
     private final ApplicationEventPublisher eventPublisher;
 
     public HotelService(HotelRepository hotelRepository, ProvinceRepository provinceRepository,
                         HotelStorage hotelStorage, WardRepository wardRepository, UserRepository userRepository, AuthorizeUtil authorizeUtil,
-                        RoomRepository roomRepository, RoomService roomService, MediaService mediaService,
+                        RoomRepository roomRepository, RoomTypeRepository roomTypeRepository, RoomService roomService, MediaService mediaService,
                         ApplicationEventPublisher eventPublisher) {
         this.eventPublisher = eventPublisher;
         this.hotelRepository = hotelRepository;
@@ -53,6 +56,7 @@ public class HotelService {
         this.authorizeUtil = authorizeUtil;
 
         this.roomRepository = roomRepository;
+        this.roomTypeRepository = roomTypeRepository;
         this.roomService = roomService;
         this.mediaService = mediaService;
 
@@ -114,6 +118,7 @@ public class HotelService {
 //        }
 //        return this.fileService.get_HotelImg(id);
 //    }
+    @Transactional(readOnly = true)
     public ResHotelDTo getById(Long id) throws ExceptMessage{
         Optional<Hotel> hotel=this.hotelRepository.findById(id);
         if (hotel.isEmpty()){
@@ -127,14 +132,17 @@ public class HotelService {
         resHotelDTo.setLongitude(hotel.get().getLongitude());
         resHotelDTo.setWard(hotel.get().getWard());
         resHotelDTo.setImage(hotel.get().getImage());
-        resHotelDTo.setRooms(hotel.get().getRooms());
-        // Tag khuyến mãi trên từng phòng (docs/modules/Discount/DISCOUNT_API.md mục 4).
-        this.roomService.attachDiscountTags(hotel.get().getRooms());
+        resHotelDTo.setRooms(this.roomService.toPublicRoomDTOs(hotel.get().getRooms()));
         resHotelDTo.setAveragePrice(hotel.get().getAveragePrice());
+        resHotelDTo.setAmenities(hotel.get().getAmenities().stream()
+                .sorted(Comparator.comparing(Amenities::getId))
+                .map(ResAmenityDTO::from)
+                .toList());
         return resHotelDTo;
     }
     // Khách sạn trong bán kính quanh (lat, lng), gần nhất trước — không phân trang vì bán
     // kính đã giới hạn số kết quả (tối đa NEARBY_MAX_RADIUS_KM).
+    @Transactional(readOnly = true)
     public List<ResHotelDTo> getNearby(double lat, double lng, double radiusKm, String query) throws ExceptMessage {
         if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) {
             throw new ExceptMessage("Invalid coordinates");
@@ -144,25 +152,45 @@ public class HotelService {
         }
         String name = query == null || query.isBlank() ? null : query.trim();
         List<Hotel> nearby = this.hotelRepository.findNearby(lat, lng, radiusKm * 1000, name);
-        attachDiscountTags(nearby);
+        Map<Long, List<ResRoomDTO>> roomsByHotel = roomsByHotel(nearby);
         return nearby.stream()
-                .map(t -> new ResHotelDTo(
-                        t.getId(), t.getName(), t.getAddress(), t.getImage(), t.getLatitude(),
-                        t.getLongitude(), t.getWard(), t.getRooms(), t.getAveragePrice()))
+                .map(t -> toListDTO(t, roomsByHotel))
                 .toList();
     }
 
-    // Tag khuyến mãi cho mọi phòng của danh sách hotel — 1 query cho cả lô.
-    private void attachDiscountTags(List<Hotel> hotels) {
+    // Phòng (ResRoomDTO) của cả danh sách hotel — map theo lô (roomType + views
+    // đổ sẵn bằng 2 query) thay vì từng hotel một, kèm tag khuyến mãi của
+    // từng phòng (DISCOUNT_API.md mục 4) — 1 query cho cả lô.
+    private Map<Long, List<ResRoomDTO>> roomsByHotel(List<Hotel> hotels) {
         List<Room> rooms = new ArrayList<>();
         for (Hotel hotel : hotels) {
             if (hotel.getRooms() != null) {
                 rooms.addAll(hotel.getRooms());
             }
         }
-        this.roomService.attachDiscountTags(rooms);
+        List<ResRoomDTO> dtos = this.roomService.toPublicRoomDTOs(rooms);
+        Map<Long, List<ResRoomDTO>> result = new HashMap<>();
+        for (int i = 0; i < rooms.size(); i++) {
+            result.computeIfAbsent(rooms.get(i).getHotel().getId(), k -> new ArrayList<>()).add(dtos.get(i));
+        }
+        return result;
     }
 
+    private static ResHotelDTo toListDTO(Hotel t, Map<Long, List<ResRoomDTO>> roomsByHotel) {
+        ResHotelDTo dto = new ResHotelDTo();
+        dto.setId(t.getId());
+        dto.setName(t.getName());
+        dto.setAddress(t.getAddress());
+        dto.setImage(t.getImage());
+        dto.setLatitude(t.getLatitude());
+        dto.setLongitude(t.getLongitude());
+        dto.setWard(t.getWard());
+        dto.setRooms(roomsByHotel.getOrDefault(t.getId(), new ArrayList<>()));
+        dto.setAveragePrice(t.getAveragePrice());
+        return dto;
+    }
+
+    @Transactional(readOnly = true)
     public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
@@ -200,7 +228,7 @@ public class HotelService {
             }
         }
         Page<Hotel> page = this.hotelRepository.findAll(finalSpec, pageable);
-        attachDiscountTags(page.getContent());
+        Map<Long, List<ResRoomDTO>> roomsByHotel = roomsByHotel(page.getContent());
         ResHotelPaginate resUserPagniate=new ResHotelPaginate();
         Meta metaGet=new Meta();
         metaGet.setCurrent(current);
@@ -209,10 +237,7 @@ public class HotelService {
         metaGet.setTotalPages(page.getTotalPages());
         List<ResHotelDTo> resUserList = new ArrayList<>();
         page.getContent().stream().forEach(t -> {
-            ResHotelDTo resUser=new ResHotelDTo(
-                    t.getId(),t.getName(),t.getAddress(),t.getImage(),t.getLatitude(),
-                    t.getLongitude(),t.getWard(),t.getRooms(),t.getAveragePrice()
-            );
+            ResHotelDTo resUser=toListDTO(t, roomsByHotel);
 
             resUserList.add(resUser);
         });
@@ -242,10 +267,20 @@ public class HotelService {
                 throw new Forbidden("You are not authorized to update this hotel");
             }
         }
+        // Room.bookingRooms không còn cascade REMOVE (không xoá lịch sử booking)
+        // -> hotel còn booking thì chặn 409 thay vì để lỗi khoá ngoại 500.
+        if (this.roomRepository.countBookingsByHotelId(id) > 0) {
+            throw new Confict("Hotel has bookings and cannot be deleted");
+        }
         for (Room room : this.roomRepository.findByHotel_Id(id)) {
             this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
         }
+        for (RoomType roomType : this.roomTypeRepository.findByHotelIdOrderByIdAsc(id)) {
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
+        }
         this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
+        // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
+        this.roomService.deleteRoomsOfHotel(id);
         this.hotelRepository.deleteById(hotel.get().getId());
         //this.fileService.delete_hotel(id);
         // Remove from Elasticsearch after commit (dropped on rollback).

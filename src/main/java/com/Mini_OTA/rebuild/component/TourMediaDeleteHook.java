@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.component;
 
 import com.Mini_OTA.rebuild.domain.MediaAsset;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.repository.PanoramaHotspotRepository;
 import com.Mini_OTA.rebuild.repository.PanoramaSceneRepository;
 import com.Mini_OTA.rebuild.service.MediaDeleteHook;
@@ -39,7 +40,7 @@ public class TourMediaDeleteHook implements MediaDeleteHook {
         return sceneRepository.findIdByMediaId(asset.getId())
                 .map(sceneId -> hotspotRepository.findIncoming(sceneId).stream()
                         .map(h -> describe(h.getScene().getNameVi(),
-                                h.getScene().getRoom() == null ? null : h.getScene().getRoom().getName(), h.getNameVi()))
+                                h.getScene().getRoom() == null ? null : Room.displayName(h.getScene().getRoom()), h.getNameVi()))
                         .toList())
                 .orElse(List.of());
     }

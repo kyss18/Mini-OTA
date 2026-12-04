@@ -33,4 +33,8 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, String> 
     @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.util.constant.MediaOwnerType.ROOM "
             + "and not exists (select 1 from Room r where r.id = m.ownerId)")
     List<MediaAsset> findOrphansOfRooms();
+
+    @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.util.constant.MediaOwnerType.ROOM_TYPE "
+            + "and not exists (select 1 from RoomType rt where rt.id = m.ownerId)")
+    List<MediaAsset> findOrphansOfRoomTypes();
 }

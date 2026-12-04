@@ -3,6 +3,8 @@ package com.Mini_OTA.rebuild.services.Room;
 import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTO;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
@@ -55,12 +57,22 @@ public class RoomGetMineLocalTest {
     void user_linked_to_hotel_gets_its_rooms() throws Exception {
         User user = new User();
         user.setHotel(new Hotel());
+        RoomType type = new RoomType();
+        type.setId(5L);
+        type.setName("Deluxe");
         Room room = new Room();
         room.setId(10L);
+        room.setRoomNumber("101");
+        room.setRoomType(type);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(roomRepository.findAllRoomByUser(1L)).thenReturn(List.of(room));
 
-        assertEquals(List.of(room), roomService.show_available_room());
+        List<ResRoomDTO> rooms = roomService.show_available_room();
+        assertEquals(1, rooms.size());
+        assertEquals(10L, rooms.get(0).getId());
+        assertEquals("101", rooms.get(0).getRoomNumber());
+        assertEquals(5L, rooms.get(0).getRoomType().getId());
+        assertEquals("Deluxe", rooms.get(0).getRoomType().getName());
     }
 
     @Test

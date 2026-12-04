@@ -84,9 +84,15 @@ public class BookingTest {
     private Room roomWithId(Long id, Hotel hotel, BigDecimal price) {
         Room room = new Room();
         room.setId(id);
-        room.setName("Room " + id);
+        room.setRoomNumber(String.valueOf(id));
         room.setHotel(hotel);
-        room.setPrice(price);
+        // Giá/đêm nằm ở RoomType; tên hiển thị = "<loại phòng> - <số phòng>".
+        RoomType type = new RoomType();
+        type.setId(100L + id);
+        type.setName("Room");
+        type.setPrice(price);
+        type.setHotel(hotel);
+        room.setRoomType(type);
         return room;
     }
 
@@ -214,7 +220,7 @@ public class BookingTest {
             // (150 + 180 + 150) x 5 đêm — giống số tiền charge ở StripePayment.
             assertEquals(new BigDecimal("2400.00"), res.getTotalAmount());
             assertEquals(3, res.getRooms().size());
-            assertEquals("Room 2", res.getRooms().get(1).getRoomName());
+            assertEquals("Room - 2", res.getRooms().get(1).getRoomName());
             assertEquals(new BigDecimal("180.00"), res.getRooms().get(1).getPricePerNight());
         }
     }
@@ -325,7 +331,7 @@ public class BookingTest {
         BookingRoom bookingRoom = new BookingRoom();
         bookingRoom.setBooking(booking);
         bookingRoom.setRoom(room1);
-        bookingRoom.setPricePerNight(room1.getPrice());
+        bookingRoom.setPricePerNight(room1.getRoomType().getPrice());
         booking.setBookingRooms(new java.util.ArrayList<>(List.of(bookingRoom)));
         when(bookingRepository.findByIdempotencyKey(KEY)).thenReturn(Optional.of(booking));
         return booking;

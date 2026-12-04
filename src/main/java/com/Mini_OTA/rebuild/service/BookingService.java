@@ -13,6 +13,7 @@ import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import com.Mini_OTA.rebuild.util.constant.RoomStatus;
 import com.Mini_OTA.rebuild.util.constant.SePayWebhookResult;
 import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.security.core.Authentication;
@@ -189,6 +190,18 @@ public class BookingService {
             throw new NotFound("All rooms must belong to the same hotel");
         }
 
+        // Phòng đang bảo trì (RoomStatus.MAINTENANCE) không nhận khách — cùng
+        // quy tắc với RoomRepository.findAvailable (không tính vào phòng trống).
+        List<String> maintenanceErrors = new ArrayList<>();
+        for (Room room : rooms) {
+            if (room.getStatus() == RoomStatus.MAINTENANCE) {
+                maintenanceErrors.add("Room " + room.getId() + " is under maintenance and cannot be booked");
+            }
+        }
+        if (!maintenanceErrors.isEmpty()) {
+            throw new Confict(maintenanceErrors);
+        }
+
         // Có booking PROCESSING/Completed hoặc Pending chưa hết hạn nào của
         // các room này giao với [checkIn, checkOut) không — nếu có, từ chối
         // toàn bộ booking (không đặt một phần Room còn trống).
@@ -254,7 +267,9 @@ public class BookingService {
             BookingRoom bookingRoom = new BookingRoom();
             bookingRoom.setBooking(booking);
             bookingRoom.setRoom(room);
-            bookingRoom.setPricePerNight(room.getPrice());
+            // Giá/đêm giờ nằm ở RoomType (đọc lazy trong cùng transaction tạo booking).
+            // TODO: đặt phòng theo RoomType (khách chọn loại phòng, hệ thống tự xếp phòng trống).
+            bookingRoom.setPricePerNight(room.getRoomType().getPrice());
             bookingRoom.setDiscountAmount(price.discountAmount());
             DiscountPricing.AppliedDiscount primary = price.primary();
             if (primary != null) {
@@ -286,7 +301,7 @@ public class BookingService {
                 bookingRoom.getNights().add(nightSnapshot);
             }
             bookingRooms.add(bookingRoom);
-            totalAmount = totalAmount.add((room.getPrice().multiply(BigDecimal.valueOf(nights))));
+            totalAmount = totalAmount.add((room.getRoomType().getPrice().multiply(BigDecimal.valueOf(nights))));
             discountTotal = discountTotal.add(price.discountAmount());
         }
         booking.setBookingRooms(bookingRooms);
@@ -423,7 +438,7 @@ public class BookingService {
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
             ResBookingRoomDTO roomRes = new ResBookingRoomDTO();
             roomRes.setRoomId(bookingRoom.getRoom().getId());
-            roomRes.setRoomName(bookingRoom.getRoom().getName());
+            roomRes.setRoomName(Room.displayName(bookingRoom.getRoom()));
             roomRes.setPricePerNight(bookingRoom.getPricePerNight());
             BigDecimal subtotal = bookingRoom.getPricePerNight() == null
                     ? BigDecimal.ZERO

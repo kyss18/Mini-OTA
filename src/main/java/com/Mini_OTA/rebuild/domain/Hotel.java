@@ -9,7 +9,9 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -24,11 +26,11 @@ public class Hotel {
     private String image;
     private String latitude;
     private String longitude;
-    // Giá phòng trung bình (VNĐ) — KHÔNG cho sửa tay, RoomService tự tính lại
-    // (AVG price của toàn bộ room thuộc hotel này) mỗi khi 1 room được
-    // thêm/sửa giá/xoá, xem RoomService.recalculateAveragePrice. null nếu
-    // hotel chưa có room nào (vd. 400 "test hotel" seed) — FE tự ẩn badge giá
-    // khi null, không hiện "0 ₫".
+    // Giá phòng trung bình (VNĐ) — KHÔNG cho sửa tay, tự tính lại = AVG(price)
+    // của các RoomType thuộc hotel này mỗi khi 1 loại phòng được tạo/đổi
+    // giá/xoá (RoomService.recalculateAveragePrice). Thêm/xoá phòng vật lý
+    // KHÔNG đổi giá trị này. null nếu hotel chưa có RoomType nào — FE tự ẩn
+    // badge giá khi null, không hiện "0 ₫".
     private BigDecimal averagePrice;
     private String createdBy;
     private Instant createdAt;
@@ -38,8 +40,27 @@ public class Hotel {
     @JoinColumn(name = "ward_id")
     private Ward ward;
 
+    // Xoá hotel: Hibernate cascade theo thứ tự tên thuộc tính ("roomTypes" trước
+    // "rooms"), KHÔNG theo thứ tự khai báo -> service phải xoá phòng trước
+    // (RoomService.deleteRoomsOfHotel), nếu không room.room_type_id bị set NULL -> 500.
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
     private List<Room> rooms;
+
+    // Loại phòng riêng của hotel. Xoá hotel thì xoá luôn loại phòng (cùng ảnh
+    // của loại phòng); xoá loại phòng lẻ thì đi qua RoomTypeService (chặn 409).
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
+    @JsonIgnore
+    private List<RoomType> roomTypes;
+
+    // Tiện nghi chung của hotel — chỉ scope = HOTEL (AmenityService.setHotelAmenities).
+    // Trả ra ngoài qua ResHotelDTo.amenities, không serialize thẳng entity.
+    @ManyToMany
+    @JoinTable(name = "hotel_amenities",
+            joinColumns = @JoinColumn(name = "hotel_id"),
+            inverseJoinColumns = @JoinColumn(name = "amenity_id"))
+    @JsonIgnore
+    private Set<Amenities> amenities = new HashSet<>();
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     List<Review> reviews;

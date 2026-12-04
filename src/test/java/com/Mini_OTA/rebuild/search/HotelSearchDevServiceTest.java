@@ -18,6 +18,7 @@ import com.Mini_OTA.rebuild.search.dto.SearchMatchType;
 import com.Mini_OTA.rebuild.service.dev.HotelDevService;
 import com.Mini_OTA.rebuild.service.dev.HotelSearchDevService;
 import com.Mini_OTA.rebuild.service.dev.HotelSeedDevService;
+import com.Mini_OTA.rebuild.service.dev.RoomTypeSeedDevService;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -699,7 +700,8 @@ class HotelSearchDevServiceTest {
 
     private static MockMvc mvc(HotelSearchDevService searchService) {
         HotelDevController controller = new HotelDevController(
-                mock(HotelDevService.class), searchService, mock(HotelSeedDevService.class));
+                mock(HotelDevService.class), searchService, mock(HotelSeedDevService.class),
+                mock(RoomTypeSeedDevService.class));
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new Global_exception())
                 .build();

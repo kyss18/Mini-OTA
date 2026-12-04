@@ -5,6 +5,7 @@ import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.service.TourService;
+import com.Mini_OTA.rebuild.util.constant.AmenityScope;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,7 +39,6 @@ public class StartupRunner implements ApplicationRunner {
     private final WardRepository wardRepository;
     private final HotelRepository hotelRepository;
     private final RoomRepository roomRepository;
-    private final RoomTypeRepository roomTypeRepository;
     private final AmenityRepository amenityRepository;
     private final ViewRepository viewRepository;
     private final PlatformTransactionManager transactionManager;
@@ -48,6 +48,10 @@ public class StartupRunner implements ApplicationRunner {
     private final DiscountSchemaCleanup discountSchemaCleanup;
 
     private static final Logger log = LoggerFactory.getLogger(StartupRunner.class);
+
+    private static final List<String> HOTEL_AMENITIES = List.of(
+            "Hồ bơi", "Bãi đỗ xe miễn phí", "Lễ tân 24/7", "Nhà hàng", "Phòng gym",
+            "Đưa đón sân bay", "Spa", "Wifi khu vực chung");
 
     // true = XOÁ SẠCH hotel/room/room type/amenity/view/ward/province rồi seed
     // lại từ hotels-rooms.json. Chỉ bật 1 lần khi thật sự muốn reset dữ liệu
@@ -248,8 +252,10 @@ public class StartupRunner implements ApplicationRunner {
                 "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
                 "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
                 "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",
-                "AMENITY_CREATE", "AMENITY_READ", "AMENITY_UPDATE", "AMENITY_DELETE",
-                "VIEW_CREATE", "VIEW_READ", "VIEW_UPDATE", "VIEW_DELETE",
+                // Chỉ ADMIN được CRUD tiện nghi/view (RemakeRelationship.md) —
+                // owner chỉ đọc và gán (tiện nghi ROOM cho loại phòng, HOTEL cho hotel).
+                "AMENITY_READ",
+                "VIEW_READ",
                 "DISCOUNT_CREATE", "DISCOUNT_READ", "DISCOUNT_UPDATE", "DISCOUNT_DELETE",
                 "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
                 // USER_READ_ALL included so a level-2 OWNER can exercise
@@ -500,21 +506,28 @@ public class StartupRunner implements ApplicationRunner {
             }
         }
 
-        Map<String, RoomType> roomTypesByLabel = new HashMap<>();
-        for (SeedRoomType rt : data.roomTypes) {
-            RoomType entity = new RoomType();
-            entity.setRoomTypeName(rt.label);
-            entity = roomTypeRepository.save(entity);
-            roomTypesByLabel.put(rt.label, entity);
-        }
+        // RoomType giờ thuộc từng hotel (room_types.hotel_id NOT NULL) nên KHÔNG
+        // còn seed loại phòng dùng chung ở đây — data.roomTypes chỉ còn là danh
+        // sách nhãn, HotelSeedDevService tự tạo RoomType riêng cho từng hotel.
 
+        // Tiện nghi trong file seed là tiện nghi trong phòng -> scope ROOM.
         Map<String, Amenities> amenitiesByName = new HashMap<>();
         for (String name : data.amenities) {
             Amenities entity = new Amenities();
             entity.setName(name);
             entity.setIcon(slugify(name));
+            entity.setScope(AmenityScope.ROOM);
             entity = amenityRepository.save(entity);
             amenitiesByName.put(name, entity);
+        }
+        // Tiện nghi chung của khách sạn (scope HOTEL) — để manager có sẵn danh
+        // sách gán qua PUT /api/manager/hotel/amenities.
+        for (String name : HOTEL_AMENITIES) {
+            Amenities entity = new Amenities();
+            entity.setName(name);
+            entity.setIcon(slugify(name));
+            entity.setScope(AmenityScope.HOTEL);
+            amenityRepository.save(entity);
         }
 
         Map<String, View> viewsByName = new HashMap<>();
@@ -528,13 +541,14 @@ public class StartupRunner implements ApplicationRunner {
     }
 
     // Xoá sạch dữ liệu seed cũ trước khi seed lại đầy đủ — CHỈ xoá đúng những
-    // gì StartupRunner tự tạo ra (hotel/room/roomtype/amenity/view/ward/
+    // gì StartupRunner tự tạo ra (hotel/room/amenity/view/ward/
     // province + các user "owner" tổng hợp có email bắt đầu bằng
     // "seed.owner"), TUYỆT ĐỐI không đụng tới admin@gmail.com/
     // utkim113@gmail.com hay bất kỳ dữ liệu nào khác không do hàm này tạo.
     // Xoá theo đúng thứ tự phụ thuộc khoá ngoại (con trước, cha sau) —
     // roomRepository.deleteAll()/hotelRepository.deleteAll() tự dọn cả các
-    // bảng trung gian ManyToMany (amenities_rooms, room_views, user_roles)
+    // bảng trung gian ManyToMany (room_views, hotel_amenities, user_roles) và
+    // loại phòng (Hotel.roomTypes cascade, kéo theo room_type_amenities/ảnh)
     // vì Hibernate luôn dọn liên kết trước khi xoá entity sở hữu liên kết đó.
     private void wipeSeedData() {
         roomRepository.deleteAll();
@@ -545,7 +559,6 @@ public class StartupRunner implements ApplicationRunner {
                 .toList();
         userRepository.deleteAll(seedOwners);
 
-        roomTypeRepository.deleteAll();
         amenityRepository.deleteAll();
         viewRepository.deleteAll();
         wardRepository.deleteAll();

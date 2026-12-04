@@ -5,12 +5,14 @@ import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.repository.DiscountRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.PermissionsRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -72,6 +74,7 @@ abstract class DiscountFixture {
     @Autowired protected JwtUtils jwtUtils;
     @Autowired protected HotelRepository hotelRepository;
     @Autowired protected RoomRepository roomRepository;
+    @Autowired protected RoomTypeRepository roomTypeRepository;
     @Autowired protected DiscountRepository discountRepository;
     @Autowired protected UserRepository userRepository;
     @Autowired protected RoleRepository roleRepository;
@@ -187,10 +190,16 @@ abstract class DiscountFixture {
                 jdbc.update("DELETE FROM roles WHERE roleid IN (" + in(roles) + ")");
             }
             if (!rooms.isEmpty()) {
+                jdbc.update("DELETE FROM room_views WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + in(rooms) + ")");
             }
             if (!hotels.isEmpty()) {
-                jdbc.update("DELETE FROM hotels WHERE id IN (" + in(hotels) + ")");
+                String h = in(hotels);
+                jdbc.update("DELETE FROM room_type_amenities WHERE room_type_id IN (SELECT id FROM room_types WHERE hotel_id IN (" + h + "))");
+                jdbc.update("DELETE FROM room_type_images WHERE room_type_id IN (SELECT id FROM room_types WHERE hotel_id IN (" + h + "))");
+                jdbc.update("DELETE FROM room_types WHERE hotel_id IN (" + h + ")");
+                jdbc.update("DELETE FROM hotel_amenities WHERE hotel_id IN (" + h + ")");
+                jdbc.update("DELETE FROM hotels WHERE id IN (" + h + ")");
             }
         });
     }
@@ -210,16 +219,23 @@ abstract class DiscountFixture {
         return hotel;
     }
 
+    // Mỗi phòng fixture có 1 RoomType riêng (giá/đêm nằm ở RoomType), cùng hotel.
     protected Room newRoom(Hotel hotel, String label, String price) {
+        RoomType type = new RoomType();
+        type.setName(PREFIX + tag + "_" + label);
+        type.setPrice(new BigDecimal(price));
+        type.setCapacity(2);
+        type.setThumbnail("https://example.com/dscit.jpg");
+        type.setDescription("discount integration test room type");
+        type.setAllowSmoking(false);
+        type.setAllowPets(false);
+        type.setCancellationPolicy(true);
+        type.setHotel(hotel);
+        type = roomTypeRepository.save(type);
+
         Room room = new Room();
-        room.setName(PREFIX + tag + "_" + label);
-        room.setPrice(new BigDecimal(price));
-        room.setCapacity(2);
-        room.setThumbnail("https://example.com/dscit.jpg");
-        room.setDescription("discount integration test room");
-        room.setAllowSmoking(false);
-        room.setAllowPets(false);
-        room.setCancellationPolicy(true);
+        room.setRoomNumber(label);
+        room.setRoomType(type);
         room.setHotel(hotel);
         return roomRepository.save(room);
     }

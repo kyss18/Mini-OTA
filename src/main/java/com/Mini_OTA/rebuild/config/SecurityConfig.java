@@ -96,7 +96,10 @@ public class SecurityConfig {
             "/api/v1/rooms/*",
             "/api/v1/amenity",
             "/api/v1/view",
-            "/api/v1/roomtype/*",
+            // Loại phòng công khai: danh sách theo hotel (kèm availableRooms khi
+            // có checkIn/checkOut) + chi tiết 1 loại phòng (RoomTypeController).
+            "/api/v1/hotels/*/room-types",
+            "/api/v1/room-types/*",
             "/api/v1/hotels/*/reviews",
             "/api/v1/rooms/*/reviews",
             "/api/v1/hotel/*/rooms",
@@ -209,6 +212,10 @@ public class SecurityConfig {
                         authz -> authz
                                 // Must come before PUBLIC_GET_ENDPOINTS: "/api/v1/rooms/*" also matches it.
                                 .requestMatchers(HttpMethod.GET, "/api/v1/rooms/me").authenticated()
+                                // API quản lý của manager (loại phòng, phòng, tiện nghi hotel) — luôn
+                                // cần đăng nhập; quyền chi tiết do @PreAuthorize trên từng method,
+                                // hotel lấy từ user đăng nhập (CurrentUserHotel).
+                                .requestMatchers("/api/manager/**").authenticated()
                                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
