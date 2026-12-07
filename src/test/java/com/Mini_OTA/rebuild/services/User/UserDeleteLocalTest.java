@@ -28,6 +28,8 @@ public class UserDeleteLocalTest {
     private UserRepository userRepository;
     @Mock
     private RoleRepository roleRepository;
+    @Mock
+    private com.Mini_OTA.rebuild.cache.AuthCacheService authCacheService;
     @InjectMocks
     private UserService userService;
 

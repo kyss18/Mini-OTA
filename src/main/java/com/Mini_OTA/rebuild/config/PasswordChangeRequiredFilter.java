@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.config;
 
-import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
+import com.Mini_OTA.rebuild.cache.AuthUserSnapshot;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,11 +29,11 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
             "/api/v1/auth/logout"
     );
 
-    private final UserRepository userRepository;
+    private final AuthCacheService authCacheService;
     private final ObjectMapper mapper;
 
-    public PasswordChangeRequiredFilter(UserRepository userRepository, ObjectMapper mapper) {
-        this.userRepository = userRepository;
+    public PasswordChangeRequiredFilter(AuthCacheService authCacheService, ObjectMapper mapper) {
+        this.authCacheService = authCacheService;
         this.mapper = mapper;
     }
 
@@ -46,7 +47,11 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
 
         Map<String, Object> userClaim = jwtAuth.getToken().getClaim("user");
         Long userId = Long.valueOf(userClaim.get("id").toString());
-        if (!this.userRepository.existsByIdAndRequirePasswordChangeTrue(userId)) {
+        // Redis HIT: CustomJwtAuthenticationConverter just loaded auth:user:{id} for this request.
+        boolean mustChange = this.authCacheService.getUser(userId)
+                .map(AuthUserSnapshot::requirePasswordChange)
+                .orElse(false);
+        if (!mustChange) {
             filterChain.doFilter(request, response);
             return;
         }

@@ -46,6 +46,8 @@ public class RoleDeleteLocalTest {
     private PermissionsRepository permissionsRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private com.Mini_OTA.rebuild.cache.AuthCacheService authCacheService;
     @InjectMocks
     private RoleService roleService;
 

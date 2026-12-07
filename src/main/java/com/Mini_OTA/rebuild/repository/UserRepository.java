@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.repository;
 
+import com.Mini_OTA.rebuild.cache.AuthUserSnapshot;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
 import org.springframework.data.domain.Page;
@@ -31,6 +32,15 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     List<User> findAllWithRoleByIdIn(@Param("ids") Set<Long> ids);
 
     boolean existsByIdAndRequirePasswordChangeTrue(Long id);
+
+    // AuthCacheService: value of Redis key auth:user:{id}.
+    @Query("select new com.Mini_OTA.rebuild.cache.AuthUserSnapshot(u.id, r.id, u.requirePasswordChange) "
+            + "from User u left join u.roleEntity r where u.id = :id")
+    Optional<AuthUserSnapshot> findAuthSnapshot(@Param("id") Long id);
+
+    // RoleService.delete_role: whose auth:user cache to evict before the bulk reassign.
+    @Query("select u.id from User u where u.roleEntity = :role")
+    List<Long> findIdsByRole(@Param("role") Role role);
 
     // GET /admin/users/email-domains. Native because JPQL has no SUBSTRING_INDEX.
     // LIKE '%_@_%' drops NULL, "", no-'@', "abc@" and "@x"; the extra check drops a domain

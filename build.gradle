@@ -37,6 +37,10 @@ dependencies {
 	implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
 	implementation 'com.google.api-client:google-api-client:2.8.1'
 	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	// Local in-memory cache for seeded, read-only data (permissions) — see config/CacheConfig.
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+	// Swagger UI / OpenAPI — 3.x line is the one for Spring Boot 4.
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
 	implementation 'com.fasterxml.jackson.core:jackson-databind'

@@ -35,6 +35,8 @@ import static org.mockito.Mockito.when;
 public class UserGetAllPermissionLocalTest {
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private com.Mini_OTA.rebuild.cache.AuthCacheService authCacheService;
     @InjectMocks
     private UserService userService;
 

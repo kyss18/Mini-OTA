@@ -1,8 +1,8 @@
 package com.Mini_OTA.rebuild.config;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.component.OAuth2FailureHandler;
 import com.Mini_OTA.rebuild.component.OAuth2SuccessHandler;
-import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.util.Base64;
 import org.springframework.web.cors.CorsConfiguration;
@@ -80,6 +80,11 @@ public class SecurityConfig {
             "/login/oauth2/**",
             "/api/v1/payment/**",
             "/api/v1/auth/guest/verify-otp",
+            // Swagger UI + OpenAPI spec (only enabled in the dev profile, see application-dev.properties).
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/v3/api-docs",
+            "/v3/api-docs/**",
     };
 
     // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
@@ -203,7 +208,7 @@ public class SecurityConfig {
                                            CustomJwtAuthenticationConverter jwtAuthenticationConverter,
                                            OAuth2SuccessHandler oAuth2SuccessHandler,
                                            OAuth2FailureHandler oAuth2FailureHandler,
-                                           UserRepository userRepository,
+                                           AuthCacheService authCacheService,
                                            ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -229,7 +234,7 @@ public class SecurityConfig {
                 .authenticationEntryPoint(customAuthenticationEntryPoint))
                 .addFilterAfter(TestFilter, WebAsyncManagerIntegrationFilter.class)
                 // Admin-forced password change: blocks flagged users once their JWT is verified.
-                .addFilterAfter(new PasswordChangeRequiredFilter(userRepository, objectMapper), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new PasswordChangeRequiredFilter(authCacheService, objectMapper), BearerTokenAuthenticationFilter.class)
                 // exceptions -> exceptions
                 // .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()) //401
                 // .accessDeniedHandler(new BearerTokenAccessDeniedHandler())) //403

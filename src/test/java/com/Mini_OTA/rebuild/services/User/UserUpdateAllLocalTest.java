@@ -37,6 +37,8 @@ public class UserUpdateAllLocalTest {
     private UserRepository userRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private com.Mini_OTA.rebuild.cache.AuthCacheService authCacheService;
     @InjectMocks
     private UserService userService;
 

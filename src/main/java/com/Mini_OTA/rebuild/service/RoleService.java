@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
@@ -26,6 +27,7 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionsRepository permissionsRepository;
     private final UserRepository userRepository;
+    private final AuthCacheService authCacheService;
 
     //create role
     //assign permission to role
@@ -129,8 +131,13 @@ public class RoleService {
         if (!permission_ids(role).containsAll(permission_ids(defaultRole))){
             throw new Confict("Cannot delete role: the default role grants permissions this role does not have");
         }
+        // Ids first: after the bulk UPDATE these users no longer point at this role.
+        List<Long> movedUserIds=this.userRepository.findIdsByRole(role);
         this.userRepository.reassignRole(role,defaultRole);
         this.roleRepository.delete(role);
+        // Evicted after commit: cached auth:user still holds the deleted roleId.
+        this.authCacheService.evictUsers(movedUserIds);
+        this.authCacheService.evictRole(id);
 
     }
     //set default role
@@ -191,6 +198,8 @@ public class RoleService {
             throw new ExceptMessage("Nothing change the permissions");
         }
         role.setPermissions(permissions);
-        return this.roleRepository.save(role);
+        Role saved=this.roleRepository.save(role);
+        this.authCacheService.evictRole(id);
+        return saved;
     }
 }

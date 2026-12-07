@@ -38,6 +38,10 @@ public class FormatResponse implements ResponseBodyAdvice {
         if (body instanceof String || body instanceof Resource) {
             return body;
         }
+        // springdoc's OpenAPI JSON (/v3/api-docs, served as byte[]) must stay unwrapped for Swagger UI / Postman import.
+        if (request.getURI().getPath().startsWith("/v3/api-docs")) {
+            return body;
+        }
 
         if (status>=400)
         {

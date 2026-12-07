@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Users.*;
@@ -31,10 +32,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final HotelRepository hotelRepository;
-    public UserService(UserRepository userRepository, RoleRepository roleRepository, HotelRepository hotelRepository) {
+    private final AuthCacheService authCacheService;
+    public UserService(UserRepository userRepository, RoleRepository roleRepository, HotelRepository hotelRepository,
+                       AuthCacheService authCacheService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.hotelRepository = hotelRepository;
+        this.authCacheService = authCacheService;
     }
     @Transactional
     public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
@@ -176,6 +180,7 @@ public class UserService {
         if (optionalUser.isPresent()){
 
             this.userRepository.deleteById(id);
+            this.authCacheService.evictUser(id);
         }
         else {
             throw new ExceptMessage("Id isn't exist");
@@ -498,6 +503,10 @@ public class UserService {
         }
 
         User saved = this.userRepository.save(targetUser);
+        if (req.getRoleId() != null) {
+            // Role changed -> drop cached auth:user so the next request gets the new permissions.
+            this.authCacheService.evictUser(saved.getId());
+        }
         ResUser resUser = new ResUser();
         resUser.setId(saved.getId());
         resUser.setEmail(saved.getEmail());
@@ -544,6 +553,7 @@ public class UserService {
 
         targets.forEach(target -> target.setRequirePasswordChange(true));
         this.userRepository.saveAll(targets);
+        this.authCacheService.evictUsers(userIds);
     }
 }
 

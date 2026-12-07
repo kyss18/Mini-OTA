@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.NotFound;
@@ -44,10 +45,13 @@ public class PasswordResetService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final String resetPasswordUrl;
+    private final AuthCacheService authCacheService;
 
     public PasswordResetService(RedisTemplate<String, Object> redisTemplate, UserRepository userRepository,
                                 EmailService emailService, PasswordEncoder passwordEncoder,
-                                @Value("${app.frontend.reset-password-url}") String resetPasswordUrl) {
+                                @Value("${app.frontend.reset-password-url}") String resetPasswordUrl,
+                                AuthCacheService authCacheService) {
+        this.authCacheService = authCacheService;
         this.redisTemplate = redisTemplate;
         this.userRepository = userRepository;
         this.emailService = emailService;
@@ -119,6 +123,7 @@ public class PasswordResetService {
         // Any successful password change satisfies an admin's forced-change requirement.
         user.setRequirePasswordChange(false);
         this.userRepository.save(user);
+        this.authCacheService.evictUser(user.getId());
         redisTemplate.delete(PASSWORD_RESET_PREFIX + HashUtils.sha256Hex(req.getToken()));
         redisTemplate.delete(PASSWORD_RESET_USER_PREFIX + session.getUserId());
         this.emailService.sendPasswordChangedEmail(user.getEmail(), CHANGED_AT_FORMAT.format(Instant.now()));
@@ -194,6 +199,7 @@ public class PasswordResetService {
         // Revoke the stored refresh token so old sessions can't mint new access tokens.
         user.setRefreshToken(null);
         this.userRepository.save(user);
+        this.authCacheService.evictUser(user.getId());
         this.emailService.sendPasswordChangedEmail(user.getEmail(), CHANGED_AT_FORMAT.format(Instant.now()));
     }
 }
