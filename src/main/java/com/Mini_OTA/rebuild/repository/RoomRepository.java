@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -90,9 +91,9 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     // Phòng còn trống của 1 loại phòng trong [checkIn, checkOut):
     //  - status = AVAILABLE (MAINTENANCE không tính)
     //  - viewId != null -> chỉ phòng có view đó; null -> không lọc view
-    //  - KHÔNG có booking chưa huỷ (khác Cancelled / REFUND_PENDING / REFUNDED)
-    //    giao với khoảng ngày. Giao nhau: b.checkIn < checkOut AND b.checkOut > checkIn
-    //    -> booking kết thúc đúng ngày checkIn hoặc bắt đầu đúng ngày checkOut không tính.
+    //  - NO active room_calendar row (expiresAt null or > now) in [checkIn, checkOut)
+    //    (docs/modules/Booking/RoomCalendar.md). Expired Pending does not block;
+    //    another booking's checkOut day has no row.
     @Query("""
             select r from Room r
             where r.roomType.id = :roomTypeId
@@ -100,19 +101,18 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
               and (:viewId is null or exists (
                     select 1 from Room r2 join r2.views v2 where r2.id = r.id and v2.id = :viewId))
               and not exists (
-                    select 1 from BookingRoom br join br.booking b
-                    where br.room.id = r.id
-                      and b.paymentStatus not in (com.Mini_OTA.rebuild.util.constant.PaymentStatus.Cancelled,
-                                                  com.Mini_OTA.rebuild.util.constant.PaymentStatus.REFUND_PENDING,
-                                                  com.Mini_OTA.rebuild.util.constant.PaymentStatus.REFUNDED)
-                      and b.checkIn < :checkOut
-                      and b.checkOut > :checkIn)
+                    select 1 from RoomCalendar rc
+                    where rc.room = r
+                      and rc.id.nightDate >= :checkIn
+                      and rc.id.nightDate < :checkOut
+                      and (rc.expiresAt is null or rc.expiresAt > :now))
             order by r.roomNumber
             """)
     List<Room> findAvailable(@Param("roomTypeId") Long roomTypeId,
                              @Param("viewId") Long viewId,
                              @Param("checkIn") LocalDate checkIn,
-                             @Param("checkOut") LocalDate checkOut);
+                             @Param("checkOut") LocalDate checkOut,
+                             @Param("now") LocalDateTime now);
 
     // Như findAvailable nhưng đếm theo lô loại phòng (không lọc view) cho
     // GET /hotels/{id}/room-types. Mỗi dòng = {Long roomTypeId, Long count}.
@@ -121,29 +121,29 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
             where r.roomType.id in :ids
               and r.status = com.Mini_OTA.rebuild.util.constant.RoomStatus.AVAILABLE
               and not exists (
-                    select 1 from BookingRoom br join br.booking b
-                    where br.room.id = r.id
-                      and b.paymentStatus not in (com.Mini_OTA.rebuild.util.constant.PaymentStatus.Cancelled,
-                                                  com.Mini_OTA.rebuild.util.constant.PaymentStatus.REFUND_PENDING,
-                                                  com.Mini_OTA.rebuild.util.constant.PaymentStatus.REFUNDED)
-                      and b.checkIn < :checkOut
-                      and b.checkOut > :checkIn)
+                    select 1 from RoomCalendar rc
+                    where rc.room = r
+                      and rc.id.nightDate >= :checkIn
+                      and rc.id.nightDate < :checkOut
+                      and (rc.expiresAt is null or rc.expiresAt > :now))
             group by r.roomType.id
             """)
     List<Object[]> countAvailableByRoomTypeIds(@Param("ids") Collection<Long> ids,
                                                @Param("checkIn") LocalDate checkIn,
-                                               @Param("checkOut") LocalDate checkOut);
+                                               @Param("checkOut") LocalDate checkOut,
+                                               @Param("now") LocalDateTime now);
 
-    // Booking sắp tới (chưa huỷ, checkOut >= today) của phòng — RoomService.delete chặn 409.
+    // Held nights of the room (active room_calendar rows, nightDate >= today);
+    // RoomService.delete returns 409 if > 0.
     @Query("""
-            select count(br) from BookingRoom br join br.booking b
-            where br.room.id = :roomId
-              and b.paymentStatus not in (com.Mini_OTA.rebuild.util.constant.PaymentStatus.Cancelled,
-                                          com.Mini_OTA.rebuild.util.constant.PaymentStatus.REFUND_PENDING,
-                                          com.Mini_OTA.rebuild.util.constant.PaymentStatus.REFUNDED)
-              and b.checkOut >= :today
+            select count(rc) from RoomCalendar rc
+            where rc.id.roomId = :roomId
+              and rc.id.nightDate >= :today
+              and (rc.expiresAt is null or rc.expiresAt > :now)
             """)
-    long countUpcomingBookings(@Param("roomId") Long roomId, @Param("today") LocalDate today);
+    long countUpcomingBookings(@Param("roomId") Long roomId,
+                               @Param("today") LocalDate today,
+                               @Param("now") LocalDateTime now);
 
     // Mọi booking (kể cả đã qua / đã huỷ) của phòng — booking_rooms.room_id là
     // khoá ngoại NOT NULL, còn dòng nào thì không xoá được phòng.

@@ -46,6 +46,7 @@ public class StartupRunner implements ApplicationRunner {
     private final RoomService roomService;
     private final TourService tourService;
     private final DiscountSchemaCleanup discountSchemaCleanup;
+    private final RoomCalendarBackfill roomCalendarBackfill;
 
     private static final Logger log = LoggerFactory.getLogger(StartupRunner.class);
 
@@ -68,6 +69,8 @@ public class StartupRunner implements ApplicationRunner {
         ensureSingleDefaultRoleGuard();
         // Bỏ bảng/cột Discount cũ mà ddl-auto=update không tự xoá (xem DiscountSchemaCleanup).
         discountSchemaCleanup.run();
+        // Fill room_calendar from bookings created before the table existed (see RoomCalendarBackfill).
+        roomCalendarBackfill.run();
         seedSystemHotel();
         String emailAdmin="admin@gmail.com";
         String emailOwner="utkim113@gmail.com";

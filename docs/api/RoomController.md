@@ -77,7 +77,7 @@ another hotel → `404`. `hotelId` in a body is ignored.
 - **Auth:** JWT + `ROOM_DELETE_OWN` or `ROOM_DELETE_ALL`
 - **Response:** `200`, no body. Deletes the room's media (R2 files after commit) and its tour scenes.
 - **`409`:**
-  - upcoming non-cancelled bookings (`checkOut >= today`, status not `Cancelled`/`REFUND_PENDING`/`REFUNDED`);
+  - the room still has held nights from today on (active `room_calendar` rows: `PROCESSING`/`Completed`, or `Pending` not yet expired);
   - any booking history (bookings are never cascade-deleted) — set the room to `MAINTENANCE` instead;
   - `cascade=false` and a hotspot outside the room points at one of its panoramas (repeat with `cascade=true`).
 - `404` if the room is not in the caller's hotel.
@@ -112,8 +112,13 @@ another hotel → `404`. `hotelId` in a body is ignored.
     "unavailableRanges": [{ "startDate": "2026-12-10", "endDate": "2026-12-12" }]
   }
   ```
-  `discounts` = this room's discount tags; `wishlisted` only true with a valid token; `minDate` = now + 36h,
-  `maxDate` = now + 2 months; `unavailableRanges` = bookings overlapping that window, clamped.
+  `discounts` = this room's discount tags; `wishlisted` only true with a valid token.
+  Booking window (shared with `POST /api/v1/rooms/unavailable-ranges`): `minDate` = date part of now + 36h,
+  `maxDate` = today + 2 months. `unavailableRanges` = held nights of the room in `[minDate, maxDate)`, read from
+  `room_calendar`. Consecutive nights are merged into `{ startDate = first night, endDate = last night + 1 }`, so
+  back-to-back bookings 10→12 and 12→14 give `[{ "startDate": "…-10", "endDate": "…-14" }]`. Ranges are always
+  inside the window (`startDate >= minDate`, `endDate <= maxDate`). Held = `PROCESSING`, `Completed`, or `Pending`
+  not yet expired; an expired `Pending` booking does not block dates even if the cron has not cancelled it yet.
 - Not found → `400` ("This room is not exist").
 
 ## `GET /api/v1/hotel/{id_hotel}/rooms`
@@ -126,6 +131,10 @@ another hotel → `404`. `hotelId` in a body is ignored.
 ## `POST /api/v1/rooms/unavailable-ranges`
 
 - **Auth:** Public. **Body:** `{ "roomIds": [1, 2] }` — unchanged.
+- **Response:** `data`: one `{ roomId, unavailableRanges }` per distinct roomId (duplicates removed); a free room
+  gets `[]`. Ranges use the same window and merge rules as `GET /api/v1/rooms/{id}` (from `minDate`, not today), so
+  both endpoints return the same ranges for the same room.
+- Any roomId that does not exist → `404` ("Room not found: {id}").
 
 ## Removed
 

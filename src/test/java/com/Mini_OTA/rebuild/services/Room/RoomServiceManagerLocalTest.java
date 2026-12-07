@@ -247,7 +247,7 @@ class RoomServiceManagerLocalTest {
     void delete_withUpcomingBooking_returns409() {
         Room room = existingRoom(5L, "101");
         when(roomRepository.findByIdAndHotelId(5L, HOTEL_A)).thenReturn(Optional.of(room));
-        when(roomRepository.countUpcomingBookings(eq(5L), any())).thenReturn(1L);
+        when(roomRepository.countUpcomingBookings(eq(5L), any(), any())).thenReturn(1L);
         assertThrows(Confict.class, () -> roomService.delete(5L, false));
         verify(roomRepository, never()).delete(any(Room.class));
     }

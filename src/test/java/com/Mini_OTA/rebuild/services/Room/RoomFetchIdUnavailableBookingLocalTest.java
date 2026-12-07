@@ -1,8 +1,9 @@
 package com.Mini_OTA.rebuild.services.Room;
 
-import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomCalendar;
+import com.Mini_OTA.rebuild.domain.RoomCalendarId;
 import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
@@ -10,6 +11,7 @@ import com.Mini_OTA.rebuild.repository.BookingRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.WishlistRepository;
+import com.Mini_OTA.rebuild.service.RoomCalendarService;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,9 +36,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Mockito thuần — stub luôn findOverlappingByRoom nên test này chỉ kiểm tra
-// phần tính window + clamp trong bộ nhớ của RoomService.fetch_id. Phần JPQL
-// overlap thật nằm ở RoomFetchIdUnavailableBookingIntegrationTest.
+// Mockito thuần — stub RoomCalendarService.findActive (đọc room_calendar trong
+// [minDate, maxDate)) nên test này chỉ kiểm tra phần tính window + gộp đêm liên
+// tiếp thành khoảng của RoomService.fetch_id. Query thật nằm ở
+// RoomFetchIdUnavailableBookingIntegrationTest.
 @ExtendWith(MockitoExtension.class)
 public class RoomFetchIdUnavailableBookingLocalTest {
     @Mock
@@ -46,6 +50,8 @@ public class RoomFetchIdUnavailableBookingLocalTest {
     private BookingRepository bookingRepository;
     @Mock
     private RoomTypeRepository roomTypeRepository;
+    @Mock
+    private RoomCalendarService roomCalendarService;
     @InjectMocks
     private RoomService roomService;
 
@@ -61,18 +67,20 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         return room;
     }
 
-    private Booking booking(LocalDate checkIn, LocalDate checkOut) {
-        Booking booking = new Booking();
-        booking.setCheckIn(checkIn);
-        booking.setCheckOut(checkOut);
-        return booking;
+    // Các dòng lịch (1 dòng / đêm) của phòng cho khoảng [from, to).
+    private List<RoomCalendar> nights(Long roomId, LocalDate from, LocalDate to) {
+        List<RoomCalendar> rows = new ArrayList<>();
+        for (LocalDate d = from; d.isBefore(to); d = d.plusDays(1)) {
+            RoomCalendar row = new RoomCalendar();
+            row.setId(new RoomCalendarId(roomId, d));
+            rows.add(row);
+        }
+        return rows;
     }
 
     @Test
     void computes_window_now_plus_36h_and_now_plus_2_months_with_no_bookings() throws Exception {
         when(roomRepository.findDetail(1L)).thenReturn(Optional.of(roomWithId(1L)));
-        when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any(), any())).thenReturn(List.of());
-
         LocalDate expectedMin = LocalDateTime.now().plusHours(36).toLocalDate();
         LocalDate expectedMax = LocalDate.now().plusMonths(2);
 
@@ -85,21 +93,23 @@ public class RoomFetchIdUnavailableBookingLocalTest {
             assertEquals(expectedMax, dto.getMaxDate());
             assertTrue(dto.getUnavailableRanges().isEmpty());
             verify(wishlistRepository, never()).existsByRoomAndUser(any(), any());
+            verify(roomCalendarService).findActive(eq(List.of(1L)), eq(expectedMin), eq(expectedMax), any());
         }
     }
 
     @Test
-    void clamps_each_booking_to_the_window() throws Exception {
+    void merges_calendar_nights_into_ranges_inside_the_window() throws Exception {
         LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
         LocalDate maxDate = LocalDate.now().plusMonths(2);
 
-        Booking straddlesMin = booking(minDate.minusDays(3), minDate.plusDays(1));
-        Booking inside = booking(minDate.plusDays(5), minDate.plusDays(8));
-        Booking straddlesMax = booking(maxDate.minusDays(2), maxDate.plusDays(10));
+        // findActive đã cắt theo [minDate, maxDate) nên chỉ trả đêm trong khung.
+        List<RoomCalendar> rows = new ArrayList<>();
+        rows.addAll(nights(1L, minDate, minDate.plusDays(1)));                 // booking bắt đầu trước minDate
+        rows.addAll(nights(1L, minDate.plusDays(5), minDate.plusDays(8)));
+        rows.addAll(nights(1L, maxDate.minusDays(2), maxDate));                // booking qua maxDate
 
         when(roomRepository.findDetail(1L)).thenReturn(Optional.of(roomWithId(1L)));
-        when(bookingRepository.findOverlappingByRoom(eq(1L), any(), any(), any()))
-                .thenReturn(List.of(straddlesMin, inside, straddlesMax));
+        when(roomCalendarService.findActive(eq(List.of(1L)), eq(minDate), eq(maxDate), any())).thenReturn(rows);
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
@@ -114,7 +124,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
             assertEquals(maxDate.minusDays(2), ranges.get(2).getStartDate());
             assertEquals(maxDate, ranges.get(2).getEndDate());
 
-            verify(bookingRepository, times(1)).findOverlappingByRoom(eq(1L), any(), any(), any());
+            verify(roomCalendarService, times(1)).findActive(any(), any(), any(), any());
         }
     }
 
@@ -124,6 +134,6 @@ public class RoomFetchIdUnavailableBookingLocalTest {
 
         assertThrows(ExceptMessage.class, () -> roomService.fetch_id(99L));
 
-        verify(bookingRepository, never()).findOverlappingByRoom(any(), any(), any(), any());
+        verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }
 }

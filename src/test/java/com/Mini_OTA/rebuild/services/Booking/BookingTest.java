@@ -8,6 +8,7 @@ import com.Mini_OTA.rebuild.repository.BookingRoomRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.service.BookingService;
+import com.Mini_OTA.rebuild.service.RoomCalendarService;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
@@ -61,6 +62,8 @@ public class BookingTest {
     private AuthorizeUtil authorizeUtil;
     @Mock
     private TransactionTemplate transactionTemplate;
+    @Mock
+    private RoomCalendarService roomCalendarService;
     @InjectMocks
     private BookingService bookingService;
 
@@ -71,6 +74,17 @@ public class BookingTest {
     void runTransactionCallbackInline() {
         lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
                 invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
+        // cancelExpired chạy trong executeWithoutResult (cùng transaction với release lịch phòng).
+        lenient().doAnswer(invocation -> {
+            invocation.<java.util.function.Consumer<org.springframework.transaction.TransactionStatus>>getArgument(0).accept(null);
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
+    }
+
+    private RoomCalendar calendarRow(Long roomId, LocalDate night) {
+        RoomCalendar row = new RoomCalendar();
+        row.setId(new RoomCalendarId(roomId, night));
+        return row;
     }
 
     private static final LocalDate TODAY = LocalDate.now();
@@ -149,7 +163,7 @@ public class BookingTest {
         NotFound ex = assertThrows(NotFound.class, () -> bookingService.create(KEY, dto));
         assertTrue(ex.getErrors().stream().anyMatch(e -> e.contains("2")));
 
-        verify(bookingRoomRepository, never()).findOverlappingActiveByRoomIds(any(), any(), any(), any());
+        verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }
 
     // ---- Requirement 2: all requested rooms must be in the same hotel ----
@@ -163,7 +177,7 @@ public class BookingTest {
 
         assertThrows(NotFound.class, () -> bookingService.create(KEY, dto));
 
-        verify(bookingRoomRepository, never()).findOverlappingActiveByRoomIds(any(), any(), any(), any());
+        verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }
 
     // ---- Requirement 2: room availability (overlap with Pending/Completed bookings) ----
@@ -179,20 +193,21 @@ public class BookingTest {
         ReqCreateBookingDTO dto = req(List.of(1L, 2L, 3L), TODAY.plusDays(6), TODAY.plusDays(11));
         when(roomRepository.findAllByIdForUpdate(anyList())).thenReturn(List.of(room1, room2, room3));
 
-        BookingRoom conflictingRoom2 = new BookingRoom();
-        conflictingRoom2.setRoom(room2);
-        when(bookingRoomRepository.findOverlappingActiveByRoomIds(any(), any(), any(), any()))
-                .thenReturn(List.of(conflictingRoom2));
+        // Room 2 có 2 đêm bị giữ trong lịch -> 1 lỗi cho phòng 2 (không lặp theo đêm).
+        when(roomCalendarService.findActive(any(), any(), any(), any()))
+                .thenReturn(List.of(calendarRow(2L, TODAY.plusDays(7)), calendarRow(2L, TODAY.plusDays(8))));
 
-        assertThrows(Confict.class, () -> bookingService.create(KEY, dto));
+        Confict ex = assertThrows(Confict.class, () -> bookingService.create(KEY, dto));
+        assertEquals(List.of("Room 2 is not available for the selected dates"), ex.getErrors());
 
         verify(bookingRepository, never()).saveAndFlush(any());
+        verify(roomCalendarService, never()).hold(any());
     }
 
     @Test
     void creates_a_multi_room_booking_when_all_rooms_are_free() {
         // Case 12 in the spec: rooms [1,2,3], all free (or only cancelled
-        // overlaps, filtered out by findOverlappingActiveByRoomIds itself)
+        // overlaps, which never have room_calendar rows)
         // -> one Booking with three BookingRoom records.
         Hotel hotel = hotelWithId(1L);
         Room room1 = roomWithId(1L, hotel, new BigDecimal("150.00"));
@@ -204,7 +219,7 @@ public class BookingTest {
         dto.setGuestPhone("0123456789");
 
         when(roomRepository.findAllByIdForUpdate(anyList())).thenReturn(List.of(room1, room2, room3));
-        when(bookingRoomRepository.findOverlappingActiveByRoomIds(any(), any(), any(), any())).thenReturn(List.of());
+        when(roomCalendarService.findActive(any(), any(), any(), any())).thenReturn(List.of());
         when(bookingRepository.saveAndFlush(any())).thenAnswer(invocation -> {
             Booking booking = invocation.getArgument(0);
             booking.setId(100L);
@@ -241,6 +256,8 @@ public class BookingTest {
     @Test
     void ensurePayable_expiredPending_cancelsAndThrowsConflict() {
         Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
+        // cancelExpired khoá lại booking (FOR UPDATE) và kiểm tra trạng thái hiện tại.
+        when(bookingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(booking));
 
         assertThrows(Confict.class, () -> bookingService.ensurePayable(booking));
         assertEquals(PaymentStatus.Cancelled, booking.getPaymentStatus());
@@ -285,6 +302,7 @@ public class BookingTest {
     @Test
     void cancelExpired_pending_becomesCancelled() {
         Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
+        when(bookingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(booking));
 
         bookingService.cancelExpired(booking);
 
@@ -305,7 +323,7 @@ public class BookingTest {
     @Test
     void markPaidIfAmountMatches_cancelled_returnsRefundPending() {
         Booking booking = bookingWith(PaymentStatus.Cancelled, LocalDateTime.now().minusMinutes(1));
-        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(booking));
 
         SePayWebhookResult result = bookingService.markPaidIfAmountMatches(1L, new BigDecimal("200.00"));
 
@@ -516,7 +534,7 @@ public class BookingTest {
         BookingService.CreateResult result = asUser(owner, () -> bookingService.create(KEY, sameRequest()));
 
         assertFalse(result.created());
-        verify(bookingRoomRepository, never()).findOverlappingActiveByRoomIds(any(), any(), any(), any());
+        verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
         verify(bookingRepository, never()).saveAndFlush(any());
     }
 
@@ -538,15 +556,18 @@ public class BookingTest {
         assertThrows(UnprocessableEntity.class, () -> asUser(owner, () -> bookingService.create(KEY, dto)));
     }
 
+    // RoomCalendar.md mục 3.4: lỗi ràng buộc không liên quan key (vd. đụng PK
+    // room_calendar) -> 409, không 500.
     @Test
-    void other_integrity_violation_is_rethrown() {
+    void other_integrity_violation_is_409() {
         when(roomRepository.findAllByIdForUpdate(anyList()))
                 .thenReturn(List.of(roomWithId(1L, hotelWithId(1L), new BigDecimal("100"))));
         when(bookingRepository.saveAndFlush(any()))
                 .thenThrow(new org.springframework.dao.DataIntegrityViolationException("other constraint"));
 
-        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+        Confict ex = assertThrows(Confict.class,
                 () -> asUser(null, () -> bookingService.create(KEY, sameRequest())));
+        assertEquals(List.of("Room is not available for the selected dates"), ex.getErrors());
     }
 
     @Test
@@ -559,8 +580,72 @@ public class BookingTest {
         asUser(null, () -> bookingService.create(KEY, sameRequest()));
 
         org.mockito.ArgumentCaptor<LocalDateTime> now = org.mockito.ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(bookingRoomRepository).findOverlappingActiveByRoomIds(any(), any(), any(), now.capture());
+        org.mockito.ArgumentCaptor<LocalDateTime> reclaimNow = org.mockito.ArgumentCaptor.forClass(LocalDateTime.class);
+        org.mockito.InOrder order = Mockito.inOrder(roomCalendarService, bookingRepository);
+        order.verify(roomCalendarService).reclaimExpired(any(), any(), any(), reclaimNow.capture());
+        order.verify(roomCalendarService).findActive(any(), any(), any(), now.capture());
+        order.verify(bookingRepository).saveAndFlush(any());
+        order.verify(roomCalendarService).hold(any());
         assertFalse(now.getValue().isBefore(before));
+        assertEquals(reclaimNow.getValue(), now.getValue());
+    }
+
+    // ===== Lock failure retry (BookingService.createWithLockRetry, RoomCalendar fix round 1) =====
+
+    private org.mockito.stubbing.Answer<Object> runCallback() {
+        return invocation -> invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(null);
+    }
+
+    private static org.springframework.dao.CannotAcquireLockException deadlock() {
+        return new org.springframework.dao.CannotAcquireLockException("Deadlock found when trying to get lock");
+    }
+
+    @Test
+    void LOCK_01_firstAttemptDeadlocks_retrySucceeds_201() {
+        org.mockito.Mockito.doThrow(deadlock()).doAnswer(runCallback()).when(transactionTemplate).execute(any());
+        when(roomRepository.findAllByIdForUpdate(anyList()))
+                .thenReturn(List.of(roomWithId(1L, hotelWithId(1L), new BigDecimal("100"))));
+        when(bookingRepository.saveAndFlush(any())).thenAnswer(invocation -> {
+            Booking booking = invocation.getArgument(0);
+            booking.setId(100L);
+            return booking;
+        });
+
+        BookingService.CreateResult result = asUser(null, () -> bookingService.create(KEY, sameRequest()));
+
+        assertTrue(result.created());
+        assertEquals(100L, result.booking().getBookingId());
+        verify(transactionTemplate, org.mockito.Mockito.times(2)).execute(any());
+        verify(bookingRepository, org.mockito.Mockito.times(1)).saveAndFlush(any());
+    }
+
+    @Test
+    void LOCK_02_bothAttemptsDeadlock_409() {
+        org.mockito.Mockito.doThrow(deadlock()).doThrow(deadlock()).when(transactionTemplate).execute(any());
+
+        Confict ex = assertThrows(Confict.class, () -> asUser(null, () -> bookingService.create(KEY, sameRequest())));
+
+        assertEquals(List.of("Room is being booked by another request, please try again"), ex.getErrors());
+        verify(transactionTemplate, org.mockito.Mockito.times(2)).execute(any());
+        verify(bookingRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void LOCK_03_firstAttemptDeadlocks_keyNowExists_replays200() {
+        User owner = userWithId(7L);
+        Booking winner = existingBooking(owner, null, PaymentStatus.Pending, LocalDateTime.now().plusMinutes(10));
+        // 1st: initial check (no booking yet); 2nd: re-check after the lock failure; 3rd: replay read.
+        when(bookingRepository.findByIdempotencyKey(KEY))
+                .thenReturn(Optional.empty(), Optional.of(winner), Optional.of(winner));
+        // 1st execute = createLocked (deadlock); 2nd execute = replay transaction (no createLocked retry).
+        org.mockito.Mockito.doThrow(deadlock()).doAnswer(runCallback()).when(transactionTemplate).execute(any());
+
+        BookingService.CreateResult result = asUser(owner, () -> bookingService.create(KEY, sameRequest()));
+
+        assertFalse(result.created());
+        assertEquals(50L, result.booking().getBookingId());
+        verify(transactionTemplate, org.mockito.Mockito.times(2)).execute(any());
+        verify(roomRepository, never()).findAllByIdForUpdate(any());
+        verify(bookingRepository, never()).saveAndFlush(any());
     }
 }
-

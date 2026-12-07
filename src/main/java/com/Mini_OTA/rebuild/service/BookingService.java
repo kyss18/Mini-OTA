@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -37,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,6 +55,7 @@ public class BookingService {
     private final BookingRoomRepository bookingRoomRepository;
     private final AuthorizeUtil authorizeUtil;
     private final TransactionTemplate transactionTemplate;
+    private final RoomCalendarService roomCalendarService;
 
     // Thời gian giữ phòng chờ thanh toán (phút); cấu hình qua BOOKING_EXPIRATION_MINUTES trong .env.
     @org.springframework.beans.factory.annotation.Value("${app.booking.expiration-minutes:15}")
@@ -61,13 +64,14 @@ public class BookingService {
     public BookingService(BookingRepository bookingRepository,
                           RoomRepository roomRepository, UserRepository userRepository,
                           BookingRoomRepository bookingRoomRepository, AuthorizeUtil authorizeUtil,
-                          TransactionTemplate transactionTemplate) {
+                          TransactionTemplate transactionTemplate, RoomCalendarService roomCalendarService) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.bookingRoomRepository = bookingRoomRepository;
         this.authorizeUtil = authorizeUtil;
         this.transactionTemplate = transactionTemplate;
+        this.roomCalendarService = roomCalendarService;
     }
     // Kết quả POST /bookings: created = true -> 201 (booking mới), false ->
     // 200 (cùng Idempotency-Key, trả lại booking cũ).
@@ -106,8 +110,7 @@ public class BookingService {
             return replayInTransaction(idempotencyKey, optionalUser, reqCreateBookingDTO);
         }
         try {
-            CreateResult result = this.transactionTemplate.execute(status ->
-                    createLocked(idempotencyKey, reqCreateBookingDTO, optionalUser));
+            CreateResult result = createWithLockRetry(idempotencyKey, reqCreateBookingDTO, optionalUser);
             if (result != null) {
                 log.info("Idempotency: key={} created booking {} (201) caller={}",
                         key, result.booking().getBookingId(), caller);
@@ -116,16 +119,43 @@ public class BookingService {
             // Request cùng key commit trong lúc chờ khoá room.
             log.info("Idempotency: key={} committed by a concurrent request while waiting for room lock, replaying", key);
         } catch (DataIntegrityViolationException e) {
-            // Đụng UNIQUE idempotency_key (cùng key nhưng phòng khác -> không
-            // tranh cùng khoá room). Lỗi ràng buộc khác -> ném tiếp.
+            // Hit UNIQUE idempotency_key (same key, different rooms -> not
+            // serialized by the room lock) -> replay. Any other integrity error
+            // (e.g. room_calendar primary key clash, only on a bug) -> 409, not 500.
             if (this.bookingRepository.findByIdempotencyKey(idempotencyKey).isEmpty()) {
-                log.error("Idempotency: key={} insert failed with integrity violation unrelated to the key: {}",
+                log.warn("Idempotency: key={} insert failed with integrity violation unrelated to the key (409): {}",
                         key, e.getMostSpecificCause().getMessage());
-                throw e;
+                throw new Confict("Room is not available for the selected dates");
             }
             log.warn("Idempotency: key={} unique constraint hit (concurrent request with same key won), replaying", key);
         }
         return replayInTransaction(idempotencyKey, optionalUser, reqCreateBookingDTO);
+    }
+
+    private static final int CREATE_LOCK_ATTEMPTS = 2;
+
+    // Runs createLocked in a transaction. On a lock failure (lock wait timeout /
+    // deadlock loser) retries ONCE in a fresh transaction; if the key got a
+    // booking meanwhile, returns null so create() takes the replay path. Second
+    // lock failure -> 409 instead of 500.
+    private CreateResult createWithLockRetry(String idempotencyKey, ReqCreateBookingDTO reqCreateBookingDTO,
+                                             Optional<User> optionalUser) {
+        String key = maskKey(idempotencyKey);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return this.transactionTemplate.execute(status ->
+                        createLocked(idempotencyKey, reqCreateBookingDTO, optionalUser));
+            } catch (PessimisticLockingFailureException e) {
+                log.warn("Idempotency: key={} lock failure on attempt {}/{}: {}",
+                        key, attempt, CREATE_LOCK_ATTEMPTS, e.getMostSpecificCause().getMessage());
+                if (attempt >= CREATE_LOCK_ATTEMPTS) {
+                    throw new Confict("Room is being booked by another request, please try again");
+                }
+                if (this.bookingRepository.findByIdempotencyKey(idempotencyKey).isPresent()) {
+                    return null;
+                }
+            }
+        }
     }
 
     // Đọc booking của key + build DTO (lazy bookingRooms/hotel) trong 1
@@ -202,17 +232,28 @@ public class BookingService {
             throw new Confict(maintenanceErrors);
         }
 
-        // Có booking PROCESSING/Completed hoặc Pending chưa hết hạn nào của
-        // các room này giao với [checkIn, checkOut) không — nếu có, từ chối
-        // toàn bộ booking (không đặt một phần Room còn trống).
-        List<BookingRoom> conflicts = this.bookingRoomRepository.findOverlappingActiveByRoomIds(
-                roomIds, checkIn, checkOut, LocalDateTime.now());
+        // Room calendar (docs/modules/Booking/RoomCalendar.md section 3): first
+        // reclaim expired temporary holds (bookings without a Stripe intent), then
+        // check. Any active row in [checkIn, checkOut) rejects the whole booking
+        // (no partial booking of the rooms that are still free).
+        LocalDateTime now = LocalDateTime.now();
+        int reclaimed = this.roomCalendarService.reclaimExpired(roomIds, checkIn, checkOut, now);
+        if (reclaimed > 0) {
+            log.info("Idempotency: key={} reclaimed {} expired calendar nights of rooms {}",
+                    maskKey(idempotencyKey), reclaimed, roomIds);
+        }
+        List<RoomCalendar> conflicts = this.roomCalendarService.findActive(roomIds, checkIn, checkOut, now);
         if (!conflicts.isEmpty()) {
             log.info("Idempotency: key={} rooms {} not available for {}..{} (409)",
                     maskKey(idempotencyKey), roomIds, checkIn, checkOut);
+            // One error per room, not one per night.
+            Set<Long> conflictRoomIds = new LinkedHashSet<>();
+            for (RoomCalendar conflict : conflicts) {
+                conflictRoomIds.add(conflict.getId().getRoomId());
+            }
             List<String> conflictErrors = new ArrayList<>();
-            for (BookingRoom conflict : conflicts) {
-                conflictErrors.add("Room " + conflict.getRoom().getId() + " is not available for the selected dates");
+            for (Long conflictRoomId : conflictRoomIds) {
+                conflictErrors.add("Room " + conflictRoomId + " is not available for the selected dates");
             }
             throw new Confict(conflictErrors);
         }
@@ -324,6 +365,8 @@ public class BookingService {
         // saveAndFlush: đụng UNIQUE idempotency_key thì lỗi nổ ngay tại đây
         // (transaction rollback), create() bắt và chuyển sang replay.
         Booking saved = this.bookingRepository.saveAndFlush(booking);
+        // Write the room calendar; an instantly Completed booking (payable <= 0) gets expires_at = NULL.
+        this.roomCalendarService.hold(saved);
         ResBookingDTO res = toDTO(saved);
         res.setGuestAccessToken(guestAccessToken);
         return new CreateResult(res, true);
@@ -538,8 +581,15 @@ public class BookingService {
     // dễ bị khớp nhầm/giả mạo nếu ai đó cố tình ghi "DH<id>" vào nội dung
     // chuyển 1 khoản tiền khác. Vì vậy bắt buộc so thêm đúng SỐ TIỀN thật
     // (= payableAmount — xem SePayPayment) trước khi đánh dấu đã trả.
+    // One transaction: the status change and the room calendar commit/roll back together.
     public SePayWebhookResult markPaidIfAmountMatches(Long id, BigDecimal transferredAmount) {
-        Optional<Booking> optionalBooking = this.bookingRepository.findById(id);
+        return this.transactionTemplate.execute(status -> markPaidLocked(id, transferredAmount));
+    }
+
+    private SePayWebhookResult markPaidLocked(Long id, BigDecimal transferredAmount) {
+        // Lock the booking row first (same order as CaptureTransactionService:
+        // booking -> rooms -> room_calendar), then RoomCalendarService locks the rooms.
+        Optional<Booking> optionalBooking = this.bookingRepository.findByIdForUpdate(id);
         if (optionalBooking.isEmpty()) {
             return SePayWebhookResult.BOOKING_NOT_FOUND;
         }
@@ -567,6 +617,15 @@ public class BookingService {
             // đánh dấu đã trả, dù đúng mã tham chiếu.
             return SePayWebhookResult.AMOUNT_MISMATCH;
         }
+        // Some nights were reclaimed by another booking (money arrived after
+        // expiry) -> the room can no longer be held: REFUND_PENDING + release the rest.
+        if (!this.roomCalendarService.confirm(booking)) {
+            booking.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+            this.bookingRepository.save(booking);
+            this.roomCalendarService.release(booking);
+            log.error("INCONSISTENCY booking {}: SePay payment arrived but room nights were reclaimed -> REFUND_PENDING", id);
+            return SePayWebhookResult.REFUND_PENDING;
+        }
         booking.setPaymentStatus(PaymentStatus.Completed);
         this.bookingRepository.save(booking);
         return SePayWebhookResult.MARKED_PAID;
@@ -576,8 +635,18 @@ public class BookingService {
     // webhook vừa về giữa lúc cron query và lúc save).
     public void cancelExpired(Booking booking) {
         if (booking.getPaymentStatus() == PaymentStatus.Pending) {
-            booking.setPaymentStatus(PaymentStatus.Cancelled);
-            this.bookingRepository.save(booking);
+            this.transactionTemplate.executeWithoutResult(status -> {
+                // Lock the booking row first, re-check the CURRENT status, then
+                // release the calendar (booking -> rooms -> room_calendar).
+                Booking locked = this.bookingRepository.findByIdForUpdate(booking.getId()).orElse(null);
+                if (locked == null || locked.getPaymentStatus() != PaymentStatus.Pending) {
+                    return;
+                }
+                locked.setPaymentStatus(PaymentStatus.Cancelled);
+                this.bookingRepository.save(locked);
+                this.roomCalendarService.release(locked);
+                booking.setPaymentStatus(PaymentStatus.Cancelled);
+            });
         }
     }
     // Gọi trước khi tạo payment (create-payment-intent) — booking hết hạn mà

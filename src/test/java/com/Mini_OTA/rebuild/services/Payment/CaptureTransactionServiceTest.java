@@ -3,8 +3,10 @@ package com.Mini_OTA.rebuild.services.Payment;
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.repository.BookingRepository;
 import com.Mini_OTA.rebuild.service.CaptureTransactionService;
+import com.Mini_OTA.rebuild.service.RoomCalendarService;
 import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +19,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,8 +32,17 @@ public class CaptureTransactionServiceTest {
 
     @Mock
     private BookingRepository bookingRepository;
+    // Room calendar (docs/modules/Booking/RoomCalendar.md mục 4): mặc định mọi
+    // đêm vẫn còn -> confirm() = true. Ca thiếu đêm nằm ở RoomCalendarLocalTest.
+    @Mock
+    private RoomCalendarService roomCalendarService;
     @InjectMocks
     private CaptureTransactionService captureTransactionService;
+
+    @BeforeEach
+    void calendarStillHoldsEveryNight() {
+        lenient().when(roomCalendarService.confirm(any())).thenReturn(true);
+    }
 
     private Booking booking(PaymentStatus status, CaptureStatus captureStatus) {
         Booking booking = new Booking();

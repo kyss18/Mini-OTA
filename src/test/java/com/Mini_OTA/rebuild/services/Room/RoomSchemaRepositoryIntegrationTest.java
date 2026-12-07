@@ -35,6 +35,12 @@ class RoomSchemaRepositoryIntegrationTest {
     @Autowired private AmenityRepository amenityRepository;
     @Autowired private ViewRepository viewRepository;
     @Autowired private BookingRepository bookingRepository;
+    @Autowired private com.Mini_OTA.rebuild.service.RoomCalendarService roomCalendarService;
+    // Elasticsearch is not used here; mocked so the context starts without :9200.
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.Mini_OTA.rebuild.search.repository.HotelSearchRepository hotelSearchRepository;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean(name = "checkElasticsearch")
+    private org.springframework.boot.CommandLineRunner checkElasticsearch;
 
     private String tag;
     private Hotel hotelA, hotelB;
@@ -101,6 +107,11 @@ class RoomSchemaRepositoryIntegrationTest {
         b.setBookingRooms(new ArrayList<>(List.of(br)));
         Booking saved = bookingRepository.save(b);
         em.flush();
+        // room_calendar là nguồn duy nhất (docs/modules/Booking/RoomCalendar.md):
+        // chỉ booking còn giữ phòng mới có dòng lịch, như BookingService.createLocked.
+        if (status == PaymentStatus.Pending || status == PaymentStatus.PROCESSING || status == PaymentStatus.Completed) {
+            roomCalendarService.hold(saved);
+        }
         return saved;
     }
 
@@ -254,7 +265,7 @@ class RoomSchemaRepositoryIntegrationTest {
     }
 
     private List<String> available(RoomType t, Long viewId, LocalDate in, LocalDate out) {
-        return roomRepository.findAvailable(t.getId(), viewId, in, out).stream().map(Room::getRoomNumber).toList();
+        return roomRepository.findAvailable(t.getId(), viewId, in, out, LocalDateTime.now()).stream().map(Room::getRoomNumber).toList();
     }
 
     @Test
@@ -327,7 +338,7 @@ class RoomSchemaRepositoryIntegrationTest {
         booking(r1, in, in.plusDays(1), PaymentStatus.Completed);
 
         Map<Long, Long> counts = new HashMap<>();
-        for (Object[] row : roomRepository.countAvailableByRoomTypeIds(List.of(t.getId(), empty.getId()), in, in.plusDays(1))) {
+        for (Object[] row : roomRepository.countAvailableByRoomTypeIds(List.of(t.getId(), empty.getId()), in, in.plusDays(1), LocalDateTime.now())) {
             counts.put((Long) row[0], ((Number) row[1]).longValue());
         }
         assertEquals(1L, counts.get(t.getId()));
@@ -336,15 +347,19 @@ class RoomSchemaRepositoryIntegrationTest {
     }
 
     @Test
-    void countUpcomingBookings_onlyNonCancelledWithCheckOutFromToday() {
+    void countUpcomingBookings_countsActiveCalendarNightsFromToday() {
+        // RoomCalendar.md mục 5: đếm dòng room_calendar còn hiệu lực có night_date >= today.
         RoomType t = type(hotelA, tag + "_T", "100");
         Room r = room(t, "101");
         LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
         booking(r, today.minusDays(5), today.minusDays(1), PaymentStatus.Completed); // past
         booking(r, today.plusDays(2), today.plusDays(3), PaymentStatus.Cancelled);   // cancelled
-        assertEquals(0, roomRepository.countUpcomingBookings(r.getId(), today));
-        booking(r, today.minusDays(1), today, PaymentStatus.Completed);              // checkOut today
-        assertEquals(1, roomRepository.countUpcomingBookings(r.getId(), today));
-        assertEquals(3, roomRepository.countAllBookings(r.getId()));
+        // checkOut hôm nay: đêm cuối là hôm qua -> không còn đêm nào từ hôm nay.
+        booking(r, today.minusDays(1), today, PaymentStatus.Completed);
+        assertEquals(0, roomRepository.countUpcomingBookings(r.getId(), today, now));
+        booking(r, today, today.plusDays(1), PaymentStatus.Completed);               // đêm hôm nay
+        assertEquals(1, roomRepository.countUpcomingBookings(r.getId(), today, now));
+        assertEquals(4, roomRepository.countAllBookings(r.getId()));
     }
 }

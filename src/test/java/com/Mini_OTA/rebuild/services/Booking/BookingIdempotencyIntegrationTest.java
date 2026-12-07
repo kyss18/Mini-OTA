@@ -16,7 +16,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -57,6 +60,15 @@ public class BookingIdempotencyIntegrationTest {
 
     @Autowired
     private RoomTypeRepository roomTypeRepository;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    // Elasticsearch is not used by booking; mocked so the context starts
+    // without a search server on :9200 (same as RoomCalendarFixture).
+    @MockitoBean
+    private com.Mini_OTA.rebuild.search.repository.HotelSearchRepository hotelSearchRepository;
+    @MockitoBean(name = "checkElasticsearch")
+    private CommandLineRunner checkElasticsearch;
 
     private final List<Long> roomIds = new ArrayList<>();
     private final List<Long> roomTypeIds = new ArrayList<>();
@@ -65,6 +77,10 @@ public class BookingIdempotencyIntegrationTest {
 
     @AfterEach
     void cleanUp() {
+        // room_calendar rows reference booking_rooms (docs/modules/Booking/RoomCalendar.md).
+        for (Long roomId : roomIds) {
+            jdbc.update("DELETE FROM room_calendar WHERE room_id = ?", roomId);
+        }
         for (String key : keys) {
             bookingRepository.findByIdempotencyKey(key).ifPresent(bookingRepository::delete);
         }
@@ -176,6 +192,13 @@ public class BookingIdempotencyIntegrationTest {
         }
         assertEquals(1, created);
         assertTrue(bookingRepository.findByIdempotencyKey(key).isPresent());
+        // Replays never add calendar rows: one set of nights (40, 41).
+        assertEquals(2, calendarRows(room));
+    }
+
+    private long calendarRows(Room room) {
+        Long n = jdbc.queryForObject("SELECT COUNT(*) FROM room_calendar WHERE room_id = ?", Long.class, room.getId());
+        return n == null ? 0 : n;
     }
 
     // Khác key, cùng phòng/ngày -> khoá room xếp hàng: 1 thắng (201), còn lại 409.
@@ -212,15 +235,20 @@ public class BookingIdempotencyIntegrationTest {
         assertEquals(1, results.stream().filter(r -> r instanceof UnprocessableEntity).count(), "results: " + results);
     }
 
-    // Pending đã hết hạn (cron chưa kịp huỷ) không chặn booking mới.
+    // Pending đã hết hạn (cron chưa kịp huỷ) không chặn booking mới. Lịch phòng
+    // (room_calendar.expires_at) là thứ chặn ngày nên hết hạn cả ở đó; booking
+    // mới thu hồi các đêm đó (RoomCalendar.md mục 3).
     @Test
     void expiredPendingDoesNotBlockNewBooking() {
         Room room = newRoom();
         String firstKey = newKey();
         bookingService.create(firstKey, request(room));
         var first = bookingRepository.findByIdempotencyKey(firstKey).orElseThrow();
-        first.setExpirationTime(LocalDateTime.now().minusMinutes(1));
+        LocalDateTime past = LocalDateTime.now().minusMinutes(1);
+        first.setExpirationTime(past);
         bookingRepository.save(first);
+        jdbc.update("UPDATE room_calendar SET expires_at = ? WHERE room_id = ?",
+                java.sql.Timestamp.valueOf(past), room.getId());
 
         BookingService.CreateResult second = bookingService.create(newKey(), request(room));
 
@@ -239,5 +267,7 @@ public class BookingIdempotencyIntegrationTest {
         assertTrue(first.created());
         assertFalse(second.created());
         assertEquals(first.booking().getBookingId(), second.booking().getBookingId());
+        // Replay does not add calendar rows.
+        assertEquals(2, calendarRows(room));
     }
 }

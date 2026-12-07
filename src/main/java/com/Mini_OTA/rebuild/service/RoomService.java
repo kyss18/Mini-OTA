@@ -44,12 +44,13 @@ public class RoomService {
     private final BookingRoomRepository bookingRoomRepository;
     private final MediaService mediaService;
     private final CurrentUserHotel currentUserHotel;
+    private final RoomCalendarService roomCalendarService;
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository,
                        RoomTypeRepository roomTypeRepository, ViewRepository viewRepository,
                        UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
                        BookingRoomRepository bookingRoomRepository, MediaService mediaService,
-                       CurrentUserHotel currentUserHotel) {
+                       CurrentUserHotel currentUserHotel, RoomCalendarService roomCalendarService) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.roomTypeRepository = roomTypeRepository;
@@ -60,6 +61,7 @@ public class RoomService {
         this.bookingRoomRepository = bookingRoomRepository;
         this.mediaService = mediaService;
         this.currentUserHotel = currentUserHotel;
+        this.roomCalendarService = roomCalendarService;
     }
 
     // ===================== Manager: /api/manager/rooms =====================
@@ -170,7 +172,7 @@ public class RoomService {
     }
 
     // DELETE /api/manager/rooms/{id}
-    //  - còn booking sắp tới (chưa huỷ, checkOut >= hôm nay) -> 409
+    //  - room still has held nights from today on (active room_calendar rows) -> 409
     //  - còn lịch sử booking (booking_rooms.room_id NOT NULL, không cascade xoá
     //    lịch sử) -> 409, gợi ý chuyển MAINTENANCE thay vì xoá
     //  - cascade = false: panorama của phòng đang được hotspot ngoài phòng trỏ
@@ -182,7 +184,7 @@ public class RoomService {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
         Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
                 .orElseThrow(() -> new NotFound("Room not found"));
-        if (this.roomRepository.countUpcomingBookings(id, LocalDate.now()) > 0) {
+        if (this.roomRepository.countUpcomingBookings(id, LocalDate.now(), LocalDateTime.now()) > 0) {
             throw new Confict("Room has upcoming bookings and cannot be deleted");
         }
         if (this.roomRepository.countAllBookings(id) > 0) {
@@ -309,22 +311,14 @@ public class RoomService {
         dto.setDiscounts(findDiscountTags(List.of(room.getId())).getOrDefault(room.getId(), new ArrayList<>()));
         dto.setWishlisted(wishlisted);
 
-        // Booking window tính lại mỗi lần fetch: minDate = now + 36h,
-        // maxDate = now + 2 tháng. minDate lấy phần ngày sau khi cộng giờ.
-        LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
-        LocalDate maxDate = LocalDate.now().plusMonths(2);
-
-        // Đúng 1 query: chỉ các booking của room này có giao với window, cắt
-        // (clamp) về trong window: startDate = MAX(checkIn, minDate), endDate = MIN(checkOut, maxDate).
-        List<ResUnavailableRange> unavailableRanges = new ArrayList<>();
-        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate, LocalDateTime.now())) {
-            LocalDate startDate = booking.getCheckIn().isBefore(minDate) ? minDate : booking.getCheckIn();
-            LocalDate endDate = booking.getCheckOut().isAfter(maxDate) ? maxDate : booking.getCheckOut();
-            unavailableRanges.add(new ResUnavailableRange(startDate, endDate));
-        }
-        dto.setMinDate(minDate);
-        dto.setMaxDate(maxDate);
-        dto.setUnavailableRanges(unavailableRanges);
+        // Same date window as POST /rooms/unavailable-ranges. One room_calendar
+        // query over [minDate, maxDate), so ranges are already inside the window.
+        BookingWindow window = BookingWindow.current();
+        List<RoomCalendar> nights = this.roomCalendarService.findActive(
+                List.of(id), window.minDate(), window.maxDate(), LocalDateTime.now());
+        dto.setMinDate(window.minDate());
+        dto.setMaxDate(window.maxDate());
+        dto.setUnavailableRanges(mergeRanges(nights).getOrDefault(id, new ArrayList<>()));
         return dto;
     }
 
@@ -418,8 +412,8 @@ public class RoomService {
     }
 
     // POST /api/v1/rooms/unavailable-ranges — công khai, không cần token.
-    // Đúng 2 query: 1 check tồn tại tất cả roomIds, 1 lấy booking đang hiệu
-    // lực (chưa cancel, chưa kết thúc) của các room đó.
+    // Exactly 2 queries: one checks every roomId exists, one reads the held nights
+    // (room_calendar) of those rooms inside the window shared with GET /rooms/{id}.
     public List<ResRoomUnavailableRange> get_unavailable_ranges(ReqUnavailableRangesDTO reqUnavailableRangesDTO) throws NotFound {
         List<Long> roomIds = new ArrayList<>(new HashSet<>(reqUnavailableRangesDTO.getRoomIds()));
 
@@ -438,25 +432,53 @@ public class RoomService {
             throw new NotFound(error);
         }
 
-        // Đi qua BookingRoom vì 1 booking có thể gồm nhiều room.
-        LocalDate today = LocalDate.now();
-        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today, LocalDateTime.now());
-
-        Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
-        for (BookingRoom bookingRoom : bookingRooms) {
-            Booking booking = bookingRoom.getBooking();
-            Long roomId = bookingRoom.getRoom().getId();
-            LocalDate startDate = booking.getCheckIn().isBefore(today) ? today : booking.getCheckIn();
-            LocalDate endDate = booking.getCheckOut();
-            rangesByRoom.computeIfAbsent(roomId, k -> new ArrayList<>())
-                    .add(new ResUnavailableRange(startDate, endDate));
-        }
+        BookingWindow window = BookingWindow.current();
+        Map<Long, List<ResUnavailableRange>> rangesByRoom = mergeRanges(this.roomCalendarService.findActive(
+                roomIds, window.minDate(), window.maxDate(), LocalDateTime.now()));
 
         List<ResRoomUnavailableRange> result = new ArrayList<>();
         for (Long roomId : roomIds) {
             result.add(new ResRoomUnavailableRange(roomId, rangesByRoom.getOrDefault(roomId, Collections.emptyList())));
         }
         return result;
+    }
+
+    // Booking window, recomputed per request: minDate = date part of now + 36h,
+    // maxDate = today + 2 months.
+    record BookingWindow(LocalDate minDate, LocalDate maxDate) {
+        static BookingWindow current() {
+            return new BookingWindow(LocalDateTime.now().plusHours(36).toLocalDate(), LocalDate.now().plusMonths(2));
+        }
+    }
+
+    // Merge consecutive nights of each room into {first night, last night + 1}.
+    // Input is re-sorted by (roomId, nightDate): 8->10 and 10->12 become [{08, 12}].
+    static Map<Long, List<ResUnavailableRange>> mergeRanges(List<RoomCalendar> calendarRows) {
+        List<RoomCalendar> nights = new ArrayList<>(calendarRows);
+        nights.sort(Comparator.comparing((RoomCalendar rc) -> rc.getId().getRoomId())
+                .thenComparing(rc -> rc.getId().getNightDate()));
+        Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
+        Long currentRoom = null;
+        LocalDate start = null;
+        LocalDate end = null;
+        for (RoomCalendar night : nights) {
+            Long roomId = night.getId().getRoomId();
+            LocalDate date = night.getId().getNightDate();
+            if (roomId.equals(currentRoom) && date.equals(end)) {
+                end = date.plusDays(1);
+                continue;
+            }
+            if (currentRoom != null) {
+                rangesByRoom.computeIfAbsent(currentRoom, k -> new ArrayList<>()).add(new ResUnavailableRange(start, end));
+            }
+            currentRoom = roomId;
+            start = date;
+            end = date.plusDays(1);
+        }
+        if (currentRoom != null) {
+            rangesByRoom.computeIfAbsent(currentRoom, k -> new ArrayList<>()).add(new ResUnavailableRange(start, end));
+        }
+        return rangesByRoom;
     }
 
     // ===================== Discount tags =====================
@@ -590,7 +612,7 @@ public class RoomService {
         this.roomTypeRepository.fetchImages(ids);
         Map<Long, Long> totals = toCountMap(this.roomRepository.countByRoomTypeIds(ids));
         Map<Long, Long> available = checkIn != null && checkOut != null
-                ? toCountMap(this.roomRepository.countAvailableByRoomTypeIds(ids, checkIn, checkOut))
+                ? toCountMap(this.roomRepository.countAvailableByRoomTypeIds(ids, checkIn, checkOut, LocalDateTime.now()))
                 : null;
         Map<Long, LinkedHashMap<Long, View>> viewsByType = new HashMap<>();
         for (Object[] row : this.roomRepository.findViewsByRoomTypeIds(ids)) {
