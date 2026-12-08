@@ -99,6 +99,21 @@ public class UserService {
 
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }
+    // Event #7 (POST /auth/logout): clear the stored refresh token and bump token_version, which revokes
+    // every access/refresh token of this user on every device.
+    @Transactional(rollbackOn = Exception.class)
+    public void logout(String email) throws ExceptMessage {
+        User user = email == null ? null : this.userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            throw new ExceptMessage("User not found");
+        }
+        if (user.getRefreshToken() == null) {
+            throw new ExceptMessage("You are already logout");
+        }
+        Long userId = user.getId();
+        this.userRepository.logoutAndIncrementTokenVersion(userId);
+        this.authCacheService.evictUser(userId);
+    }
     // Get user by email
     public User save_user(User user) {
         return this.userRepository.save(user);
@@ -200,6 +215,9 @@ public class UserService {
         }
     }
 
+    // PUT /users/me/oauth and PUT /users/me/password. A real password change (event #5) bumps
+    // token_version: every existing token of this user is revoked. Name/phone/email edits do not.
+    @Transactional(rollbackOn = Exception.class)
     public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
         Optional<User> optionalUser= this.userRepository.findById(req.getId());
         if (optionalUser.isPresent()){
@@ -231,13 +249,22 @@ public class UserService {
             // hash lại — nếu FE lỡ gửi rỗng thì mật khẩu bị GHI ĐÈ bằng chuỗi
             // rỗng, tài khoản không đăng nhập lại được nữa. Giờ: trống/null thì
             // GIỮ NGUYÊN mật khẩu cũ, có nhập thì hash đúng chuẩn rồi mới lưu.
+            boolean passwordChanged = false;
             if (req.getPassword() != null && !req.getPassword().isBlank()) {
-                user.setPassword(passwordEncoder.encode(req.getPassword()));
+                // Same password re-sent -> not a change: keep the stored hash, no revocation.
+                passwordChanged = user.getPassword() == null || !passwordEncoder.matches(req.getPassword(), user.getPassword());
+                if (passwordChanged) {
+                    user.setPassword(passwordEncoder.encode(req.getPassword()));
+                    user.incrementTokenVersion();
+                }
             }
             user.setFullName(req.getFullName());
             user.setPhone(req.getPhone());
             user.setUserName(req.getUsername());
             User save_user= this.userRepository.save(user);
+            if (passwordChanged) {
+                this.authCacheService.evictUser(save_user.getId());
+            }
             ResUser resUserUpdate=new ResUser();
             resUserUpdate.setCreatedAt(save_user.getCreatedAt());
             resUserUpdate.setUpdatedAt(save_user.getUpdatedAt());
@@ -407,6 +434,9 @@ public class UserService {
     // UserController.updateAll. Steps: 1) both users must exist, 2) caller
     // may not touch themself or anyone at/above their own role rank, 3) the
     // request must actually change something, 4) apply only the fields sent.
+    // Bumps token_version (revokes the target's tokens) when the password, hotel (event #10) or role
+    // (event #8) really changes; email/phone/name edits alone do not.
+    @Transactional(rollbackOn = Exception.class)
     public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
         // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
         // u.roles) for both — same query searchUsers already uses —
@@ -515,9 +545,14 @@ public class UserService {
             targetUser.setRoleEntity(role);
         }
 
+        boolean revokeTokens = !passwordUnchanged || !hotelUnchanged || !roleUnchanged;
+        if (revokeTokens) {
+            targetUser.incrementTokenVersion();
+        }
         User saved = this.userRepository.save(targetUser);
-        if (req.getRoleId() != null) {
-            // Role changed -> drop cached auth:user so the next request gets the new permissions.
+        if (req.getRoleId() != null || revokeTokens) {
+            // Role/tokenVersion changed -> drop cached auth:user (after commit) so the next request
+            // gets the new permissions and rejects the old tokens.
             this.authCacheService.evictUser(saved.getId());
         }
         ResUser resUser = new ResUser();
@@ -564,7 +599,11 @@ public class UserService {
             }
         }
 
-        targets.forEach(target -> target.setRequirePasswordChange(true));
+        // Event #3: flag + token_version bump in the same UPDATE (same transaction) -> old tokens revoked.
+        targets.forEach(target -> {
+            target.setRequirePasswordChange(true);
+            target.incrementTokenVersion();
+        });
         this.userRepository.saveAll(targets);
         this.authCacheService.evictUsers(userIds);
     }

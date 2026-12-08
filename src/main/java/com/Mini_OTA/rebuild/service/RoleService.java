@@ -133,6 +133,8 @@ public class RoleService {
         }
         // Ids first: after the bulk UPDATE these users no longer point at this role.
         List<Long> movedUserIds=this.userRepository.findIdsByRole(role);
+        // Their role changes (event #8 applied in bulk): revoke their tokens too.
+        this.userRepository.incrementTokenVersionByRole(role.getId());
         this.userRepository.reassignRole(role,defaultRole);
         this.roleRepository.delete(role);
         // Evicted after commit: cached auth:user still holds the deleted roleId.
@@ -180,6 +182,9 @@ public class RoleService {
         return role.getPermissions().stream().map(Permission::getId).collect(Collectors.toSet());
     }
     //replace role permission from FE
+    // Event #11: every user holding this role gets token_version+1 (their tokens are revoked) and their
+    // auth:user entries plus auth:role:{id} are evicted after commit.
+    @Transactional(rollbackOn = Exception.class)
     public Role replace_role_permission(RolePermissionRequest rolePermissionRequest,Long id) throws NotFound,ExceptMessage{
         if (rolePermissionRequest.getPermissionIds().isEmpty()){
             throw new ExceptMessage("Permission is required");
@@ -199,6 +204,9 @@ public class RoleService {
         }
         role.setPermissions(permissions);
         Role saved=this.roleRepository.save(role);
+        List<Long> affectedUserIds=this.userRepository.findIdsByRole(saved);
+        this.userRepository.incrementTokenVersionByRole(saved.getId());
+        this.authCacheService.evictUsers(affectedUserIds);
         this.authCacheService.evictRole(id);
         return saved;
     }

@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -108,6 +109,11 @@ public class PasswordResetService {
         return new ResPasswordResetVerify(true, session.getExpiresAt(), false);
     }
 
+    // POST /users/me/password-change: completes a CHANGE_PASSWORD link (event #5) or a FORGOT_PASSWORD
+    // link (event #6). Password, requirePasswordChange=false and token_version+1 go out in one UPDATE;
+    // the bump revokes every existing token of the user. Validation failures throw before any write.
+    // Default rollback (runtime only): an email failure after the save keeps the change, as before.
+    @Transactional
     public void changePassword(ReqPasswordChangeDTO req) throws ExceptMessage, MessagingException {
         PasswordResetSession session = findSession(req.getToken());
         if (session == null) {
@@ -115,6 +121,14 @@ public class PasswordResetService {
         }
         User user = this.userRepository.findById(session.getUserId())
                 .orElseThrow(() -> new ExceptMessage("Reset token is invalid or expired"));
+        // oldPassword is optional (the link alone is proof, see verifyToken), but when a CHANGE_PASSWORD
+        // request does send it, it must be right: wrong -> 400, nothing written, no version bump.
+        if (session.getPurpose() == PasswordResetPurpose.CHANGE_PASSWORD
+                && req.getOldPassword() != null && !req.getOldPassword().isBlank()
+                && user.getPassword() != null
+                && !passwordEncoder.matches(req.getOldPassword(), user.getPassword())) {
+            throw new ExceptMessage("Old password is incorrect");
+        }
         // OAuth-only users have no password yet, so there is nothing to compare against.
         if (user.getPassword() != null && passwordEncoder.matches(req.getNewPassword(), user.getPassword())) {
             throw new ExceptMessage("New password must be different from the current password");
@@ -122,6 +136,7 @@ public class PasswordResetService {
         user.setPassword(passwordEncoder.encode(req.getNewPassword()));
         // Any successful password change satisfies an admin's forced-change requirement.
         user.setRequirePasswordChange(false);
+        user.incrementTokenVersion();
         this.userRepository.save(user);
         this.authCacheService.evictUser(user.getId());
         redisTemplate.delete(PASSWORD_RESET_PREFIX + HashUtils.sha256Hex(req.getToken()));
@@ -168,6 +183,9 @@ public class PasswordResetService {
 
     // Admin-forced change: no old password; the user id comes only from the Redis session.
     // Password + requirePasswordChange (+ refresh token) are written by one save, i.e. one UPDATE in one transaction.
+    // Event #4: requirePasswordChange 1 -> 0 and token_version+1 in the same UPDATE / transaction.
+    // Response stays empty (no new tokens): the user logs in again with the new password.
+    @Transactional
     public void changeForcedPassword(ReqForcedPasswordChangeDTO req) throws ExceptMessage, MessagingException {
         String sessionKey = FORCED_CHANGE_SESSION_PREFIX + HashUtils.sha256Hex(req.getSessionId());
         Object stored = redisTemplate.opsForValue().get(sessionKey);
@@ -198,6 +216,7 @@ public class PasswordResetService {
         user.setRequirePasswordChange(false);
         // Revoke the stored refresh token so old sessions can't mint new access tokens.
         user.setRefreshToken(null);
+        user.incrementTokenVersion();
         this.userRepository.save(user);
         this.authCacheService.evictUser(user.getId());
         this.emailService.sendPasswordChangedEmail(user.getEmail(), CHANGED_AT_FORMAT.format(Instant.now()));

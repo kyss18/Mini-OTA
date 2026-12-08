@@ -12,6 +12,7 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
@@ -23,7 +24,7 @@ import java.util.function.Supplier;
 
 // Redis cache for the data every authenticated request needs (read by CustomJwtAuthenticationConverter
 // and PasswordChangeRequiredFilter):
-//   auth:user:{userId} -> {"userId":101,"roleId":2,"requirePasswordChange":true}
+//   auth:user:{userId} -> {"userId":101,"roleId":2,"requirePasswordChange":true,"tokenVersion":3}
 //   auth:role:{roleId} -> ["BOOKING_READ_OWN","REVIEW_CREATE"]
 // First request loads from DB and stores in Redis; later requests read Redis only.
 // Writers (UserService, RoleService, PasswordResetService) call evict* after changing the data.
@@ -80,7 +81,7 @@ public class AuthCacheService {
             return userRepository.findAuthSnapshot(userId);
         }
         String key = USER_PREFIX + userId;
-        AuthUserSnapshot cached = read(key, AuthUserSnapshot.class);
+        AuthUserSnapshot cached = readUserSnapshot(key);
         CacheStatus.mark("authUser", cached != null);
         if (cached != null) {
             return Optional.of(cached);
@@ -152,9 +153,23 @@ public class AuthCacheService {
         }
     }
 
-    private <T> T read(String key, Class<T> type) {
+    // An entry written before tokenVersion existed ({"userId":..,"roleId":..,"requirePasswordChange":..})
+    // would otherwise deserialize with tokenVersion=0 and wrongly accept/revoke tokens: treat it as a miss
+    // so it is reloaded from the DB and overwritten.
+    private AuthUserSnapshot readUserSnapshot(String key) {
         String json = get(key);
-        return json == null ? null : parse(key, () -> mapper.readValue(json, type));
+        if (json == null) {
+            return null;
+        }
+        return parse(key, () -> {
+            JsonNode node = mapper.readTree(json);
+            if (node == null || !node.isObject() || !node.hasNonNull("userId") || !node.hasNonNull("tokenVersion")
+                    || !node.get("tokenVersion").isIntegralNumber()) {
+                log.info("Auth cache: outdated entry in {} (no tokenVersion), reloading from DB", key);
+                return null;
+            }
+            return mapper.treeToValue(node, AuthUserSnapshot.class);
+        });
     }
 
     private <T> T read(String key, TypeReference<T> type) {

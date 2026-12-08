@@ -13,6 +13,7 @@ import com.Mini_OTA.rebuild.domain.response.Auth.ResCurrentUser;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResLoginAuth;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResOtpSession;
 import com.Mini_OTA.rebuild.domain.response.Auth.ResPasswordResetVerify;
+import com.Mini_OTA.rebuild.domain.Unauthorized;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.LoginDTO;
 import com.Mini_OTA.rebuild.domain.response.Auth.RestLoginDTO;
@@ -36,7 +37,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -104,12 +108,25 @@ public class AuthController {
     @ApiMessage("Renew Reftoken")
     public ResponseEntity<RestLoginDTO> ref_Token(@CookieValue(name = "refresh-token-Mini") String
                                                         refreshToken) throws Exception{
-        Jwt jwt=this.jwtUtils.checkRefValid(refreshToken);
-        String email=jwt.getSubject();
-        User user =this.userservice.findByRefreshTokenAndEmail(refreshToken,email);
-        if (user == null ){
-            throw new ExceptMessage("User and token incorrect");
+        // Every check reads the DB (never the auth cache): 1) signature + expiry, 2) the token's hash is the
+        // one stored in users.refresh_token, 3) its tokenVersion claim equals users.token_version.
+        // Any failure -> 401 TOKEN_REVOKED. Refresh never bumps the version.
+        Jwt jwt;
+        try {
+            jwt=this.jwtUtils.checkRefValid(refreshToken);
+        } catch (JwtException e) {
+            throw new Unauthorized(Unauthorized.TOKEN_REVOKED, "Refresh token is invalid or expired");
         }
+        String email=jwt.getSubject();
+        User user = email == null ? null : this.userservice.findByRefreshTokenAndEmail(refreshToken,email);
+        if (user == null ){
+            throw new Unauthorized(Unauthorized.TOKEN_REVOKED, "Refresh token has been revoked");
+        }
+        Integer tokenVersion = JwtUtils.getTokenVersion(jwt);
+        if (!Objects.equals(tokenVersion, user.getTokenVersion())) {
+            throw new Unauthorized(Unauthorized.TOKEN_REVOKED, "Refresh token has been revoked");
+        }
+        // New tokens are built from the DB row just loaded (tokenVersion included), never from the old token.
         RestLoginDTO restLoginDTO=new RestLoginDTO();
         RestLoginDTO.UserLogin user_rest=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
         user_rest.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
@@ -157,12 +174,8 @@ public class AuthController {
     public ResponseEntity<Void> logoutAccount() throws ExceptMessage{
         Authentication authentication= SecurityContextHolder.getContext().getAuthentication();
         Jwt jwt =(Jwt)authentication.getPrincipal();
-        User user=this.userservice.getUser_by_email(jwt.getSubject());
-         if (user.getRefreshToken()==null){
-             throw new ExceptMessage("You are already logout");
-         }
-        user.setRefreshToken(null);
-        this.userservice.save_user(user);
+        // Clears the refresh token and bumps token_version (revokes every token of this user, all devices).
+        this.userservice.logout(jwt.getSubject());
         ResponseCookie deleteSpringCookie = ResponseCookie
                 .from("refresh-token-Mini", null)
                 .maxAge(0)

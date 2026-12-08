@@ -61,6 +61,14 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.FORBIDDEN.value());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(res);
     }
+    @ExceptionHandler(value = {Unauthorized.class})
+    public ResponseEntity<RestResponse<Object>> unauthorized(Unauthorized ExceptMessage){
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError(ExceptMessage.getCode());
+        res.setMessage(ExceptMessage.getMessage());
+        res.setStatuscode(HttpStatus.UNAUTHORIZED.value());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(res);
+    }
     @ExceptionHandler(value = {Gone.class})
     public ResponseEntity<RestResponse<Object>> gone(Gone ExceptMessage){
         RestResponse<Object> res = new RestResponse<Object>();
