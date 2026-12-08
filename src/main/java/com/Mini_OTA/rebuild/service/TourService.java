@@ -136,6 +136,7 @@ public class TourService {
         scene.setNameVi(req.nameVi().trim());
         scene.setNameEn(blankToNull(req.nameEn()));
         if (req.sortOrder() != null) scene.setSortOrder(req.sortOrder());
+        if (req.heading() != null) scene.setHeading(normalizeYaw(req.heading()));
         if (Boolean.TRUE.equals(req.entry()) && !scene.isEntry()) {
             clearEntry(scopeScenes(scene.getHotel().getId(), scene.getRoom()));
             scene.setEntry(true);
@@ -383,7 +384,7 @@ public class TourService {
     private SceneDto toDto(PanoramaScene s, List<HotspotDto> hotspots) {
         return new SceneDto(s.getId(), s.getMedia().getId(), s.getMedia().getUrl(),
                 s.getRoom() == null ? null : s.getRoom().getId(),
-                s.getNameVi(), s.getNameEn(), s.isEntry(), s.getSortOrder(), hotspots);
+                s.getNameVi(), s.getNameEn(), s.isEntry(), s.getSortOrder(), s.getHeading(), hotspots);
     }
 
     private HotspotDto toDto(PanoramaHotspot h) {

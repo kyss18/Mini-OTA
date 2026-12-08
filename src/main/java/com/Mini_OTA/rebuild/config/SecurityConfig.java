@@ -106,6 +106,9 @@ public class SecurityConfig {
             // GET duy nhất (POST/PUT/DELETE /media/** vẫn cần quyền, xem
             // MediaController).
             "/api/v1/media",
+            // Tour 360° của khách sạn (viewer công khai). GET duy nhất: POST /sync và PUT
+            // scene/hotspot vẫn cần quyền, xem TourController.
+            "/api/v1/tours/hotels/*",
             "/api/v1/payment/*"
 
     };

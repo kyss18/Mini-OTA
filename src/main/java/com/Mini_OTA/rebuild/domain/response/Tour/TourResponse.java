@@ -18,6 +18,7 @@ public record TourResponse(Long hotelId, String startSceneId, List<SceneDto> sce
             String nameEn,
             boolean entry,
             int sortOrder,
+            Double heading,
             List<HotspotDto> hotspots) {
     }
 
