@@ -1,8 +1,7 @@
 package com.Mini_OTA.rebuild.controller;
 
-import com.Mini_OTA.rebuild.domain.Province;
 import com.Mini_OTA.rebuild.domain.response.Province.ResProvinceItemDTO;
-import com.Mini_OTA.rebuild.repository.ProvinceRepository;
+import com.Mini_OTA.rebuild.service.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,13 +12,12 @@ import java.util.List;
 @RequestMapping("/api/v1/provinces")
 @RequiredArgsConstructor
 public class ProvincesController {
-    private final ProvinceRepository provinceRepository;
+    private final LocationService locationService;
 
+    // Cached in Redis (location:provinces:all) — see LocationService.
     @RequestMapping("")
     public List<ResProvinceItemDTO> getAll(){
-        return provinceRepository.findAll().stream()
-                .map(province -> new ResProvinceItemDTO(province.getId(), province.getName()))
-                .toList();
+        return locationService.getProvinces();
     }
 
 }

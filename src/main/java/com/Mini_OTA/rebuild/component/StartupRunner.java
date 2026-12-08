@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.component;
 
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.repository.*;
+import com.Mini_OTA.rebuild.service.LocationService;
 import com.Mini_OTA.rebuild.service.MediaService;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.service.TourService;
@@ -47,6 +48,7 @@ public class StartupRunner implements ApplicationRunner {
     private final TourService tourService;
     private final DiscountSchemaCleanup discountSchemaCleanup;
     private final RoomCalendarBackfill roomCalendarBackfill;
+    private final LocationService locationService;
 
     private static final Logger log = LoggerFactory.getLogger(StartupRunner.class);
 
@@ -473,6 +475,8 @@ public class StartupRunner implements ApplicationRunner {
             }
             insertSeedData(data);
         });
+        // Provinces/wards changed -> drop the Redis copies (they survive app restarts).
+        locationService.evictAll();
         log.info("Seeded {} provinces, {} room types, {} amenities, {} views from seed/hotels-rooms.json",
                 data.provinces.size(), data.roomTypes.size(), data.amenities.size(), data.views.size());
     }
