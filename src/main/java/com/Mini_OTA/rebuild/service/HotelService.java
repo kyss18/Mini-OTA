@@ -62,19 +62,13 @@ public class HotelService {
 
     }
 
+    // Access = HOTEL_CREATE (HotelController; admin only — owners no longer
+    // hold it, see StartupRunner.removeHotelCreateFromOwner). Nobody is linked
+    // to the new hotel here (not even the caller): users join it through
+    // POST /users or PUT /admin/users/{id} with hotelId.
     // Transactional so the ES sync event below fires only after commit.
     @Transactional(rollbackFor = Exception.class)
     public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage,Confict, IOException {
-        Long user_id= JwtUtils.getIdUserLogin();
-        User user =this.userRepository.getReferenceById(user_id);
-        // Trước đây check "user đã có hotel chưa" bằng hotelRepository.
-        // existsByUserId (Hotel.user, đã bỏ) — giờ 1 user chỉ thuộc đúng 1
-        // hotel qua User.hotel (khoá ngoại 1-nhiều thật), nên tự nhiên đã
-        // KHÔNG THỂ trỏ 2 hotel cùng lúc — kiểm tra field này đã có giá trị
-        // chưa là đủ, không cần query riêng nữa.
-        if (user.getHotel() != null){
-            throw new Confict("Hotel already exists");
-        }
         Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
         if (ward.isEmpty()){
             throw new ExceptMessage("Ward not found");
@@ -89,12 +83,6 @@ public class HotelService {
             hotel.setWard(ward.get());
         //System.out.println("new hotel id = " + hotel.getId());
         Hotel created= hotelRepository.save(hotel);
-
-        // Người tạo hotel tự động thành nhân viên/chủ đầu tiên của hotel đó
-        // (giữ đúng hành vi cũ: tạo hotel xong thì user đó gắn liền với
-        // hotel này), chỉ khác chiều gán — qua User.hotel thay vì Hotel.user.
-        user.setHotel(created);
-        this.userRepository.save(user);
 
         //this.fileService.upload_HotelImg(multipartFile,created.getId());
 

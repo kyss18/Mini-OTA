@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.component;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.service.LocationService;
@@ -49,6 +50,7 @@ public class StartupRunner implements ApplicationRunner {
     private final DiscountSchemaCleanup discountSchemaCleanup;
     private final RoomCalendarBackfill roomCalendarBackfill;
     private final LocationService locationService;
+    private final AuthCacheService authCacheService;
 
     private static final Logger log = LoggerFactory.getLogger(StartupRunner.class);
 
@@ -67,6 +69,7 @@ public class StartupRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) throws Exception {
         seedPermissions();
         seedRoles();
+        removeHotelCreateFromOwner();
         seedDefaultRole();
         ensureSingleDefaultRoleGuard();
         // Bỏ bảng/cột Discount cũ mà ddl-auto=update không tự xoá (xem DiscountSchemaCleanup).
@@ -199,6 +202,25 @@ public class StartupRunner implements ApplicationRunner {
         }
     }
 
+    // DBs seeded before this change gave ROLE_OWNER HOTEL_CREATE. Hotels are
+    // now created by admin only (POST /hotels with userIds), so strip it on
+    // every startup. Note: re-granting it to ROLE_OWNER via the Role API is
+    // undone at the next restart. Evicts auth:role:{id} (Redis survives restarts).
+    private void removeHotelCreateFromOwner() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status ->
+                roleRepository.findAllRoles().stream()
+                        .filter(r -> "ROLE_OWNER".equals(r.getRoleName()))
+                        .findFirst()
+                        .ifPresent(owner -> {
+                            Set<Permission> perms = owner.getPermissions();
+                            if (perms != null && perms.removeIf(p -> "HOTEL_CREATE".equals(p.getPermissionName()))) {
+                                roleRepository.save(owner);
+                                authCacheService.evictRole(owner.getId());
+                                log.info("Removed HOTEL_CREATE from ROLE_OWNER");
+                            }
+                        }));
+    }
+
     // Exactly one default role after startup. Fresh DB (or a DB from before
     // Role.isDefault existed) -> CUSTOMER becomes the default. If somehow more
     // than one default exists (DB without the unique guard yet), keep the
@@ -253,7 +275,8 @@ public class StartupRunner implements ApplicationRunner {
 
     private Set<Permission> ownerPermissions(Map<String, Permission> byName) {
         return permissionsByNames(byName,
-                "HOTEL_CREATE", "HOTEL_READ", "HOTEL_UPDATE_OWN", "HOTEL_DELETE_OWN",
+                // No HOTEL_CREATE: only admin creates hotels and picks their users.
+                "HOTEL_READ", "HOTEL_UPDATE_OWN", "HOTEL_DELETE_OWN",
                 "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
                 "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
                 "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",

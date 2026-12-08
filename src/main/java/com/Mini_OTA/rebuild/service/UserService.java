@@ -59,6 +59,12 @@ public class UserService {
     user.setUserName(req.getUsername());
         user.setRoleEntity(defaultRole);
         if (req.getHotelId() != null) {
+            // POST /users is public (sign-up), so anyone could send hotelId and
+            // join any hotel. Only a caller holding USER_CREATE (admin) may
+            // put the new user in a hotel.
+            if (!callerHasAuthority("USER_CREATE")) {
+                throw new Forbidden("You don't have permission to assign a hotel");
+            }
             if (req.getHotelId() == 0L) {
                 throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
             }
@@ -104,6 +110,13 @@ public class UserService {
     public User create_user_default_role(User user) {
         user.setRoleEntity(this.find_default_role_for_update());
         return this.userRepository.save(user);
+    }
+    // Authorities of the current request (role permissions, from the Bearer
+    // token). Anonymous / no token -> false.
+    private boolean callerHasAuthority(String authority) {
+        org.springframework.security.core.Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.isAuthenticated()
+                && auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
     }
     private Role find_default_role_for_update() {
         return this.roleRepository.findDefaultForUpdate()
