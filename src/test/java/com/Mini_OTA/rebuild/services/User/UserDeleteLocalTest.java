@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
@@ -12,9 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -35,28 +32,23 @@ public class UserDeleteLocalTest {
 
     @Test
     void missing_user_throws_ExceptMessage_and_never_deletes() {
-        when(userRepository.updateUserALL(99L)).thenReturn(Optional.empty());
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ExceptMessage.class, () -> userService.delete(99L));
 
-        verify(userRepository, never()).delete(any(User.class));
+        verify(userRepository, never()).deleteById(any());
+        verify(authCacheService, never()).evictUser(any());
     }
 
     @Test
-    void deleting_a_user_clears_the_user_roles_link_before_delete() {
-        Role role = new Role();
-        role.setId(1L);
+    void deleting_a_user_deletes_by_id_and_evicts_auth_cache() {
         User user = new User();
         user.setId(5L);
-        Set<Role> roles = new HashSet<>();
-        roles.add(role);
-       // user.setRoles(roles);
-
-        when(userRepository.updateUserALL(5L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
 
         assertDoesNotThrow(() -> userService.delete(5L));
 
-        //assertTrue(user.getRoles().isEmpty(), "user_roles link must be cleared before the users row is deleted");
-        verify(userRepository).delete(user);
+        verify(userRepository).deleteById(5L);
+        verify(authCacheService).evictUser(5L);
     }
 }

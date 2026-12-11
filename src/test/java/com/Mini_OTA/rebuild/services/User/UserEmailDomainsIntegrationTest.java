@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
@@ -50,6 +51,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 // sorted / well-formed. "Disappears" cases use domains checked to be absent from the
 // pre-existing data (assumption -> skipped otherwise), or unique per-run domains.
 // Pre-existing rows are never modified or deleted.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

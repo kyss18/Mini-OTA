@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Users.UserSearchRequest;
@@ -30,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.*;
 // the repository call itself, so it can't exercise the actual "having
 // min(level) > :level" boundary or the ManyToMany duplicate-row behavior.
 // This test does, against real Role/User rows in a rolled-back transaction.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @Transactional
 public class UserGetAllPermissionIntegrationTest {

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.User;
@@ -23,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @Transactional
 public class UserUpdateOwnLocalTest {

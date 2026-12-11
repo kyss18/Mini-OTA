@@ -67,6 +67,20 @@ Update the MySQL credentials/JWT secret for your environment before running in a
 
 Use the admin account to log in and start exploring the API — it has every permission, so it can create roles, hotels, rooms, discounts, etc.
 
+## Tests & CI
+
+```bash
+./gradlew test -PunitOnly   # unit tests only — no DB/Redis/.env needed (what CI runs)
+./gradlew test              # everything, incl. @Tag("mysql") tests that boot the app
+                            # (need local MySQL, Redis and the .env secrets)
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) compiles and runs the unit tests on
+every push to `khoa` and on pull requests to `khoa`/`main`. A new test that
+starts the Spring context (`@SpringBootTest`) must carry `@Tag("mysql")`, or
+extend one of the fixtures that already do, otherwise CI will try to run it
+without a database.
+
 ## Authentication & authorization
 
 - Auth is **stateless JWT** via Spring's OAuth2 Resource Server. After login, send `Authorization: Bearer <access_token>` on every protected request.

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.Room;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.BookingRoom;
 import com.Mini_OTA.rebuild.domain.Hotel;
@@ -38,6 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
 // and their room_calendar rows (RoomCalendarService.hold, as BookingService does;
 // docs/modules/Booking/RoomCalendar.md) in a rolled-back transaction, and checks
 // the window [minDate, maxDate) and the merging of consecutive nights.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @Transactional
 public class RoomFetchIdUnavailableBookingIntegrationTest {

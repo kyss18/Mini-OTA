@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
@@ -55,6 +56,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 //   abc@company.vn        USER-like
 //   levand@gmail.com      GUEST-like (703)  (spec: null role — role-less users are hidden by the hierarchy)
 //   norole.<tag>@gmail.com  no role -> must never be returned (deviation check)
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.Discount;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Permission;
@@ -59,6 +60,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 //   staffB  (hotel B, all DISCOUNT_*)        customer (no hotel; BOOKING_READ_OWN, WISHLIST_*)
 //   noRead / noCreate / noUpdate / noDelete (hotel A, all DISCOUNT_* but one)
 //   D = today(Asia/Ho_Chi_Minh) + 30
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
 abstract class DiscountFixture {

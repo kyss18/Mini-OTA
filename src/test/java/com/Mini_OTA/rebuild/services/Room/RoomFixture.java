@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.Room;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -52,6 +53,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 //   customer (không hotel): WISHLIST_*, BOOKING_READ_OWN, REVIEW_READ
 //   amenities: roomWifi, roomMinibar (ROOM), hotelPool, hotelParking (HOTEL)
 //   views: seaView, cityView, gardenView
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
 abstract class RoomFixture {

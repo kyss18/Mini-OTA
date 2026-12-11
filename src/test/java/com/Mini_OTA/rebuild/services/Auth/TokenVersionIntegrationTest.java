@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.Auth;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.cache.AuthUserSnapshot;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.Role;
@@ -59,6 +60,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 // on the real MySQL + Redis. NOT @Transactional: the evictions fire after commit and every request
 // must see the previous one's commit, so each test commits its own fixture and @AfterEach deletes it.
 // Spec names -> real names: claim `ver` -> `tokenVersion`, Redis `user:auth:{id}` -> `auth:user:{id}`.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

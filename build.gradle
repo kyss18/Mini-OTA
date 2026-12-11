@@ -70,5 +70,12 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		// CI (./gradlew test -PunitOnly): skip tests that boot the whole app and
+		// need a local MySQL/Redis/.env — they are tagged @Tag("mysql").
+		// Plain ./gradlew test still runs everything.
+		if (project.hasProperty('unitOnly')) {
+			excludeTags 'mysql'
+		}
+	}
 }

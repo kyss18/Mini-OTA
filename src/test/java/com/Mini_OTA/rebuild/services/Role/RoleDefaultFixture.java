@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.Role;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Permission;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
@@ -39,6 +40,8 @@ import java.util.stream.Collectors;
 //   users: adminUser(Admin), editor1+editor2(Editor), memberUser(Member), viewerUser(Viewer)
 // The real default (CUSTOMER) is un-flagged for the duration of the test and
 // restored in @AfterEach; every fixture row is deleted afterwards.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
 abstract class RoleDefaultFixture {
