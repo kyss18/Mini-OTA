@@ -77,9 +77,9 @@ Use the admin account to log in and start exploring the API — it has every per
 
 GitHub Actions (`.github/workflows/ci.yml`) compiles and runs the unit tests on
 every push to `khoa` and on pull requests to `khoa`/`main`. A new test that
-starts the Spring context (`@SpringBootTest`) must carry `@Tag("mysql")`, or
-extend one of the fixtures that already do, otherwise CI will try to run it
-without a database.
+starts the Spring context (`@SpringBootTest`) or a Docker container
+(Testcontainers) must carry `@Tag("mysql")`, or extend one of the fixtures that
+already do, otherwise CI will try to run it without a database / times out.
 
 ## Authentication & authorization
 

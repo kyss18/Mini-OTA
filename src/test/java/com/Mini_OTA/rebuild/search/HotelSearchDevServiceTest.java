@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.search;
 
+import org.junit.jupiter.api.Tag;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 import co.elastic.clients.transport.rest5_client.Rest5ClientTransport;
@@ -50,6 +51,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Runs the dev hotel search against a real, throwaway Elasticsearch with the
 // real "hotels" mapping (HotelsDocuments + hotels-settings.json). No Spring
 // context, no MySQL. Needs Docker.
+// Tagged like the other integration tests so CI (-PunitOnly) skips it: pulling
+// and starting the Elasticsearch container times out on GitHub runners.
+@Tag("mysql")
 @Testcontainers
 class HotelSearchDevServiceTest {
 
