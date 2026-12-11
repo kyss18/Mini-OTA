@@ -50,6 +50,7 @@ public class StartupRunner implements ApplicationRunner {
     private final DiscountSchemaCleanup discountSchemaCleanup;
     private final RoomCalendarBackfill roomCalendarBackfill;
     private final RoomPriceMigration roomPriceMigration;
+    private final BookingBackfill bookingBackfill;
     private final LocationService locationService;
     private final AuthCacheService authCacheService;
 
@@ -79,6 +80,8 @@ public class StartupRunner implements ApplicationRunner {
         roomCalendarBackfill.run();
         // Giá + ảnh chuyển từ room_types sang rooms (xem RoomPriceMigration).
         roomPriceMigration.run();
+        // hotel_id + created_at/created_by cho booking cũ (xem BookingBackfill).
+        bookingBackfill.run();
         seedSystemHotel();
         String emailAdmin="admin@gmail.com";
         String emailOwner="utkim113@gmail.com";

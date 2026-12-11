@@ -68,6 +68,12 @@ public class Hotel {
     @JsonIgnore
     private List<User> users;
 
+    // Booking của hotel — KHÔNG cascade: lịch sử booking không bao giờ bị xoá
+    // theo hotel (HotelService.delete_hotel chặn 409 khi hotel còn booking).
+    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Booking> bookings;
+
     // Đã bỏ hẳn @OneToOne user_id ở đây — 1 hotel có thể có NHIỀU
     // owner/staff (Manager/Staff/Reception), 1 nhân viên chỉ thuộc đúng 1
     // hotel, nên khoá ngoại đúng ra phải nằm ở bên "nhiều" (User.hotel),

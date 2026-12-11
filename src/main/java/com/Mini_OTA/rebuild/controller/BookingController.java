@@ -2,12 +2,13 @@ package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
-import com.Mini_OTA.rebuild.domain.request.Booking.ReqREADHOTELDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResManagerBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResMyBookingDTO;
 import com.Mini_OTA.rebuild.service.BookingCancellationService;
 import com.Mini_OTA.rebuild.service.BookingService;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -65,11 +66,27 @@ public class BookingController {
     public List<ResMyBookingDTO> getAllByUser() throws Exception{
         return this.bookingService.user_booking().stream().map(ResMyBookingDTO::from).toList();
     }
-    @GetMapping("/owner/bookings")
+    // ===================== Manager (owner/staff of a hotel) =====================
+    // Hotel luôn lấy từ User.hotel của người gọi (CurrentUserHotel) — không
+    // nhận hotelId từ request; 403 nếu người gọi không thuộc hotel nào.
+
+    // Mọi booking của hotel mình; lọc tuỳ chọn theo phòng / trạng thái thanh toán.
+    @GetMapping("/manager/bookings")
     @PreAuthorize("hasAuthority('BOOKING_READ_HOTEL')")
-    @ApiMessage("Get bookings of owner's hotel")
-    public List<Booking> getAllByOwner(@Valid @RequestBody ReqREADHOTELDTO readhoteldto) throws Exception {
-        return this.bookingService.getAllByOwner(readhoteldto.getRoomId());
+    @ApiMessage("Get bookings of my hotel")
+    public ResponseEntity<List<ResManagerBookingDTO>> getManagerBookings(
+            @RequestParam(value = "roomId", required = false) Long roomId,
+            @RequestParam(value = "paymentStatus", required = false) PaymentStatus paymentStatus) {
+        return ResponseEntity.ok(this.bookingService.getManagerBookings(roomId, paymentStatus));
+    }
+
+    // Huỷ 1 booking của hotel mình — booking của hotel khác -> 404.
+    @PatchMapping("/manager/bookings/{id}/cancel")
+    @PreAuthorize("hasAuthority('BOOKING_CANCEL_ROOM')")
+    @ApiMessage("Cancel a booking of my hotel")
+    public ResponseEntity<Void> cancelManagerBooking(@PathVariable("id") Long bookingId) {
+        this.bookingCancellationService.cancelForManagedHotel(bookingId);
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/bookings/{id}/cancel")

@@ -7,8 +7,10 @@ import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomDiscountDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingRoomNightDTO;
+import com.Mini_OTA.rebuild.domain.response.Booking.ResManagerBookingDTO;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.CurrentUserHotel;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -56,6 +58,7 @@ public class BookingService {
     private final AuthorizeUtil authorizeUtil;
     private final TransactionTemplate transactionTemplate;
     private final RoomCalendarService roomCalendarService;
+    private final CurrentUserHotel currentUserHotel;
 
     // Thời gian giữ phòng chờ thanh toán (phút); cấu hình qua BOOKING_EXPIRATION_MINUTES trong .env.
     @org.springframework.beans.factory.annotation.Value("${app.booking.expiration-minutes:15}")
@@ -64,7 +67,8 @@ public class BookingService {
     public BookingService(BookingRepository bookingRepository,
                           RoomRepository roomRepository, UserRepository userRepository,
                           BookingRoomRepository bookingRoomRepository, AuthorizeUtil authorizeUtil,
-                          TransactionTemplate transactionTemplate, RoomCalendarService roomCalendarService) {
+                          TransactionTemplate transactionTemplate, RoomCalendarService roomCalendarService,
+                          CurrentUserHotel currentUserHotel) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
@@ -72,6 +76,7 @@ public class BookingService {
         this.authorizeUtil = authorizeUtil;
         this.transactionTemplate = transactionTemplate;
         this.roomCalendarService = roomCalendarService;
+        this.currentUserHotel = currentUserHotel;
     }
     // Kết quả POST /bookings: created = true -> 201 (booking mới), false ->
     // 200 (cùng Idempotency-Key, trả lại booking cũ).
@@ -219,6 +224,7 @@ public class BookingService {
         if (hotelIds.size() > 1) {
             throw new NotFound("All rooms must belong to the same hotel");
         }
+        Hotel bookingHotel = rooms.isEmpty() ? null : rooms.get(0).getHotel();
 
         // Phòng đang bảo trì (RoomStatus.MAINTENANCE) không nhận khách — cùng
         // quy tắc với RoomRepository.findAvailable (không tính vào phòng trống).
@@ -278,6 +284,7 @@ public class BookingService {
         booking.setIdempotencyKey(idempotencyKey);
         booking.setCheckIn(checkIn);
         booking.setCheckOut(checkOut);
+        booking.setHotel(bookingHotel);
         if (isGuest) {
             booking.setGuestFullName(reqCreateBookingDTO.getGuestFullName());
             booking.setGuestEmail(reqCreateBookingDTO.getGuestEmail());
@@ -521,8 +528,12 @@ public class BookingService {
             roomsRes.add(roomRes);
         }
         res.setRooms(roomsRes);
-        if (!booking.getBookingRooms().isEmpty()) {
-            Hotel hotel = booking.getBookingRooms().get(0).getRoom().getHotel();
+        // Booking.hotel; booking cũ chưa được backfill thì lấy qua phòng đầu tiên.
+        Hotel hotel = booking.getHotel();
+        if (hotel == null && !booking.getBookingRooms().isEmpty()) {
+            hotel = booking.getBookingRooms().get(0).getRoom().getHotel();
+        }
+        if (hotel != null) {
             res.setHotelName(hotel.getName());
             res.setHotelAddress(hotel.getAddress());
         }
@@ -696,12 +707,50 @@ public class BookingService {
         return bookingList;
 
     }
-    public List<Booking> getAllByOwner(Long roomId){
-        Long userId= JwtUtils.getIdUserLogin();
-        if (roomId==null){
-            return this.bookingRepository.findAllByOwnerId(userId);
+    // GET /api/v1/manager/bookings — mọi booking của hotel mà người gọi
+    // (owner/staff) thuộc về; hotelId luôn lấy từ User.hotel, không nhận từ
+    // request (403 nếu không thuộc hotel nào, xem CurrentUserHotel).
+    public List<ResManagerBookingDTO> getManagerBookings(Long roomId, PaymentStatus paymentStatus) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        return this.bookingRepository.findAllByHotelForManager(hotelId, roomId, paymentStatus)
+                .stream().map(BookingService::toManagerDTO).toList();
+    }
+
+    private static ResManagerBookingDTO toManagerDTO(Booking booking) {
+        ResManagerBookingDTO res = new ResManagerBookingDTO();
+        res.setBookingId(booking.getId());
+        res.setCheckIn(booking.getCheckIn());
+        res.setCheckOut(booking.getCheckOut());
+        res.setNights(booking.getCheckIn() != null && booking.getCheckOut() != null
+                ? ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut())
+                : 0L);
+        res.setPaymentStatus(booking.getPaymentStatus());
+        // Cùng quy tắc với toDTO: có tài khoản thì lấy từ User, vãng lai thì Booking.guest*.
+        if (booking.getUser() != null) {
+            res.setCustomerName(booking.getUser().getFullName());
+            res.setCustomerEmail(booking.getUser().getEmail());
+            res.setCustomerPhone(booking.getUser().getPhone());
+        } else {
+            res.setCustomerName(booking.getGuestFullName());
+            res.setCustomerEmail(booking.getGuestEmail());
+            res.setCustomerPhone(booking.getGuestPhone());
         }
-        return this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
+        List<ResManagerBookingDTO.RoomItem> rooms = new ArrayList<>();
+        if (booking.getBookingRooms() != null) {
+            for (BookingRoom bookingRoom : booking.getBookingRooms()) {
+                ResManagerBookingDTO.RoomItem item = new ResManagerBookingDTO.RoomItem();
+                item.setRoomId(bookingRoom.getRoom().getId());
+                item.setRoomNumber(bookingRoom.getRoom().getRoomNumber());
+                item.setRoomName(Room.displayName(bookingRoom.getRoom()));
+                rooms.add(item);
+            }
+        }
+        res.setRooms(rooms);
+        res.setCreatedBy(booking.getCreatedBy());
+        res.setCreatedAt(booking.getCreatedAt());
+        res.setUpdatedBy(booking.getUpdatedBy());
+        res.setUpdatedAt(booking.getUpdatedAt());
+        return res;
     }
     public List<Booking> getAllExpiredPending(){
         return bookingRepository.findByPaymentStatusAndExpirationTimeBefore(PaymentStatus.Pending, LocalDateTime.now());

@@ -85,7 +85,7 @@ Root package: `com.Mini_OTA.rebuild`.
   `@Autowired`).
 - Endpoint naming is REST-ish plural nouns: `/hotels`, `/bookings`, `/users`,
   with nested scoping paths for role-specific views: `/admin/users/**`,
-  `/owner/bookings`, `/users/me/**`,
+  `/manager/bookings`, `/users/me/**`,
   `bookings/me` (note: missing leading `/` on this one path literal in
   `BookingController.getAllByUser`).
 - HTTP verbs map fairly conventionally to CRUD, with `PATCH` reserved for a

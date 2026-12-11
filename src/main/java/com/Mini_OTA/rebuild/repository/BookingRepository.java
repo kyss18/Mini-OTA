@@ -16,14 +16,24 @@ import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
-    // "hotel của user X" giờ tra qua User.hotel (1 user chỉ thuộc đúng 1
-    // hotel), không còn Hotel.user (đã xoá, sai bản chất 1-nhiều thật).
-    // 1 booking có thể có nhiều BookingRoom -> distinct để khỏi trùng dòng.
+    // GET /api/v1/manager/bookings — mọi booking của 1 hotel (Booking.hotel),
+    // lọc thêm theo phòng / trạng thái thanh toán nếu có. Fetch luôn
+    // user + bookingRooms + room (+ roomType cho tên phòng) để không N+1.
     @Query("""
-select distinct b from Booking b join b.bookingRooms br
-where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
+select distinct b from Booking b
+left join fetch b.user
+left join fetch b.bookingRooms br
+left join fetch br.room r
+left join fetch r.roomType
+where b.hotel.id = :hotelId
+  and (:roomId is null or exists (
+        select 1 from BookingRoom x where x.booking = b and x.room.id = :roomId))
+  and (:status is null or b.paymentStatus = :status)
+order by b.bookingDate desc
 """)
-    List<Booking> findAllByOwnerId(@Param("ownerId") Long ownerId);
+    List<Booking> findAllByHotelForManager(@Param("hotelId") Long hotelId,
+                                           @Param("roomId") Long roomId,
+                                           @Param("status") PaymentStatus status);
 
     @Query("""
 select distinct b from Booking b
@@ -33,15 +43,6 @@ join fetch room.hotel hotel
 where b.id = :id
 """)
     Optional<Booking> findBookingByUser_Authorize(Long id);
-
-    @Query("""
-select distinct b from Booking b join b.bookingRooms br
-where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
-  and br.room.id = :roomId
-""")
-    List<Booking> findAllByOwnerIdAndRoomId(@Param("ownerId") Long ownerId,
-            @Param("roomId") Long roomId
-    );
 
     @Query("select b from Booking b left join b.user u where b.id = :id and (b.guestEmail = :email or u.email = :email)")
     Optional<Booking> findByIdAndEmail(@Param("id") Long id, @Param("email") String email);
