@@ -100,11 +100,11 @@ public class BookingTest {
         room.setId(id);
         room.setRoomNumber(String.valueOf(id));
         room.setHotel(hotel);
-        // Giá/đêm nằm ở RoomType; tên hiển thị = "<loại phòng> - <số phòng>".
+        room.setPrice(price);
+        // Giá/đêm nằm ở Room; tên hiển thị = "<loại phòng> - <số phòng>".
         RoomType type = new RoomType();
         type.setId(100L + id);
         type.setName("Room");
-        type.setPrice(price);
         type.setHotel(hotel);
         room.setRoomType(type);
         return room;
@@ -349,7 +349,7 @@ public class BookingTest {
         BookingRoom bookingRoom = new BookingRoom();
         bookingRoom.setBooking(booking);
         bookingRoom.setRoom(room1);
-        bookingRoom.setPricePerNight(room1.getRoomType().getPrice());
+        bookingRoom.setPricePerNight(room1.getPrice());
         booking.setBookingRooms(new java.util.ArrayList<>(List.of(bookingRoom)));
         when(bookingRepository.findByIdempotencyKey(KEY)).thenReturn(Optional.of(booking));
         return booking;

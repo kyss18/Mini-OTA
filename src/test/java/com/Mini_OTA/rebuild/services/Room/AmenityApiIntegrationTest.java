@@ -207,7 +207,7 @@ class AmenityApiIntegrationTest extends RoomFixture {
 
     @Test
     void roomTypeDto_amenityShape() throws Exception {
-        Map<String, Object> body = typeBody("Deluxe", 100000, 2);
+        Map<String, Object> body = typeBody("Deluxe", 2);
         body.put("amenityIds", List.of(roomWifi.getId()));
         JsonNode d = createType(managerA, body);
         JsonNode a = d.get("amenities").get(0);

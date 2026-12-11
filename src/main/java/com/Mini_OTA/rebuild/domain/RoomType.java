@@ -8,16 +8,15 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-// Loại phòng CỦA 1 hotel (không còn là nhãn dùng chung toàn hệ thống). Giá,
-// sức chứa, chính sách, mô tả, ảnh và tiện nghi nằm ở đây; Room chỉ còn là
-// phòng vật lý (số phòng, tầng, trạng thái, view) trỏ về loại phòng này.
+// Loại phòng CỦA 1 hotel (không còn là nhãn dùng chung toàn hệ thống). Sức
+// chứa, chính sách, mô tả, thumbnail và tiện nghi nằm ở đây; giá và ảnh nằm
+// ở từng Room (docs/modules/Room/remake-entity.md).
 // Dùng @Getter/@Setter thay cho @Data: equals/hashCode/toString của Lombok sẽ
 // đi vòng qua rooms/amenities -> lặp vô hạn hoặc kéo lazy collection.
 // hibernateLazyInitializer/handler: bỏ qua field của proxy khi Room (wishlist,
@@ -35,9 +34,6 @@ public class RoomType {
 
     @Column(nullable = false, length = 100)
     private String name;
-
-    @Column(nullable = false)
-    private BigDecimal price;
 
     @Column(nullable = false)
     private Integer capacity;
@@ -66,12 +62,6 @@ public class RoomType {
     @JoinColumn(name = "hotel_id", nullable = false)
     @JsonIgnore
     private Hotel hotel;
-
-    // Ảnh của loại phòng (trước đây là RoomImage gắn với từng Room). PUT thay
-    // toàn bộ danh sách -> orphanRemoval xoá ảnh cũ không còn trong body.
-    @OneToMany(mappedBy = "roomType", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("id ASC")
-    private List<RoomTypeImage> images = new ArrayList<>();
 
     // Chỉ nhận tiện nghi scope = ROOM (RoomTypeService kiểm tra). Set -> khoá
     // chính ghép (room_type_id, amenity_id) ở bảng trung gian.

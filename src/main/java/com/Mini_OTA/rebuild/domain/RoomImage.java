@@ -8,14 +8,13 @@ import lombok.Setter;
 
 import java.time.Instant;
 
-// Ảnh của 1 loại phòng (trước đây là RoomImage gắn theo từng Room). Quản lý
-// qua field images[] trong body POST/PUT /api/manager/room-types, không còn
-// endpoint /room_img riêng.
+// Ảnh của 1 phòng vật lý. Quản lý qua field images[] trong body POST/PUT
+// /api/manager/rooms (PUT thay toàn bộ danh sách).
 @Entity
-@Table(name = "room_type_images")
+@Table(name = "room_images")
 @Getter
 @Setter
-public class RoomTypeImage {
+public class RoomImage {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -29,9 +28,9 @@ public class RoomTypeImage {
     private Instant updatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "room_type_id", nullable = false)
+    @JoinColumn(name = "room_id", nullable = false)
     @JsonIgnore
-    private RoomType roomType;
+    private Room room;
 
     @PrePersist
     public void prePersist() {

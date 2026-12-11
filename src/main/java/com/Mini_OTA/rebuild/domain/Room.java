@@ -10,14 +10,15 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-// Phòng VẬT LÝ (101, 102...). Giá, sức chứa, chính sách, mô tả, ảnh, tiện
-// nghi đã chuyển sang RoomType. Bất biến: room.hotel LUÔN bằng
+// Phòng VẬT LÝ (101, 102...). Giá/đêm và ảnh nằm ở từng phòng; sức chứa,
+// chính sách, mô tả, tiện nghi nằm ở RoomType. Bất biến: room.hotel LUÔN bằng
 // room.roomType.hotel — RoomService tự gán hotel = roomType.hotel, không bao
 // giờ nhận hotelId từ request.
 @Entity
@@ -35,6 +36,17 @@ public class Room {
     private String roomNumber;
 
     private Integer floor;
+
+    // Giá 1 đêm. Cột DB để nullable để ddl-auto=update thêm được vào bảng đã
+    // có dữ liệu (RoomPriceMigration backfill từ room_types.price); request
+    // bắt buộc price (ReqRoomDTO / ReqBulkRoomDTO).
+    @Column(precision = 17, scale = 2)
+    private BigDecimal price;
+
+    // PUT thay toàn bộ danh sách -> orphanRemoval xoá ảnh cũ không còn trong body.
+    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<RoomImage> images = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -55,7 +67,7 @@ public class Room {
     private Hotel hotel;
 
     // Trang công khai (wishlist, review trả thẳng entity Room) cần thông tin
-    // loại phòng (giá, ảnh, tiện nghi) — không @JsonIgnore. RoomType.rooms đã
+    // loại phòng (sức chứa, tiện nghi) — không @JsonIgnore. RoomType.rooms đã
     // @JsonIgnore nên không lặp vô hạn.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "room_type_id", nullable = false)

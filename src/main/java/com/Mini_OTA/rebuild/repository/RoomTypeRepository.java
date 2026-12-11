@@ -25,18 +25,10 @@ public interface RoomTypeRepository extends JpaRepository<RoomType, Long>, JpaSp
 
     boolean existsByHotelIdAndNameIgnoreCaseAndIdNot(Long hotelId, String name, Long id);
 
-    // Hotel.averagePrice = AVG(RoomType.price). JPQL AVG() luôn trả Double,
-    // null nếu hotel chưa có RoomType nào.
-    @Query("select avg(rt.price) from RoomType rt where rt.hotel.id = :hotelId")
-    Double avgPriceByHotel(@Param("hotelId") Long hotelId);
-
-    // Đổ sẵn amenities/images theo lô id (mỗi query 1 collection) để map DTO
+    // Đổ sẵn amenities theo lô id (mỗi query 1 collection) để map DTO
     // không N+1. Gọi trong @Transactional để init đúng instance đang managed.
     @Query("select distinct rt from RoomType rt left join fetch rt.amenities where rt.id in :ids")
     List<RoomType> fetchAmenities(@Param("ids") Collection<Long> ids);
-
-    @Query("select distinct rt from RoomType rt left join fetch rt.images where rt.id in :ids")
-    List<RoomType> fetchImages(@Param("ids") Collection<Long> ids);
 
     // Số booking (mọi trạng thái) đang tham chiếu tới phòng của loại phòng này
     // — RoomTypeService.delete chặn 409 nếu > 0.

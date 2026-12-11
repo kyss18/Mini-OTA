@@ -156,12 +156,12 @@ abstract class RoomCalendarFixture {
                 }
                 jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
+                jdbc.update("DELETE FROM room_images WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + r + ")");
             }
             jdbc.update("DELETE FROM users WHERE hotel_id IN (" + h + ")");
             jdbc.update("DELETE FROM room_type_amenities WHERE room_type_id IN (SELECT id FROM room_types WHERE hotel_id IN (" + h + "))");
-            jdbc.update("DELETE FROM room_type_images WHERE room_type_id IN (SELECT id FROM room_types WHERE hotel_id IN (" + h + "))");
             jdbc.update("DELETE FROM room_types WHERE hotel_id IN (" + h + ")");
             jdbc.update("DELETE FROM hotel_amenities WHERE hotel_id IN (" + h + ")");
             jdbc.update("DELETE FROM hotels WHERE id IN (" + h + ")");
@@ -186,7 +186,6 @@ abstract class RoomCalendarFixture {
     protected RoomType newType(Hotel h, String label) {
         RoomType t = new RoomType();
         t.setName(PREFIX + tag + "_" + label);
-        t.setPrice(PRICE);
         t.setCapacity(2);
         t.setThumbnail("https://example.com/rcalit.jpg");
         t.setDescription("room calendar integration test room type");
@@ -200,6 +199,7 @@ abstract class RoomCalendarFixture {
     protected Room newRoom(RoomType t, String label) {
         Room room = new Room();
         room.setRoomNumber(label);
+        room.setPrice(PRICE);
         room.setRoomType(t);
         room.setHotel(t.getHotel());
         room.setStatus(RoomStatus.AVAILABLE);

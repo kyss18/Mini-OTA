@@ -51,7 +51,8 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
         JsonNode type = room.get("roomType");
         assertNotNull(type, list.raw());
         assertEquals(uname("Deluxe"), type.get("name").asText());
-        assertMoney("1200000", type.get("price"), "roomType.price");
+        assertMoney("1200000", room.get("price"), "room.price");
+        assertNull(type.get("price"), "price lives on Room");
         assertNull(type.get("hotel"));
         assertNull(type.get("rooms"));
         assertTrue(room.get("discounts").isArray());
@@ -162,11 +163,11 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
     }
 
     @Test
-    void booking_pricesFromRoomType_andNamesRoomByTypeAndNumber() throws Exception {
+    void booking_pricesFromRoom_andNamesRoomByTypeAndNumber() throws Exception {
         LocalDate in = LocalDate.now().plusDays(10);
         Resp r = book(room101, in, in.plusDays(2));
         assertStatus(201, r);
-        assertMoney("2400000", r.data().get("subtotalAmount"), "subtotal = 2 nights x RoomType.price");
+        assertMoney("2400000", r.data().get("subtotalAmount"), "subtotal = 2 nights x Room.price");
         JsonNode line = r.data().get("rooms").get(0);
         assertMoney("1200000", line.get("pricePerNight"), "pricePerNight");
         assertEquals(uname("Deluxe") + " - 101", line.get("roomName").asText());

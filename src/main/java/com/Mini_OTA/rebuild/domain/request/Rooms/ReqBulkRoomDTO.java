@@ -1,5 +1,7 @@
 package com.Mini_OTA.rebuild.domain.request.Rooms;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +11,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -37,6 +40,14 @@ public class ReqBulkRoomDTO {
 
     private List<Long> viewIds = new ArrayList<>();
 
+    @NotNull(message = "price is required")
+    @DecimalMin(value = "0", inclusive = false, message = "price must be greater than 0")
+    @Digits(integer = 15, fraction = 2, message = "price must have at most 2 decimal places")
+    private BigDecimal price;
+
+    @Size(max = 20, message = "images must have at most 20 items")
+    private List<@Size(max = 500, message = "each image must be at most 500 characters") String> images = new ArrayList<>();
+
     public void setRoomTypeId(Long roomTypeId) {
         this.roomTypeId = roomTypeId;
     }
@@ -61,5 +72,23 @@ public class ReqBulkRoomDTO {
     public void setViewIds(List<Long> viewIds) {
         this.viewIds = viewIds == null ? new ArrayList<>()
                 : new ArrayList<>(new LinkedHashSet<>(viewIds.stream().filter(Objects::nonNull).toList()));
+    }
+
+    public void setPrice(BigDecimal price) {
+        this.price = price;
+    }
+
+    // Trim từng ảnh, bỏ ảnh rỗng, giữ thứ tự (ảnh trùng URL chỉ giữ 1).
+    public void setImages(List<String> images) {
+        List<String> result = new ArrayList<>();
+        if (images != null) {
+            for (String image : images) {
+                String trimmed = image == null ? null : image.trim();
+                if (trimmed != null && !trimmed.isEmpty() && !result.contains(trimmed)) {
+                    result.add(trimmed);
+                }
+            }
+        }
+        this.images = result;
     }
 }

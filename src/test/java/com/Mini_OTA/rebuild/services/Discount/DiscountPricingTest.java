@@ -39,11 +39,10 @@ class DiscountPricingTest {
         Room r = new Room();
         r.setId(id);
         r.setHotel(hotel);
-        // Giá/đêm nằm ở RoomType.
+        r.setPrice(new BigDecimal(price));
         RoomType type = new RoomType();
         type.setId(100L + id);
         type.setHotel(hotel);
-        type.setPrice(new BigDecimal(price));
         r.setRoomType(type);
         return r;
     }

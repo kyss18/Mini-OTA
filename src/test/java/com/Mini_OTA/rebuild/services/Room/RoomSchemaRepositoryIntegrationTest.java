@@ -69,13 +69,17 @@ class RoomSchemaRepositoryIntegrationTest {
         return viewRepository.save(v);
     }
 
-    private RoomType type(Hotel hotel, String name, String price) {
+    // Giá/đêm cho phòng tạo bằng room(type, ...) — giá nằm ở Room.
+    private final Map<Long, BigDecimal> roomPriceByType = new HashMap<>();
+
+    private RoomType type(Hotel hotel, String name, String roomPrice) {
         RoomType t = new RoomType();
         t.setName(name);
-        t.setPrice(new BigDecimal(price));
         t.setCapacity(2);
         t.setHotel(hotel);
-        return roomTypeRepository.saveAndFlush(t);
+        t = roomTypeRepository.saveAndFlush(t);
+        roomPriceByType.put(t.getId(), new BigDecimal(roomPrice));
+        return t;
     }
 
     private Room room(RoomType type, String number, RoomStatus status, View... views) {
@@ -85,6 +89,7 @@ class RoomSchemaRepositoryIntegrationTest {
         r.setHotel(type.getHotel());
         r.setStatus(status);
         r.setViews(new HashSet<>(Arrays.asList(views)));
+        r.setPrice(roomPriceByType.getOrDefault(type.getId(), new BigDecimal("1000000")));
         return roomRepository.saveAndFlush(r);
     }
 
@@ -121,7 +126,6 @@ class RoomSchemaRepositoryIntegrationTest {
     void savingRoomType_withoutHotel_fails() {
         RoomType t = new RoomType();
         t.setName(tag + "_NoHotel");
-        t.setPrice(new BigDecimal("100"));
         t.setCapacity(1);
         assertThrows(DataIntegrityViolationException.class, () -> roomTypeRepository.saveAndFlush(t));
     }
@@ -241,12 +245,17 @@ class RoomSchemaRepositoryIntegrationTest {
     }
 
     @Test
-    void avgPriceByHotel_correctAverage_nullWithoutRoomTypes() {
-        assertNull(roomTypeRepository.avgPriceByHotel(hotelA.getId()));
-        type(hotelA, tag + "_T1", "1000000");
-        type(hotelA, tag + "_T2", "2500000");
-        type(hotelB, tag + "_T3", "9000000");
-        assertEquals(1750000.0, roomTypeRepository.avgPriceByHotel(hotelA.getId()), 0.001);
+    void avgPriceByHotel_averageOfRoomPrices_nullWithoutRooms() {
+        RoomType t1 = type(hotelA, tag + "_T1", "1000000");
+        RoomType t2 = type(hotelA, tag + "_T2", "2500000");
+        RoomType t3 = type(hotelB, tag + "_T3", "9000000");
+        assertNull(roomRepository.avgPriceByHotel(hotelA.getId()), "room types alone have no price");
+        room(t1, "A1");
+        room(t1, "A2");
+        room(t2, "A3");
+        room(t3, "B1");
+        // AVG(1000000, 1000000, 2500000) — phòng, không phải loại phòng.
+        assertEquals(1500000.0, roomRepository.avgPriceByHotel(hotelA.getId()), 0.001);
     }
 
     @Test

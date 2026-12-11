@@ -27,10 +27,9 @@ public class Hotel {
     private String latitude;
     private String longitude;
     // Giá phòng trung bình (VNĐ) — KHÔNG cho sửa tay, tự tính lại = AVG(price)
-    // của các RoomType thuộc hotel này mỗi khi 1 loại phòng được tạo/đổi
-    // giá/xoá (RoomService.recalculateAveragePrice). Thêm/xoá phòng vật lý
-    // KHÔNG đổi giá trị này. null nếu hotel chưa có RoomType nào — FE tự ẩn
-    // badge giá khi null, không hiện "0 ₫".
+    // của các Room thuộc hotel này mỗi khi 1 phòng được tạo/đổi giá/xoá
+    // (RoomService.recalculateAveragePrice). null nếu hotel chưa có phòng nào
+    // — FE tự ẩn badge giá khi null, không hiện "0 ₫".
     private BigDecimal averagePrice;
     private String createdBy;
     private Instant createdAt;

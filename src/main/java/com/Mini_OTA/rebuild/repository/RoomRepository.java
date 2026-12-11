@@ -72,6 +72,18 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select distinct r from Room r left join fetch r.views where r.id in :ids")
     List<Room> fetchViews(@Param("ids") Collection<Long> ids);
 
+    @Query("select distinct r from Room r left join fetch r.images where r.id in :ids")
+    List<Room> fetchImages(@Param("ids") Collection<Long> ids);
+
+    // Hotel.averagePrice = AVG(Room.price) của mọi phòng thuộc hotel. JPQL AVG()
+    // luôn trả Double, null nếu hotel chưa có phòng nào.
+    @Query("select avg(r.price) from Room r where r.hotel.id = :hotelId")
+    Double avgPriceByHotel(@Param("hotelId") Long hotelId);
+
+    // ResRoomTypeDTO.minPrice: giá thấp nhất trong các phòng của từng loại -> [roomTypeId, BigDecimal].
+    @Query("select r.roomType.id, min(r.price) from Room r where r.roomType.id in :ids group by r.roomType.id")
+    List<Object[]> minPriceByRoomTypeIds(@Param("ids") Collection<Long> ids);
+
     // View gộp (DISTINCT) từ các phòng của 1 loại phòng / 1 hotel.
     @Query("select distinct v from Room r join r.views v where r.roomType.id = :id order by v.id")
     List<View> findViewsByRoomType(@Param("id") Long id);

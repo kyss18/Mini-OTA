@@ -99,10 +99,9 @@ public class BookingIdempotencyIntegrationTest {
         hotel = hotelRepository.save(hotel);
         hotelIds.add(hotel.getId());
 
-        // Giá/sức chứa/chính sách nằm ở RoomType (thuộc hotel); Room chỉ là phòng vật lý.
+        // Sức chứa/chính sách nằm ở RoomType (thuộc hotel); giá/đêm nằm ở Room.
         RoomType type = new RoomType();
         type.setName("IT Type " + UUID.randomUUID());
-        type.setPrice(new BigDecimal("1000000"));
         type.setCapacity(2);
         type.setThumbnail("https://example.com/it-room.jpg");
         type.setDescription("idempotency integration test room type");
@@ -113,6 +112,7 @@ public class BookingIdempotencyIntegrationTest {
 
         Room room = new Room();
         room.setRoomNumber("IT-101");
+        room.setPrice(new BigDecimal("1000000"));
         room.setRoomType(type);
         room.setHotel(hotel);
         room = roomRepository.save(room);

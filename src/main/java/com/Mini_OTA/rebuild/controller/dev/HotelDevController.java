@@ -58,9 +58,9 @@ public class HotelDevController {
     }
 
     // One click, no body: give every hotel that has NO room type the 3 sample
-    // types Standard / Deluxe / Suite (price, capacity, policy, description,
-    // thumbnail, 2 images, ROOM amenities). No physical rooms. averagePrice is
-    // recalculated. Hotels that already have a room type are skipped -> 2nd call creates 0.
+    // types Standard / Deluxe / Suite (capacity, policy, description,
+    // thumbnail, ROOM amenities). No physical rooms, so no price (price and
+    // images live on Room). Hotels that already have a room type are skipped -> 2nd call creates 0.
     @PostMapping("/room-types/seed")
     public ResponseEntity<RoomTypeSeedDevService.SeedResult> seedRoomTypes() {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.roomTypeSeedDevService.seed());

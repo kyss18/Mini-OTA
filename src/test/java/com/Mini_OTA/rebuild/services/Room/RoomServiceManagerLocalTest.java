@@ -18,6 +18,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -76,6 +77,7 @@ class RoomServiceManagerLocalTest {
         ReqRoomDTO r = new ReqRoomDTO();
         r.setRoomNumber(number);
         r.setRoomTypeId(typeId);
+        r.setPrice(new BigDecimal("1000000"));
         return r;
     }
 
@@ -85,12 +87,17 @@ class RoomServiceManagerLocalTest {
         r.setRoomNumber(number);
         r.setRoomType(deluxeA);
         r.setHotel(hotelA);
+        r.setPrice(new BigDecimal("1000000"));
         return r;
     }
 
     private void assertAveragePriceUntouched() {
-        verify(roomTypeRepository, never()).avgPriceByHotel(any());
-        verify(hotelRepository, never()).save(any());
+        verify(roomRepository, never()).avgPriceByHotel(any());
+    }
+
+    // averagePrice = AVG(Room.price) của hotel, tính lại đúng 1 lần.
+    private void assertAveragePriceRecalculatedOnce() {
+        verify(roomRepository, times(1)).avgPriceByHotel(HOTEL_A);
     }
 
     // ---------------- create ----------------
@@ -157,9 +164,19 @@ class RoomServiceManagerLocalTest {
     }
 
     @Test
-    void create_doesNotRecalculateAveragePrice() {
-        roomService.create(req("101", 10L));
-        assertAveragePriceUntouched();
+    void create_setsPriceAndImages_andRecalculatesAveragePrice() {
+        ReqRoomDTO r = req("101", 10L);
+        r.setPrice(new BigDecimal("40000"));
+        r.setImages(List.of(" a.jpg ", "b.jpg", "a.jpg", "  "));
+        ResRoomDTO dto = roomService.create(r);
+        ArgumentCaptor<Room> saved = ArgumentCaptor.forClass(Room.class);
+        verify(roomRepository).save(saved.capture());
+        assertEquals(0, new BigDecimal("40000").compareTo(saved.getValue().getPrice()));
+        assertEquals(List.of("a.jpg", "b.jpg"), saved.getValue().getImages().stream().map(RoomImage::getImage).toList());
+        assertTrue(saved.getValue().getImages().stream().allMatch(i -> i.getRoom() == saved.getValue()));
+        assertEquals(List.of("a.jpg", "b.jpg"), dto.getImages());
+        assertEquals(0, new BigDecimal("40000").compareTo(dto.getPrice()));
+        assertAveragePriceRecalculatedOnce();
     }
 
     // ---------------- update ----------------
@@ -171,7 +188,44 @@ class RoomServiceManagerLocalTest {
         roomService.update(5L, req("101", 11L));
         assertSame(suiteA, room.getRoomType());
         assertSame(hotelA, room.getHotel());
+        // Giá không đổi (1000000 vs 1000000) -> không tính lại.
         assertAveragePriceUntouched();
+    }
+
+    @Test
+    void update_priceChange_recalculatesAveragePriceOnce() {
+        Room room = existingRoom(5L, "101");
+        when(roomRepository.findByIdAndHotelId(5L, HOTEL_A)).thenReturn(Optional.of(room));
+        ReqRoomDTO r = req("101", 10L);
+        r.setPrice(new BigDecimal("40000"));
+        roomService.update(5L, r);
+        assertEquals(0, new BigDecimal("40000").compareTo(room.getPrice()));
+        assertAveragePriceRecalculatedOnce();
+    }
+
+    // compareTo: 1000000 và 1000000.00 là cùng 1 giá.
+    @Test
+    void update_samePriceDifferentScale_doesNotRecalculate() {
+        Room room = existingRoom(5L, "101");
+        when(roomRepository.findByIdAndHotelId(5L, HOTEL_A)).thenReturn(Optional.of(room));
+        ReqRoomDTO r = req("101", 10L);
+        r.setPrice(new BigDecimal("1000000.00"));
+        roomService.update(5L, r);
+        assertAveragePriceUntouched();
+    }
+
+    @Test
+    void update_replacesImages() {
+        Room room = existingRoom(5L, "101");
+        RoomImage old = new RoomImage();
+        old.setImage("old.jpg");
+        old.setRoom(room);
+        room.getImages().add(old);
+        when(roomRepository.findByIdAndHotelId(5L, HOTEL_A)).thenReturn(Optional.of(room));
+        ReqRoomDTO r = req("101", 10L);
+        r.setImages(List.of("new.jpg"));
+        roomService.update(5L, r);
+        assertEquals(List.of("new.jpg"), room.getImages().stream().map(RoomImage::getImage).toList());
     }
 
     @Test
@@ -223,10 +277,12 @@ class RoomServiceManagerLocalTest {
     }
 
     @Test
-    void bulk_createsAllWithHotelOfRoomType_noAveragePriceRecalc() {
+    void bulk_createsAllWithHotelOfRoomType_andRecalculatesAveragePriceOnce() {
         ReqBulkRoomDTO r = new ReqBulkRoomDTO();
         r.setRoomTypeId(10L);
         r.setFloor(2);
+        r.setPrice(new BigDecimal("40000"));
+        r.setImages(List.of("a.jpg"));
         r.setRoomNumbers(List.of("201", "202"));
         List<ResRoomDTO> res = roomService.createBulk(r);
         assertEquals(2, res.size());
@@ -237,8 +293,10 @@ class RoomServiceManagerLocalTest {
             assertSame(hotelA, room.getHotel());
             assertSame(deluxeA, room.getRoomType());
             assertEquals(2, room.getFloor());
+            assertEquals(0, new BigDecimal("40000").compareTo(room.getPrice()));
+            assertEquals(List.of("a.jpg"), room.getImages().stream().map(RoomImage::getImage).toList());
         }
-        assertAveragePriceUntouched();
+        assertAveragePriceRecalculatedOnce();
     }
 
     // ---------------- delete ----------------
@@ -253,12 +311,12 @@ class RoomServiceManagerLocalTest {
     }
 
     @Test
-    void delete_withoutBookings_deletes_andDoesNotRecalculateAveragePrice() {
+    void delete_withoutBookings_deletes_andRecalculatesAveragePrice() {
         Room room = existingRoom(5L, "101");
         when(roomRepository.findByIdAndHotelId(5L, HOTEL_A)).thenReturn(Optional.of(room));
         when(mediaService.findOwnerBlockers(any(), eq(5L))).thenReturn(List.of());
         roomService.delete(5L, false);
         verify(roomRepository).delete(room);
-        assertAveragePriceUntouched();
+        assertAveragePriceRecalculatedOnce();
     }
 }

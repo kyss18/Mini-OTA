@@ -59,13 +59,11 @@ public class RoomTypeService {
         RoomType roomType = new RoomType();
         roomType.setHotel(this.hotelRepository.getReferenceById(hotelId));
         applyFields(roomType, req, amenities);
-        RoomType saved = this.roomTypeRepository.save(roomType);
-        this.roomService.recalculateAveragePrice(hotelId);
-        return toDTO(saved);
+        return toDTO(this.roomTypeRepository.save(roomType));
     }
 
-    // PUT /api/manager/room-types/{id} — thay toàn bộ (images + amenityIds thay
-    // cả tập). Đổi giá -> tính lại averagePrice.
+    // PUT /api/manager/room-types/{id} — thay toàn bộ (amenityIds thay cả tập).
+    // Giá nằm ở Room nên đổi loại phòng không đụng averagePrice.
     @Transactional
     public ResRoomTypeDTO update(Long id, ReqRoomTypeDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
@@ -76,14 +74,8 @@ public class RoomTypeService {
         }
         Set<Amenities> amenities = resolveRoomAmenities(req.getAmenityIds());
 
-        // compareTo thay vì equals: 1500000 và 1500000.00 là cùng 1 giá.
-        boolean priceChanged = roomType.getPrice() == null || roomType.getPrice().compareTo(req.getPrice()) != 0;
         applyFields(roomType, req, amenities);
-        RoomType saved = this.roomTypeRepository.save(roomType);
-        if (priceChanged) {
-            this.roomService.recalculateAveragePrice(hotelId);
-        }
-        return toDTO(saved);
+        return toDTO(this.roomTypeRepository.save(roomType));
     }
 
     // DELETE /api/manager/room-types/{id} — còn phòng hoặc booking -> 409, không
@@ -107,8 +99,6 @@ public class RoomTypeService {
         }
         this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, id);
         this.roomTypeRepository.delete(roomType);
-        this.roomTypeRepository.flush();
-        this.roomService.recalculateAveragePrice(hotelId);
     }
 
     // GET /api/manager/room-types — loại phòng của hotel đang quản lý.
@@ -180,7 +170,6 @@ public class RoomTypeService {
     // Gán toàn bộ field từ body (thay hẳn — PUT là full replace). Boolean null = false.
     private static void applyFields(RoomType roomType, ReqRoomTypeDTO req, Set<Amenities> amenities) {
         roomType.setName(req.getName());
-        roomType.setPrice(req.getPrice());
         roomType.setCapacity(req.getCapacity());
         roomType.setAllowSmoking(Boolean.TRUE.equals(req.getAllowSmoking()));
         roomType.setAllowPets(Boolean.TRUE.equals(req.getAllowPets()));
@@ -190,15 +179,6 @@ public class RoomTypeService {
 
         roomType.getAmenities().clear();
         roomType.getAmenities().addAll(amenities);
-
-        // orphanRemoval xoá các ảnh cũ; ảnh mới giữ đúng thứ tự trong body.
-        roomType.getImages().clear();
-        for (String url : req.getImages()) {
-            RoomTypeImage image = new RoomTypeImage();
-            image.setImage(url);
-            image.setRoomType(roomType);
-            roomType.getImages().add(image);
-        }
     }
 
     private ResRoomTypeDTO toDTO(RoomType roomType) {

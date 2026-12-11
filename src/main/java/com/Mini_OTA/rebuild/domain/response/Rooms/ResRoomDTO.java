@@ -9,12 +9,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 // Response phòng vật lý cho API manager (/api/manager/rooms...), GET
-// /rooms/me và danh sách phòng trong hotel. Không có hotel, không có
-// giá/tiện nghi — các thông tin đó thuộc roomType (xem ResRoomTypeDTO).
+// /rooms/me và danh sách phòng trong hotel. Có giá/đêm + ảnh của phòng;
+// tiện nghi/chính sách thuộc roomType (xem ResRoomTypeDTO).
 @Getter
 @Setter
 public class ResRoomDTO {
@@ -22,6 +23,8 @@ public class ResRoomDTO {
     private String roomNumber;
     private Integer floor;
     private RoomStatus status;
+    private BigDecimal price;
+    private List<String> images = new ArrayList<>();
     private RoomTypeRef roomType;
     private List<ResViewDTO> views = new ArrayList<>();
 

@@ -6,7 +6,7 @@ import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.RoomType;
-import com.Mini_OTA.rebuild.domain.RoomTypeImage;
+import com.Mini_OTA.rebuild.domain.RoomImage;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.View;
 import com.Mini_OTA.rebuild.domain.Ward;
@@ -51,8 +51,8 @@ import java.util.stream.Collectors;
 // resources/seed/hotels-rooms.json ("hotels" array) plus the Vietnamese-named
 // hotels (accented names, e.g. "Khách sạn Hồ Gươm") from
 // resources/seed/hotels-vi.json, each with its own room types (one per
-// roomTypeLabel: AVG price, MAX capacity, other fields from the first room),
-// its physical rooms (roomNumber derived from the room name) and one fake
+// roomTypeLabel: MAX capacity, other fields from the first room), its
+// physical rooms (roomNumber derived from the room name, own price + thumbnail image) and one fake
 // ROLE_OWNER user who owns it (User.hotel).
 //
 // Owner N (N = position in its JSON file, from 1):
@@ -207,7 +207,7 @@ public class HotelSeedDevService {
             }
             this.roomRepository.saveAll(rooms);
             counts.createdRooms += rooms.size();
-            hotel.setAveragePrice(averagePrice(roomTypes.values()));
+            hotel.setAveragePrice(averagePrice(rooms));
             hotel = this.hotelRepository.save(hotel);
 
             User owner = new User();
@@ -230,8 +230,7 @@ public class HotelSeedDevService {
         return r.roomTypeLabel == null || r.roomTypeLabel.isBlank() ? "Standard" : r.roomTypeLabel.trim();
     }
 
-    // 1 RoomType cho mỗi (hotel, roomTypeLabel): price = AVG giá các phòng
-    // cùng nhãn, capacity = MAX, các field còn lại lấy từ phòng ĐẦU TIÊN của
+    // 1 RoomType cho mỗi (hotel, roomTypeLabel): capacity = MAX, các field còn lại lấy từ phòng ĐẦU TIÊN của
     // nhãn đó; tiện nghi = hợp tiện nghi (scope ROOM) của các phòng cùng nhãn.
     // Tên tiện nghi không phải tiện nghi (vd. "View biển") là view -> gán ở Room.
     private static Map<String, RoomType> toRoomTypes(List<SeedRoom> seedRooms, Hotel hotel,
@@ -244,12 +243,10 @@ public class HotelSeedDevService {
         for (Map.Entry<String, List<SeedRoom>> entry : byLabel.entrySet()) {
             List<SeedRoom> group = entry.getValue();
             SeedRoom first = group.get(0);
-            BigDecimal sum = group.stream().map(r -> BigDecimal.valueOf(r.price)).reduce(BigDecimal.ZERO, BigDecimal::add);
 
             RoomType roomType = new RoomType();
             roomType.setHotel(hotel);
             roomType.setName(entry.getKey());
-            roomType.setPrice(sum.divide(BigDecimal.valueOf(group.size()), 2, RoundingMode.HALF_UP));
             roomType.setCapacity(Math.max(1, group.stream().mapToInt(r -> r.capacity).max().orElse(1)));
             roomType.setAllowSmoking(first.allowSmoking);
             roomType.setAllowPets(first.allowPets);
@@ -262,14 +259,6 @@ public class HotelSeedDevService {
                     if (amenity != null) {
                         roomType.getAmenities().add(amenity);
                     }
-                }
-                // Thumbnail của từng phòng cùng nhãn thành ảnh của loại phòng.
-                if (r.thumbnail != null && !r.thumbnail.isBlank() && roomType.getImages().size() < 20
-                        && roomType.getImages().stream().noneMatch(i -> i.getImage().equals(r.thumbnail))) {
-                    RoomTypeImage image = new RoomTypeImage();
-                    image.setImage(truncate(r.thumbnail, 500));
-                    image.setRoomType(roomType);
-                    roomType.getImages().add(image);
                 }
             }
             result.put(entry.getKey(), roomType);
@@ -289,6 +278,14 @@ public class HotelSeedDevService {
         room.setStatus(RoomStatus.AVAILABLE);
         room.setRoomType(roomType);
         room.setHotel(hotel);
+        room.setPrice(BigDecimal.valueOf(r.price).setScale(2, RoundingMode.HALF_UP));
+        // Thumbnail của phòng trong JSON thành ảnh của phòng.
+        if (r.thumbnail != null && !r.thumbnail.isBlank()) {
+            RoomImage image = new RoomImage();
+            image.setImage(truncate(r.thumbnail, 500));
+            image.setRoom(room);
+            room.getImages().add(image);
+        }
 
         Set<View> roomViews = new HashSet<>();
         for (String name : r.amenities == null ? List.<String>of() : r.amenities) {
@@ -334,14 +331,14 @@ public class HotelSeedDevService {
         return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 
-    // Same value RoomService.recalculateAveragePrice would store (AVG RoomType.price);
-    // null when the hotel has no room type.
-    private static BigDecimal averagePrice(Collection<RoomType> roomTypes) {
-        if (roomTypes.isEmpty()) {
+    // Same value RoomService.recalculateAveragePrice would store (AVG Room.price);
+    // null when the hotel has no room.
+    private static BigDecimal averagePrice(Collection<Room> rooms) {
+        if (rooms.isEmpty()) {
             return null;
         }
-        BigDecimal sum = roomTypes.stream().map(RoomType::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return sum.divide(BigDecimal.valueOf(roomTypes.size()), 2, RoundingMode.HALF_UP);
+        BigDecimal sum = rooms.stream().map(Room::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return sum.divide(BigDecimal.valueOf(rooms.size()), 2, RoundingMode.HALF_UP);
     }
 
     // ---- Shape of resources/seed/hotels-rooms.json (only the parts used here) ----

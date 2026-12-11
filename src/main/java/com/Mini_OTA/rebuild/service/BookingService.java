@@ -308,9 +308,10 @@ public class BookingService {
             BookingRoom bookingRoom = new BookingRoom();
             bookingRoom.setBooking(booking);
             bookingRoom.setRoom(room);
-            // Giá/đêm giờ nằm ở RoomType (đọc lazy trong cùng transaction tạo booking).
+            // Giá/đêm lấy từ chính phòng (room.price, null -> 0 trong DiscountPricing),
+            // snapshot vào booking để đổi giá phòng sau này không ảnh hưởng booking cũ.
             // TODO: đặt phòng theo RoomType (khách chọn loại phòng, hệ thống tự xếp phòng trống).
-            bookingRoom.setPricePerNight(room.getRoomType().getPrice());
+            bookingRoom.setPricePerNight(price.pricePerNight());
             bookingRoom.setDiscountAmount(price.discountAmount());
             DiscountPricing.AppliedDiscount primary = price.primary();
             if (primary != null) {
@@ -342,7 +343,7 @@ public class BookingService {
                 bookingRoom.getNights().add(nightSnapshot);
             }
             bookingRooms.add(bookingRoom);
-            totalAmount = totalAmount.add((room.getRoomType().getPrice().multiply(BigDecimal.valueOf(nights))));
+            totalAmount = totalAmount.add(price.pricePerNight().multiply(BigDecimal.valueOf(nights)));
             discountTotal = discountTotal.add(price.discountAmount());
         }
         booking.setBookingRooms(bookingRooms);

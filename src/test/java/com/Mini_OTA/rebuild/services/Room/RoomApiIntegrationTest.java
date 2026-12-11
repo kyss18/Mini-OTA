@@ -29,9 +29,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         deluxeA = newType(hotelA, "Deluxe", "1000000");
         suiteA = newType(hotelA, "Suite", "2000000");
         deluxeB = newType(hotelB, "Deluxe", "1000000");
-        // averagePrice tính lại khi tạo loại phòng qua API; ở đây set tay để
-        // kiểm tra thêm/xoá phòng KHÔNG đụng tới nó.
-        jdbc.update("UPDATE hotels SET average_price = 1500000 WHERE id = ?", hotelA.getId());
     }
 
     private long roomsInHotel(long hotelId) {
@@ -54,7 +51,8 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertEquals(uname("Deluxe"), d.get("roomType").get("name").asText());
         assertEquals(List.of(seaView.getId(), cityView.getId()), ids(d.get("views")));
         assertNull(d.get("hotel"));
-        assertNull(d.get("price"));
+        assertMoney("1000000", d.get("price"), "price");
+        assertEquals(List.of(), JSON.convertValue(d.get("images"), List.class));
         assertNull(d.get("amenities"));
         assertNull(d.get("discounts"), "manager DTO has no discounts field");
 
@@ -72,10 +70,54 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertEquals(0, roomsInHotel(hotelB.getId()));
     }
 
+    // averagePrice = AVG(Room.price) của hotel, tính lại mỗi lần tạo phòng.
     @Test
-    void create_shouldNotTouchAveragePrice() throws Exception {
-        createRoom(managerA, roomBody("101", deluxeA.getId()));
+    void create_shouldRecalculateAveragePrice_fromRoomPrices() throws Exception {
+        assertNull(averagePrice(hotelA));
+        createRoom(managerA, roomBody("101", deluxeA.getId(), 1000000));
+        assertEquals(0, new BigDecimal("1000000").compareTo(averagePrice(hotelA)));
+        createRoom(managerA, roomBody("102", deluxeA.getId(), 2000000));
         assertEquals(0, new BigDecimal("1500000").compareTo(averagePrice(hotelA)));
+        assertNull(averagePrice(hotelB), "other hotel untouched");
+    }
+
+    @Test
+    void create_shouldStoreImages_trimmedAndDeduplicated() throws Exception {
+        Map<String, Object> body = roomBody("101", deluxeA.getId(), 40000);
+        body.put("images", List.of(" https://example.com/1.jpg ", "https://example.com/2.jpg", "https://example.com/1.jpg", "  "));
+        JsonNode d = createRoom(managerA, body);
+        assertMoney("40000", d.get("price"), "price");
+        assertEquals(List.of("https://example.com/1.jpg", "https://example.com/2.jpg"),
+                JSON.convertValue(d.get("images"), List.class));
+        assertEquals(2, count("SELECT COUNT(*) FROM room_images WHERE room_id = ?", d.get("id").asLong()));
+    }
+
+    @Test
+    void create_shouldReturn400_whenPriceMissingZeroNegativeOrTooManyDecimals() throws Exception {
+        Map<String, Object> body = roomBody("101", deluxeA.getId());
+        body.remove("price");
+        assertBadRequest(post(URL, managerA, body), "price is required");
+        assertBadRequest(post(URL, managerA, roomBody("101", deluxeA.getId(), 0)), "price must be greater than 0");
+        assertBadRequest(post(URL, managerA, roomBody("101", deluxeA.getId(), -1)), "price must be greater than 0");
+        assertBadRequest(post(URL, managerA, roomBody("101", deluxeA.getId(), new BigDecimal("100.123"))),
+                "price must have at most 2 decimal places");
+        JsonNode ok = createRoom(managerA, roomBody("101", deluxeA.getId(), new BigDecimal("100.12")));
+        assertMoney("100.12", ok.get("price"), "price");
+    }
+
+    @Test
+    void create_shouldReturn400_whenImagesTooManyOrTooLong() throws Exception {
+        Map<String, Object> body = roomBody("101", deluxeA.getId());
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 21; i++) many.add("https://example.com/" + i + ".jpg");
+        body.put("images", many);
+        assertBadRequest(post(URL, managerA, body), "images must have at most 20 items");
+
+        body.put("images", List.of("i".repeat(501)));
+        assertBadRequest(post(URL, managerA, body), "each image must be at most 500 characters");
+
+        body.put("images", many.subList(0, 20));
+        assertEquals(20, createRoom(managerA, body).get("images").size());
     }
 
     @Test
@@ -183,6 +225,7 @@ class RoomApiIntegrationTest extends RoomFixture {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("roomTypeId", typeId);
         m.put("floor", 2);
+        m.put("price", 1000000);
         m.put("roomNumbers", numbers);
         m.put("viewIds", List.of(cityView.getId()));
         return m;
@@ -198,9 +241,10 @@ class RoomApiIntegrationTest extends RoomFixture {
             assertEquals(deluxeA.getId(), room.get("roomType").get("id").asLong());
             assertEquals(List.of(cityView.getId()), ids(room.get("views")));
             assertEquals("AVAILABLE", room.get("status").asText());
+            assertMoney("1000000", room.get("price"), "price");
         }
         assertEquals(3, roomsInHotel(hotelA.getId()));
-        assertEquals(0, new BigDecimal("1500000").compareTo(averagePrice(hotelA)), "bulk does not recalc averagePrice");
+        assertEquals(0, new BigDecimal("1000000").compareTo(averagePrice(hotelA)), "bulk recalculates averagePrice");
     }
 
     @Test
@@ -256,6 +300,23 @@ class RoomApiIntegrationTest extends RoomFixture {
     }
 
     // ------------------------------------------------------------------ update
+
+    @Test
+    void update_priceChange_shouldRecalculateAveragePrice_andReplaceImages() throws Exception {
+        Map<String, Object> body = roomBody("101", deluxeA.getId(), 1000000);
+        body.put("images", List.of("https://example.com/old.jpg"));
+        long id = createRoom(managerA, body).get("id").asLong();
+        createRoom(managerA, roomBody("102", deluxeA.getId(), 1000000));
+
+        Map<String, Object> change = roomBody("101", deluxeA.getId(), 3000000);
+        change.put("images", List.of("https://example.com/new.jpg"));
+        Resp r = put(URL + "/" + id, managerA, change);
+        assertStatus(200, r);
+        assertMoney("3000000", r.data().get("price"), "price");
+        assertEquals(List.of("https://example.com/new.jpg"), JSON.convertValue(r.data().get("images"), List.class));
+        assertEquals(1, count("SELECT COUNT(*) FROM room_images WHERE room_id = ?", id));
+        assertEquals(0, new BigDecimal("2000000").compareTo(averagePrice(hotelA)));
+    }
 
     @Test
     void update_shouldReplaceFields_andAllowChangingToSameHotelType() throws Exception {
@@ -342,13 +403,14 @@ class RoomApiIntegrationTest extends RoomFixture {
     // ------------------------------------------------------------------ delete
 
     @Test
-    void delete_shouldDeleteRoomWithoutBookings_andNotTouchAveragePrice() throws Exception {
-        Room room = newRoom(deluxeA, "101", seaView);
+    void delete_shouldDeleteRoomWithoutBookings_andRecalculateAveragePrice() throws Exception {
+        Room room = newRoom(deluxeA, "101", seaView);   // 1,000,000
+        newRoom(suiteA, "102");                          // 2,000,000
         assertStatus(200, delete(URL + "/" + room.getId(), managerA));
         assertEquals(0, count("SELECT COUNT(*) FROM rooms WHERE id = ?", room.getId()));
         assertEquals(0, count("SELECT COUNT(*) FROM room_views WHERE room_id = ?", room.getId()));
         assertEquals(1, count("SELECT COUNT(*) FROM room_types WHERE id = ?", deluxeA.getId()));
-        assertEquals(0, new BigDecimal("1500000").compareTo(averagePrice(hotelA)));
+        assertEquals(0, new BigDecimal("2000000").compareTo(averagePrice(hotelA)), "only room 102 left");
     }
 
     @Test
@@ -425,13 +487,15 @@ class RoomApiIntegrationTest extends RoomFixture {
     }
 
     @Test
-    void publicRoomDetail_and_hotelRoomPage_exposeRoomTypeWithPrice() throws Exception {
+    void publicRoomDetail_and_hotelRoomPage_exposeRoomPrice_andRoomTypeMinPrice() throws Exception {
         Room a1 = newRoom(deluxeA, "101", seaView);
         Resp detail = get("/api/v1/rooms/" + a1.getId(), null);
         assertStatus(200, detail);
         JsonNode d = detail.data();
         assertEquals("101", d.get("roomNumber").asText());
-        assertMoney("1000000", d.get("roomType").get("price"), "roomType.price");
+        assertMoney("1000000", d.get("price"), "room price");
+        assertMoney("1000000", d.get("roomType").get("minPrice"), "roomType.minPrice");
+        assertNull(d.get("roomType").get("price"));
         assertTrue(d.get("discounts").isArray());
         assertFalse(d.get("wishlisted").asBoolean());
         assertNotNull(d.get("minDate"));
@@ -441,11 +505,11 @@ class RoomApiIntegrationTest extends RoomFixture {
         Resp page = get("/api/v1/hotel/" + hotelA.getId() + "/rooms", null, Map.of("page", "1", "size", "10"));
         assertStatus(200, page);
         assertEquals(1, page.data().get("result").size());
-        assertMoney("1000000", page.data().get("result").get(0).get("roomType").get("price"), "roomType.price");
+        assertMoney("1000000", page.data().get("result").get(0).get("price"), "room price");
     }
 
-    // ?sort= trên trang phòng của hotel: tên cũ (price, name) được map sang
-    // roomType.price / roomNumber; thuộc tính lạ -> 400, không bao giờ 500.
+    // ?sort= trên trang phòng của hotel: price = giá của phòng, name (tên cũ)
+    // được map sang roomNumber; thuộc tính lạ -> 400, không bao giờ 500.
     @Test
     void hotelRoomPage_sortByLegacyPriceAndName_isMapped_unknownPropertyIs400() throws Exception {
         Room cheap = newRoom(deluxeA, "B200");   // 1,000,000

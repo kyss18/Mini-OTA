@@ -21,14 +21,14 @@ import java.util.List;
 public class ResRoomTypeDTO {
     private Long id;
     private String name;
-    private BigDecimal price;
+    // Giá/đêm thấp nhất trong các phòng của loại này (null nếu chưa có phòng).
+    private BigDecimal minPrice;
     private Integer capacity;
     private Boolean allowSmoking;
     private Boolean allowPets;
     private Boolean cancellationPolicy;
     private String description;
     private String thumbnail;
-    private List<String> images = new ArrayList<>();
     private List<ResAmenityDTO> amenities = new ArrayList<>();
     private List<ResViewDTO> views = new ArrayList<>();
     private Long totalRooms;

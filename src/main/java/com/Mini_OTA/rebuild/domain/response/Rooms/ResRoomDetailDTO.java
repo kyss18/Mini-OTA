@@ -8,14 +8,15 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 // Response công khai GET /api/v1/rooms/{id} và từng phần tử của
-// GET /api/v1/hotel/{id_hotel}/rooms. Giá/ảnh/tiện nghi/chính sách nằm trong
-// roomType (ResRoomTypeDTO đầy đủ). minDate/maxDate/unavailableRanges chỉ có ở
+// GET /api/v1/hotel/{id_hotel}/rooms. Giá/đêm + ảnh là của phòng; tiện
+// nghi/chính sách nằm trong roomType (ResRoomTypeDTO đầy đủ). minDate/maxDate/unavailableRanges chỉ có ở
 // GET /rooms/{id}, ở danh sách là null.
 @Getter
 @Setter
@@ -24,6 +25,8 @@ public class ResRoomDetailDTO {
     private String roomNumber;
     private Integer floor;
     private RoomStatus status;
+    private BigDecimal price;
+    private List<String> images = new ArrayList<>();
     private ResRoomTypeDTO roomType;
     private List<ResViewDTO> views = new ArrayList<>();
 

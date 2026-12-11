@@ -190,13 +190,13 @@ abstract class DiscountFixture {
                 jdbc.update("DELETE FROM roles WHERE roleid IN (" + in(roles) + ")");
             }
             if (!rooms.isEmpty()) {
+                jdbc.update("DELETE FROM room_images WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + in(rooms) + ")");
             }
             if (!hotels.isEmpty()) {
                 String h = in(hotels);
                 jdbc.update("DELETE FROM room_type_amenities WHERE room_type_id IN (SELECT id FROM room_types WHERE hotel_id IN (" + h + "))");
-                jdbc.update("DELETE FROM room_type_images WHERE room_type_id IN (SELECT id FROM room_types WHERE hotel_id IN (" + h + "))");
                 jdbc.update("DELETE FROM room_types WHERE hotel_id IN (" + h + ")");
                 jdbc.update("DELETE FROM hotel_amenities WHERE hotel_id IN (" + h + ")");
                 jdbc.update("DELETE FROM hotels WHERE id IN (" + h + ")");
@@ -219,11 +219,10 @@ abstract class DiscountFixture {
         return hotel;
     }
 
-    // Mỗi phòng fixture có 1 RoomType riêng (giá/đêm nằm ở RoomType), cùng hotel.
+    // Mỗi phòng fixture có 1 RoomType riêng, cùng hotel; giá/đêm nằm ở Room.
     protected Room newRoom(Hotel hotel, String label, String price) {
         RoomType type = new RoomType();
         type.setName(PREFIX + tag + "_" + label);
-        type.setPrice(new BigDecimal(price));
         type.setCapacity(2);
         type.setThumbnail("https://example.com/dscit.jpg");
         type.setDescription("discount integration test room type");
@@ -237,6 +236,7 @@ abstract class DiscountFixture {
         room.setRoomNumber(label);
         room.setRoomType(type);
         room.setHotel(hotel);
+        room.setPrice(new BigDecimal(price));
         return roomRepository.save(room);
     }
 

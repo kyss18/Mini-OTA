@@ -64,7 +64,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
     private final LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
     private final LocalDate maxDate = LocalDate.now().plusMonths(2);
 
-    // Room cần hotel + roomType (NOT NULL); giá nằm ở RoomType.
+    // Room cần hotel + roomType (NOT NULL); giá/đêm nằm ở Room.
     private Room newRoom() {
         Hotel hotel = new Hotel();
         hotel.setName("IT Hotel " + UUID.randomUUID());
@@ -72,7 +72,6 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
 
         RoomType type = new RoomType();
         type.setName("IT Type " + UUID.randomUUID());
-        type.setPrice(new BigDecimal("1000000"));
         type.setCapacity(2);
         type.setThumbnail("https://example.com/it-room.jpg");
         type.setDescription("integration test room type");
@@ -84,6 +83,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         room.setRoomNumber("IT" + UUID.randomUUID().toString().substring(0, 8));
         room.setHotel(hotel);
         room.setRoomType(type);
+        room.setPrice(new BigDecimal("1000000"));
         return roomRepository.save(room);
     }
 
@@ -106,7 +106,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         BookingRoom bookingRoom = new BookingRoom();
         bookingRoom.setBooking(booking);
         bookingRoom.setRoom(room);
-        bookingRoom.setPricePerNight(room.getRoomType().getPrice());
+        bookingRoom.setPricePerNight(room.getPrice());
         booking.setBookingRooms(List.of(bookingRoom));
 
         Booking saved = bookingRepository.saveAndFlush(booking);
