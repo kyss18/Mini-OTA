@@ -15,7 +15,6 @@ import com.stripe.Stripe;
 import com.stripe.model.*;
 import com.stripe.param.*;
 import com.stripe.param.checkout.SessionCreateParams;
-import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 
@@ -51,7 +50,6 @@ public class StripeController {
     }
 
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
-    StripeClient client = new StripeClient("sk_test_51UI1vPRl5sHlVvuQomHBedVgR0urZZA1Eg5UprSJUfW4z5DqPT6yM8zMAqdw5jjqRpvH1HBgFbjhDMkTu1ak8azq00GA95h3M4");
     @Value("${stripe.secret-key}")
     private String secretKey;
 

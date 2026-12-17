@@ -56,6 +56,9 @@ public class SecurityConfig {
             // Dev-only hotel endpoints (HotelDevController, @Profile("dev")),
             // any method — outside the dev profile the controller doesn't exist.
             "/api/v1/dev/**",
+            // Spring forwards unhandled exceptions here; if it needs a token,
+            // every server error turns into a misleading 401 "Token incorrect".
+            "/error",
             "/api/v1/users",
             "/api/v1/users/**",
             "/api/v1/auth/login-google",

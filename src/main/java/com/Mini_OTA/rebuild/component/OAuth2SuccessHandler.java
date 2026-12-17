@@ -25,7 +25,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     public OAuth2SuccessHandler(AuthService authService) {
         this.authService = authService;
-    }
+    }   
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest req, HttpServletResponse res, Authentication authentication) throws IOException, ServletException {
@@ -43,7 +43,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                 .path("/api/v1")
                 .build();
         res.addHeader(HttpHeaders.SET_COOKIE, springCookie.toString());
-        res.sendRedirect(frontendUrl);
+       // res.sendRedirect(frontendUrl);
 
         // 1-time code, NOT a token — see AuthService.loginByGoogleOAuth. The FE
         // exchanges it server-to-server for the real session; nothing usable

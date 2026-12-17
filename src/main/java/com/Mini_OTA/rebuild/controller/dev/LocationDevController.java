@@ -35,4 +35,19 @@ public class LocationDevController {
         this.locationService.evictAll();
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
+
+    public record SeedAllResult(LocationSeedDevService.VnSeedResult vietnam,
+                                LocationSeedDevService.SeedResult us) {}
+
+    // Re-seed every province/ward this project ships: Vietnam (real
+    // administrative codes, seed/hotels-rooms.json) + US states/cities.
+    // Only missing rows are inserted; nothing existing is changed or deleted.
+    @PostMapping("/seed-provinces-wards")
+    @ApiMessage("Seed all provinces and wards")
+    public ResponseEntity<SeedAllResult> seedProvincesAndWards() throws IOException {
+        LocationSeedDevService.VnSeedResult vietnam = this.locationSeedDevService.seedVietnam();
+        LocationSeedDevService.SeedResult us = this.locationSeedDevService.seed();
+        this.locationService.evictAll();
+        return ResponseEntity.status(HttpStatus.CREATED).body(new SeedAllResult(vietnam, us));
+    }
 }

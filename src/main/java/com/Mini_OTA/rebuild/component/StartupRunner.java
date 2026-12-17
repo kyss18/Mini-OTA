@@ -67,6 +67,18 @@ public class StartupRunner implements ApplicationRunner {
     @Value("${app.seed.reset:false}")
     private boolean seedReset;
 
+    // Tài khoản seed (admin + owner) — lấy từ .env, KHÔNG hardcode trong code.
+    // Thiếu email/mật khẩu thì bỏ qua bước tạo tài khoản đó (chỉ log cảnh báo).
+    // Mật khẩu chỉ dùng khi tạo mới; đổi trong .env không đổi mật khẩu tài khoản đã có.
+    @Value("${app.seed.admin-email:}")
+    private String seedAdminEmail;
+    @Value("${app.seed.admin-password:}")
+    private String seedAdminPassword;
+    @Value("${app.seed.owner-email:}")
+    private String seedOwnerEmail;
+    @Value("${app.seed.owner-password:}")
+    private String seedOwnerPassword;
+
     @Override
     public void run(ApplicationArguments args) throws Exception {
         seedPermissions();
@@ -83,16 +95,17 @@ public class StartupRunner implements ApplicationRunner {
         // hotel_id + created_at/created_by cho booking cũ (xem BookingBackfill).
         bookingBackfill.run();
         seedSystemHotel();
-        String emailAdmin="admin@gmail.com";
-        String emailOwner="utkim113@gmail.com";
-       if (!this.userRepository.existsByEmail(emailAdmin)){
+        String emailAdmin = seedAdminEmail == null ? "" : seedAdminEmail.trim();
+        String emailOwner = seedOwnerEmail == null ? "" : seedOwnerEmail.trim();
+        if (emailAdmin.isEmpty() || seedAdminPassword == null || seedAdminPassword.isBlank()) {
+            log.warn("SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD chưa có trong .env — bỏ qua seed tài khoản admin");
+        } else if (!this.userRepository.existsByEmail(emailAdmin)){
            Role adminRole = roleRepository
                    .findByRoleName("ROLE_ADMIN")
                    .orElseThrow(() -> new RuntimeException("ROLE_ADMIN not found"));
            User user=new User();
            user.setEmail(emailAdmin);
-           //123456
-           user.setPassword(passwordEncoder.encode("123456"));
+           user.setPassword(passwordEncoder.encode(seedAdminPassword));
            user.setRoleEntity(adminRole);
            // hotelId = 0 = admin toàn hệ thống, quản lý tất cả hotel — phân
            // biệt với customer (hotelId = null, không gán field này khi tạo
@@ -112,14 +125,15 @@ public class StartupRunner implements ApplicationRunner {
                 this.userRepository.save(admin);
             }
         });
-        if (!this.userRepository.existsByEmail(emailOwner)){
+        if (emailOwner.isEmpty() || seedOwnerPassword == null || seedOwnerPassword.isBlank()) {
+            log.warn("SEED_OWNER_EMAIL/SEED_OWNER_PASSWORD chưa có trong .env — bỏ qua seed tài khoản owner");
+        } else if (!this.userRepository.existsByEmail(emailOwner)){
             Role ownerRole = roleRepository
                     .findByRoleName("ROLE_OWNER")
                     .orElseThrow(() -> new RuntimeException("ROLE_OWNER not found"));
             User user=new User();
             user.setEmail(emailOwner);
-            //123456
-            user.setPassword(passwordEncoder.encode("123456"));
+            user.setPassword(passwordEncoder.encode(seedOwnerPassword));
             user.setRoleEntity(ownerRole);
             this.userRepository.save(user);
         }
@@ -549,6 +563,11 @@ public class StartupRunner implements ApplicationRunner {
         // Tiện nghi trong file seed là tiện nghi trong phòng -> scope ROOM.
         Map<String, Amenities> amenitiesByName = new HashMap<>();
         for (String name : data.amenities) {
+            // Skip existing rows: provinces can be wiped while amenities/views
+            // stay, and a duplicate here used to abort startup.
+            if (amenityRepository.existsByNameIgnoreCaseAndScope(name, AmenityScope.ROOM)) {
+                continue;
+            }
             Amenities entity = new Amenities();
             entity.setName(name);
             entity.setIcon(slugify(name));
@@ -559,6 +578,9 @@ public class StartupRunner implements ApplicationRunner {
         // Tiện nghi chung của khách sạn (scope HOTEL) — để manager có sẵn danh
         // sách gán qua PUT /api/manager/hotel/amenities.
         for (String name : HOTEL_AMENITIES) {
+            if (amenityRepository.existsByNameIgnoreCaseAndScope(name, AmenityScope.HOTEL)) {
+                continue;
+            }
             Amenities entity = new Amenities();
             entity.setName(name);
             entity.setIcon(slugify(name));
@@ -568,6 +590,9 @@ public class StartupRunner implements ApplicationRunner {
 
         Map<String, View> viewsByName = new HashMap<>();
         for (String name : data.views) {
+            if (Boolean.TRUE.equals(viewRepository.existsByName(name))) {
+                continue;
+            }
             View entity = new View();
             entity.setName(name);
             entity.setIcon(slugify(name));
