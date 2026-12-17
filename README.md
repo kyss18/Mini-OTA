@@ -22,9 +22,9 @@ A Spring Boot REST backend for a small online travel agency (OTA). Guests and me
 | Language / build | Java 17 (Gradle toolchain), Gradle 9.5.1 wrapper |
 | Framework | Spring Boot 4.1.0 (Web MVC, Validation, Data JPA, Cache, Mail, Actuator, Thymeleaf) |
 | Security | Spring Security 7.1.0: OAuth2 Client (Google) + OAuth2 Resource Server (JWT) |
-| Database | MySQL 8 via `mysql-connector-j` 9.7.0, Hibernate `ddl-auto=update` |
+| Database | MySQL 8.4 (Docker Compose) via `mysql-connector-j` 9.7.0, Hibernate `ddl-auto=update` |
 | Cache / sessions | Redis (Lettuce 7.5.2), Caffeine |
-| Search | Elasticsearch 9 (`elasticsearch-java` 9.4.2) |
+| Search | Elasticsearch 9.5.6 server (Docker Compose), `elasticsearch-java` 9.4.2 client |
 | Payments | `stripe-java` 33.4.0, SePay |
 | Storage | Cloudflare R2 via AWS SDK v2 2.29.52 |
 | API docs | springdoc-openapi 3.2.1 (Swagger UI) |
@@ -63,7 +63,7 @@ The Stripe payment/webhook flow, JWT access/refresh tokens and the full OAuth br
 ### a. Prerequisites
 
 - **JDK 17**
-- **Docker** 24 or newer (for MySQL, Redis and Elasticsearch)
+- **Docker** 24 or newer with Docker Compose v2 (for MySQL, Redis and Elasticsearch)
 - **Stripe CLI** (latest), to receive webhooks locally
 - Git. Gradle is not required because the wrapper (`./gradlew`) is included.
 
@@ -74,38 +74,31 @@ git clone git@github.com:kyss18/Mini-OTA.git
 cd Mini-OTA
 ```
 
-### c. Start MySQL, Redis and Elasticsearch
-
-The app needs all three at startup. It exits if Elasticsearch is unreachable. Ports are bound to `127.0.0.1` only.
-
-```bash
-# MySQL: database Mini_OTA, app user mini_ota (tables are created on first run by ddl-auto=update)
-docker run -d --name mini-ota-mysql -p 127.0.0.1:3306:3306 \
-  -e MYSQL_ROOT_PASSWORD=<choose-root-password> \
-  -e MYSQL_DATABASE=Mini_OTA \
-  -e MYSQL_USER=mini_ota -e MYSQL_PASSWORD=<choose-db-password> \
-  mysql:8.4
-
-# Redis
-docker run -d --name mini-ota-redis -p 127.0.0.1:6379:6379 redis:7
-
-# Elasticsearch: single node, basic auth on, TLS off (local only)
-# TODO: confirm the image tag; keep it on the same 9.x line as elasticsearch-java 9.4.2
-docker run -d --name mini-ota-es -p 127.0.0.1:9200:9200 \
-  -e discovery.type=single-node \
-  -e ELASTIC_PASSWORD=<choose-es-password> \
-  -e xpack.security.http.ssl.enabled=false \
-  -e ES_JAVA_OPTS="-Xms512m -Xmx512m" \
-  docker.elastic.co/elasticsearch/elasticsearch:9.4.2
-```
-
-### d. Configure environment
+### c. Configure environment
 
 ```bash
 cp .env.example .env        # Windows: copy .env.example .env
 ```
 
-Fill in the values. See [Environment variables](#environment-variables). `.env` is git-ignored and is loaded automatically from the project root.
+Fill in `.env` **before** the first `docker compose up`. MySQL reads `DB_USERNAME`, `DB_PASSWORD` and `DB_ROOT_PASSWORD` only once, when it initializes its empty data volume. Changing them later has no effect until you reset the volume (see [Troubleshooting](#h-troubleshooting)).
+
+- **Local infrastructure** (DB, Redis, Elasticsearch): pre-filled with working local defaults. Leave them as they are.
+- **Generated secrets** (required): `JWT_BASE64_SECRET` (`openssl rand -base64 64`) and `GUEST_OTP_HMAC_SECRET` (`openssl rand -base64 48`).
+- **Third-party keys:** `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are required for the app to **start**. Stripe, Mail, R2 and SePay can stay empty, and then only the features that use them fail. See [Environment variables](#environment-variables).
+
+The same `.env` is read by Docker Compose (container settings) and by Spring (`spring.config.import=optional:file:.env[.properties]`), so `./gradlew bootRun` works from a plain terminal. `.env` is git-ignored.
+
+### d. Start MySQL, Redis and Elasticsearch
+
+```bash
+docker compose up -d                    # MySQL 8.4, Redis 7, Elasticsearch 9.5.6 (single node, security off)
+docker compose ps                       # wait until all three show "(healthy)"
+docker compose --profile tools up -d    # optional: also Kibana at http://localhost:5601
+```
+
+The app needs all three at startup and exits if Elasticsearch is unreachable. All ports are bound to `127.0.0.1` only. Data is kept in named volumes (`mysql-data`, `redis-data`, `es-data`) between restarts. `docker compose down` stops the containers and keeps the data, and `docker compose down -v` also deletes it. Tables are created on the first app run by `ddl-auto=update`.
+
+The Elasticsearch and Kibana images use the `9.5.6-arm64` tag (Apple Silicon). On an x86_64 machine, change both to `9.5.6` in `docker-compose.yml`.
 
 ### e. Run the app
 
@@ -137,31 +130,38 @@ Copy the printed `whsec_...` value into `STRIPE_WEBHOOK_SECRET` in `.env` and re
 
 | Symptom | Fix |
 |---|---|
+| `Access denied for user 'mini_ota'` (app) or MySQL stays unhealthy | The MySQL volume was created with different credentials than the ones now in `.env` (MySQL reads them only on first initialization). Run `docker compose down -v` and then `docker compose up -d`. **This deletes all local DB data** (and the Redis/Elasticsearch volumes). |
+| `docker compose up` fails with `port is already allocated` / `address already in use` on 3306, 6379 or 9200 | Something else holds the port. Stop a locally installed MySQL/Redis (for example `brew services stop mysql` / `brew services stop redis`) or another Elasticsearch container (`docker ps`, then `docker stop <name>`) first. |
+| `required variable DB_PASSWORD is missing a value` from `docker compose` | `.env` is missing or incomplete. Run `cp .env.example .env` in the project root. |
 | `Port 8080 was already in use` | Find the process with `lsof -i :8080` (Windows: `netstat -ano \| findstr :8080`) and stop it, or run on another port: `./gradlew bootRun --args='--server.port=8081'` |
 | `Could not resolve placeholder 'XYZ'` at startup | A required variable is missing from `.env`, or the app was started outside the project root (so `.env` wasn't found). |
+| `Client id of registration 'google' must not be empty` | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are empty. Fill them in (any placeholder lets the app start, but Google login then fails). |
 | Google error `redirect_uri_mismatch` | In Google Cloud Console → Credentials → your OAuth client, add `http://localhost:8080/login/oauth2/code/google` as an authorized redirect URI. |
 
 ## Environment variables
 
-All variables live in `.env` (template: [.env.example](.env.example)). Required variables have no default, so the app will not start without them.
+All variables live in `.env` (template: [.env.example](.env.example)). "Required" means the app does not start without the variable. This was checked by booting with each third-party key empty. Keys marked "no" can stay empty, and only the feature named in brackets fails. Keep every line from `.env.example` in `.env`, even if empty: placeholders without a default (for example `${STRIPE_SECRET_KEY}`) fail when the variable is missing entirely.
 
 | Variable | Required | Purpose | Where to get it |
 |---|---|---|---|
-| `DB_URL` | no | JDBC URL (default `jdbc:mysql://localhost:3306/Mini_OTA`) | Your MySQL host |
-| `DB_USERNAME` / `DB_PASSWORD` | yes (password) | MySQL credentials | The values you chose for the MySQL container |
-| `ELASTICSEARCH_URIS` / `ELASTICSEARCH_USERNAME` | no | Elasticsearch URL and user (defaults `http://localhost:9200`, `elastic`) | Your Elasticsearch container |
-| `ELASTICSEARCH_PASSWORD` | yes | Elasticsearch password | The `ELASTIC_PASSWORD` you chose for the Elasticsearch container |
-| `REDIS_HOST` / `REDIS_PORT` | no | Redis (defaults `localhost`, `6379`) | Your Redis container |
+| `DB_NAME` | no | Database the MySQL container creates (default `Mini_OTA`). Must match the name in `DB_URL`. | Pre-filled |
+| `DB_URL` | no | JDBC URL (default `jdbc:mysql://localhost:3306/Mini_OTA`) | Pre-filled |
+| `DB_USERNAME` / `DB_PASSWORD` | yes | MySQL app user, created by the container on first start. Must not be `root`. | Pre-filled local defaults |
+| `DB_ROOT_PASSWORD` | yes (Compose only) | MySQL root password, used only by the container | Pre-filled local default |
+| `ELASTICSEARCH_URIS` | no | Elasticsearch URL (default `http://localhost:9200`) | Pre-filled |
+| `ELASTICSEARCH_USERNAME` / `ELASTICSEARCH_PASSWORD` | no | Basic auth. Leave empty for the Compose node (security disabled), and set them only for a secured cluster. | Your cluster |
+| `REDIS_HOST` / `REDIS_PORT` | no | Redis (defaults `localhost`, `6379`) | Pre-filled |
 | `JWT_BASE64_SECRET` | yes | Base64 HMAC key that signs access and refresh JWTs | `openssl rand -base64 64` |
 | `GUEST_OTP_HMAC_SECRET` | yes | Key used to hash guest booking OTPs | `openssl rand -base64 48` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | yes | Google OAuth2 login | Google Cloud Console → APIs & Services → Credentials → OAuth client (Web) |
-| `MAIL_USERNAME` / `MAIL_PASSWORD` | yes | Gmail SMTP for OTP and password emails | Your Gmail address plus a Gmail App Password (Google Account → Security → App passwords) |
-| `STRIPE_SECRET_KEY` | yes | Stripe API key (use a test key locally) | Stripe Dashboard → Developers → API keys |
-| `STRIPE_WEBHOOK_SECRET` | yes | Verifies Stripe webhook signatures | Output of `stripe listen` (local) or Dashboard → Webhooks → endpoint signing secret |
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY` / `R2_SECRET_KEY` | yes | Cloudflare R2 image storage | Cloudflare Dashboard → R2 → Manage API tokens |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | yes (startup fails if empty) | Google OAuth2 login | Google Cloud Console → APIs & Services → Credentials → OAuth client (Web) |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | no (sending OTP/password emails fails) | Gmail SMTP for OTP and password emails | Your Gmail address plus a Gmail App Password (Google Account → Security → App passwords) |
+| `STRIPE_SECRET_KEY` | no (Stripe payments fail) | Stripe API key (use a test key locally) | Stripe Dashboard → Developers → API keys |
+| `STRIPE_WEBHOOK_SECRET` | no (webhook verification fails) | Verifies Stripe webhook signatures | Output of `stripe listen` (local) or Dashboard → Webhooks → endpoint signing secret |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY` / `R2_SECRET_KEY` | no (image upload/delete fails) | Cloudflare R2 image storage | Cloudflare Dashboard → R2 → Manage API tokens |
 | `R2_BUCKET` | no | Bucket name (default `mini-ota-images`) | Cloudflare Dashboard → R2 |
-| `R2_PUBLIC_BASE_URL` | yes | Public read URL for images (not the `r2.cloudflarestorage.com` endpoint) | R2 bucket → Settings → Public Development URL or custom domain |
+| `R2_PUBLIC_BASE_URL` | no (image URLs are wrong) | Public read URL for images (not the `r2.cloudflarestorage.com` endpoint) | R2 bucket → Settings → Public Development URL or custom domain |
 | `SEPAY_ACCOUNT_NUMBER` / `SEPAY_BANK_CODE` / `SEPAY_BANK_NAME` / `SEPAY_WEBHOOK_API_KEY` | no | SePay bank-transfer QR and webhook (empty means SePay is disabled) | SePay dashboard |
+| `FRONTEND_ORIGIN` | no | CORS: origin(s) allowed to call the API with cookies, comma-separated (default `http://localhost:3000`) | Your frontend URL |
 | `FRONTEND_OAUTH_CALLBACK_URL` | no | Where Google login redirects with `?code=` (default `http://localhost:3000/api/account/oauth/callback`) | Your frontend URL |
 | `FRONTEND_LOGIN_FAILED_URL` / `FRONTEND_RESET_PASSWORD_URL` | no | Frontend pages for a failed social login and for the password-reset link | Your frontend URL |
 | `BOOKING_EXPIRATION_MINUTES` | no | How long an unpaid booking is held (default `15`) | Your choice |
