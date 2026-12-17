@@ -14,7 +14,7 @@ Backend details and rules: [docs/modules/search/user-search.md](../modules/searc
 
 - **Base URL:** `http://localhost:8080`
 - **Auth:** every call needs `Authorization: Bearer <accessToken>`, and the logged-in user's role must have the **`USER_READ_ALL`** permission (plus **`ROLE_READ`** for the role dropdown). Without it the API returns 403, and the page should not be shown.
-- **CORS:** the backend currently allows the origin `http://localhost:5173` only. If the FE runs on another origin, ask the backend to add it, or call through your dev proxy.
+- **CORS:** the backend currently allows the origin `http://localhost:3000` only. If the FE runs on another origin, ask the backend to add it, or call through your dev proxy.
 
 ## Page flow
 

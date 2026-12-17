@@ -1,169 +1,214 @@
 # Mini-OTA
 
-Mini-OTA is a backend for a mini Online Travel Agency (hotel booking platform), built with Spring Boot. It supports hotel/room catalog management, bookings, discounts, reviews, wishlists, and a role/permission-based authorization system on top of JWT authentication (including Google login).
+A Spring Boot REST backend for a small online travel agency (OTA). Guests and members search for and book hotel rooms and pay with Stripe or a SePay bank transfer. Hotel owners and admins manage their catalog through permission-based APIs. It is built to serve a Next.js frontend.
+
+<!-- TODO: add a screenshot or demo link -->
+
+## Key features
+
+- **Auth:** email/password, Google OAuth2 (redirect + one-time code), email OTP login/registration, forgot/reset password, guest OTP
+- **JWT sessions:** a short-lived access token and an HttpOnly refresh cookie, with `tokenVersion` revocation
+- **Roles and permissions:** every endpoint is protected by `@PreAuthorize` permissions, with roles managed through the API
+- **Hotel catalog:** hotels, room types, rooms, amenities, views, images (Cloudflare R2 presigned upload), 360° panorama tours
+- **Search:** hotel search and "nearby" search powered by Elasticsearch
+- **Bookings:** guest or member booking (idempotent), lookup by id and email, cancellation, manager booking list, auto-expiry of unpaid bookings
+- **Payments:** Stripe PaymentIntents (manual capture plus webhook) and SePay bank-transfer QR with a webhook
+- **Extras:** discounts, hotel and room reviews, wishlist, provinces and wards
 
 ## Tech stack
 
-- **Java 17**, **Spring Boot 4.1.0**
-- **Spring Web MVC** + **Spring Validation**
-- **Spring Security** (OAuth2 Resource Server, JWT) with `@PreAuthorize` method security
-- **Spring Data JPA** (Hibernate) + **MySQL**
-- **Spring Data Redis** (used for caching and short-lived Google-login sessions)
-- **Thymeleaf** (+ Spring Security extras)
-- **turkraft/spring-filter** for dynamic query filtering (`?filter=...`) on list endpoints
-- **Lombok**
-- **Gradle** (wrapper included, no local Gradle install needed)
+| Area | Technology |
+|---|---|
+| Language / build | Java 17 (Gradle toolchain), Gradle 9.5.1 wrapper |
+| Framework | Spring Boot 4.1.0 (Web MVC, Validation, Data JPA, Cache, Mail, Actuator, Thymeleaf) |
+| Security | Spring Security 7.1.0: OAuth2 Client (Google) + OAuth2 Resource Server (JWT) |
+| Database | MySQL 8 via `mysql-connector-j` 9.7.0, Hibernate `ddl-auto=update` |
+| Cache / sessions | Redis (Lettuce 7.5.2), Caffeine |
+| Search | Elasticsearch 9 (`elasticsearch-java` 9.4.2) |
+| Payments | `stripe-java` 33.4.0, SePay |
+| Storage | Cloudflare R2 via AWS SDK v2 2.29.52 |
+| API docs | springdoc-openapi 3.2.1 (Swagger UI) |
+| Other | spring-filter 3.1.9, google-api-client 2.8.1, Lombok 1.18.46 |
 
-## Prerequisites
+## Architecture: Google login
 
-- JDK 17
-- MySQL server running locally (or update the datasource URL)
-- Redis server running locally
-- No local Gradle install required — use `./gradlew` (or `gradlew.bat` on Windows)
+Tokens are never placed in the redirect URL. Spring hands the frontend a one-time code that is valid for 2 minutes. The frontend exchanges it server-to-server.
 
-## Configuration
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Browser
+    participant G as Google
+    participant S as Spring (OAuth2SuccessHandler)
+    participant R as Redis
+    participant N as Next.js /api/account/oauth/callback
+    U->>S: GET /oauth2/authorization/google
+    S-->>U: 302 to Google consent
+    U->>G: Sign in
+    G-->>U: 302 /login/oauth2/code/google?code=...
+    U->>S: GET /login/oauth2/code/google
+    S->>R: store one-time code (oauth2-handoff:<code>, TTL 2 min)
+    S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code=<code>
+    U->>N: GET /api/account/oauth/callback?code=<code>
+    N->>S: POST /api/v1/auth/oauth2/exchange {code} (server-to-server)
+    S->>R: read and delete code
+    S-->>N: access_token + Set-Cookie refresh-token-Mini
+    N-->>U: session established
+```
 
-Configuration lives in [src/main/resources/application.properties](src/main/resources/application.properties). Defaults for local development:
+The Stripe payment/webhook flow, JWT access/refresh tokens and the full OAuth branches are in [docs/architecture.md](docs/architecture.md).
 
-| Property | Default | Notes |
-|---|---|---|
-| `server.port` | `8080` | App listens on `http://localhost:8080` |
-| `spring.datasource.url` | `jdbc:mysql://localhost:3306/Mini_OTA` | Create the `Mini_OTA` schema before first run |
-| `spring.datasource.username` / `password` | `root` / `09122004` | Update to match your local MySQL |
-| `spring.jpa.hibernate.ddl-auto` | `update` | Tables are created/updated automatically on startup |
-| `spring.data.redis.host` / `port` | `localhost` / `6379` | Redis must be running |
-| `project.jwt.base64-secret` | (set) | Base64 HMAC secret used to sign/verify access & refresh JWTs |
-| `project.jwt.access-token-validity-in-seconds` / `refresh-token-validity-in-seconds` | large values | Token lifetime, in seconds |
-| `app.storage.hotel-root` | `uploads/hotels` | Local folder used for hotel/room image storage |
-| `spring.data.web.pageable.one-indexed-parameters` | `true` | Pagination `page` query param starts at **1**, not 0 |
+## Getting started
 
-Update the MySQL credentials/JWT secret for your environment before running in anything other than local dev — the committed values are placeholders for local use only.
+### a. Prerequisites
 
-## Setup & run
+- **JDK 17**
+- **Docker** 24 or newer (for MySQL, Redis and Elasticsearch)
+- **Stripe CLI** (latest), to receive webhooks locally
+- Git. Gradle is not required because the wrapper (`./gradlew`) is included.
 
-1. Create the database schema in MySQL:
-   ```sql
-   CREATE DATABASE Mini_OTA;
-   ```
-2. Start Redis locally (default port `6379`).
-3. Adjust `spring.datasource.username` / `spring.datasource.password` in `application.properties` if they don't match your local MySQL setup.
-4. Run the app:
-   ```bash
-   ./gradlew bootRun
-   ```
-5. The API is available at `http://localhost:8080`.
-
-### What happens on first startup
-
-[StartupRunner](src/main/java/com/Mini_OTA/rebuild/component/StartupRunner.java) seeds the database automatically:
-
-- All permissions used by `@PreAuthorize` across the controllers (e.g. `HOTEL_CREATE`, `ROOM_READ`, `BOOKING_CANCEL`, ...).
-- A `ROLE_ADMIN` role holding **every** seeded permission.
-- A default admin account:
-  - **email:** `admin@gmail.com`
-  - **password:** `123456`
-  - Assigned `ROLE_ADMIN` and `RoleEnum.ADMIN`.
-- Sample provinces/wards: Ho Chi Minh City (Thanh My Tay, Ben Thanh, Tan Dinh), Ha Noi (Hoan Kiem, Ba Dinh, Tay Ho), Da Nang (Hai Chau, An Hai).
-
-Use the admin account to log in and start exploring the API — it has every permission, so it can create roles, hotels, rooms, discounts, etc.
-
-## Tests & CI
+### b. Clone
 
 ```bash
-./gradlew test -PunitOnly   # unit tests only — no DB/Redis/.env needed (what CI runs)
-./gradlew test              # everything, incl. @Tag("mysql") tests that boot the app
-                            # (need local MySQL, Redis and the .env secrets)
+git clone git@github.com:kyss18/Mini-OTA.git
+cd Mini-OTA
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) compiles and runs the unit tests on
-every push to `khoa` and on pull requests to `khoa`/`main`. A new test that
-starts the Spring context (`@SpringBootTest`) or a Docker container
-(Testcontainers) must carry `@Tag("mysql")`, or extend one of the fixtures that
-already do, otherwise CI will try to run it without a database / times out.
+### c. Start MySQL, Redis and Elasticsearch
 
-## Authentication & authorization
-
-- Auth is **stateless JWT** via Spring's OAuth2 Resource Server. After login, send `Authorization: Bearer <access_token>` on every protected request.
-- Access tokens are short-lived credentials; a refresh token is issued as an **HttpOnly cookie** (`refresh-token-Mini`, path `/api/v1`) and exchanged via `GET /api/v1/auth/refresh`.
-- Authorization is **permission-based**, not role-based directly: every protected endpoint is annotated with `@PreAuthorize("hasAuthority('SOME_PERMISSION')")`. A `Role` is just a named set of permissions; a `User` has one or more `Role`s, and effectively holds the union of their permissions. Manage this via the [Roles & Permissions API](docs/api/RoleController.md).
-- The following endpoints are reachable **without** a token (configured in [SecurityConfig](src/main/java/com/Mini_OTA/rebuild/config/SecurityConfig.java)):
-  - `POST /api/v1/users` — self-registration
-  - `POST /api/v1/auth/login`
-  - `POST /api/v1/auth/login-google`
-  - `POST /api/v1/auth/session/**`
-  - `GET  /api/v1/hotels/*/thumbnail`, `GET /api/v1/rooms/*/thumbnail` (currently disabled in code, see [Hotels](docs/api/HotelController.md) / [Rooms](docs/api/RoomController.md))
-
-  Note that `/api/v1/users/**` is also in that public list at the security-filter level, but the individual `UserController` endpoints (other than create) still carry their own `@PreAuthorize`, so a request without a valid token/authority is rejected by method security anyway. See [UserController.md](docs/api/UserController.md).
-
-  Everything **not** in the list above — including `GET /api/v1/auth/refresh`, `/api/v1/provinces`, `/api/v1/wards`, and `/hi` — requires a bearer token, even when the endpoint has no specific `@PreAuthorize` permission (any authenticated user is enough). Notably, `/auth/refresh` needing a token is a bit of a design wrinkle: it means the endpoint can't currently be used to recover from an *already-expired* access token — see [AuthController.md](docs/api/AuthController.md#get-apiv1authrefresh).
-
-## Response format
-
-Every successful JSON response is wrapped by a global `ResponseBodyAdvice` ([FormatResponse](src/main/java/com/Mini_OTA/rebuild/util/FormatResponse.java)):
-
-```json
-{
-  "statuscode": 200,
-  "message": "Create a booking",
-  "data": { }
-}
-```
-
-- `message` comes from the `@ApiMessage("...")` annotation on the controller method, or defaults to `"Call Api success"`.
-- Errors (thrown exceptions, validation failures, `AuthorizationDeniedException`, etc.) are caught by a global `@RestControllerAdvice` ([Global_exception](src/main/java/com/Mini_OTA/rebuild/error/Global_exception.java)) and shaped as:
-
-```json
-{
-  "statuscode": 400,
-  "message": "Call API failed",
-  "error": "Email is required"
-}
-```
-
-`error` is a single string, or an array of strings when multiple validation errors occur at once.
-
-## Quick start
+The app needs all three at startup. It exits if Elasticsearch is unreachable. Ports are bound to `127.0.0.1` only.
 
 ```bash
-# 1. Log in as the seeded admin
-curl -i -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@gmail.com","password":"123456"}'
-# -> response body has data.access_token; response also sets the refresh-token-Mini cookie
+# MySQL: database Mini_OTA, app user mini_ota (tables are created on first run by ddl-auto=update)
+docker run -d --name mini-ota-mysql -p 127.0.0.1:3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=<choose-root-password> \
+  -e MYSQL_DATABASE=Mini_OTA \
+  -e MYSQL_USER=mini_ota -e MYSQL_PASSWORD=<choose-db-password> \
+  mysql:8.4
 
-# 2. Call a protected endpoint with the access token
-curl http://localhost:8080/api/v1/hotels \
-  -H "Authorization: Bearer <access_token>"
+# Redis
+docker run -d --name mini-ota-redis -p 127.0.0.1:6379:6379 redis:7
 
-# 3. Rotate the access token while the current one is still valid
-#    (send both the still-valid bearer token and the cookie from step 1 — see the note above)
-curl http://localhost:8080/api/v1/auth/refresh \
-  -H "Authorization: Bearer <access_token>" \
-  -b "refresh-token-Mini=<refresh_token>"
+# Elasticsearch: single node, basic auth on, TLS off (local only)
+# TODO: confirm the image tag; keep it on the same 9.x line as elasticsearch-java 9.4.2
+docker run -d --name mini-ota-es -p 127.0.0.1:9200:9200 \
+  -e discovery.type=single-node \
+  -e ELASTIC_PASSWORD=<choose-es-password> \
+  -e xpack.security.http.ssl.enabled=false \
+  -e ES_JAVA_OPTS="-Xms512m -Xmx512m" \
+  docker.elastic.co/elasticsearch/elasticsearch:9.4.2
 ```
+
+### d. Configure environment
+
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+
+Fill in the values. See [Environment variables](#environment-variables). `.env` is git-ignored and is loaded automatically from the project root.
+
+### e. Run the app
+
+```bash
+./gradlew bootRun           # Windows: gradlew.bat bootRun
+```
+
+The API runs at **http://localhost:8080**, with the `dev` profile active by default.
+
+### f. Receive Stripe webhooks locally
+
+In a second terminal:
+
+```bash
+stripe login
+stripe listen \
+  --events payment_intent.amount_capturable_updated,payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled \
+  --forward-to localhost:8080/api/v1/payment/stripe/webhook
+```
+
+Copy the printed `whsec_...` value into `STRIPE_WEBHOOK_SECRET` in `.env` and restart the app. On Windows, `stripe-listen.bat` runs the same command using the key from `.env`.
+
+### g. Verify
+
+- Open **http://localhost:8080/swagger-ui/index.html**. The API list should load.
+- Test Google login by running the frontend (TODO: link the frontend repo) on `http://localhost:3000` and signing in with Google. That opens `/oauth2/authorization/google` on this backend.
+
+### h. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Port 8080 was already in use` | Find the process with `lsof -i :8080` (Windows: `netstat -ano \| findstr :8080`) and stop it, or run on another port: `./gradlew bootRun --args='--server.port=8081'` |
+| `Could not resolve placeholder 'XYZ'` at startup | A required variable is missing from `.env`, or the app was started outside the project root (so `.env` wasn't found). |
+| Google error `redirect_uri_mismatch` | In Google Cloud Console → Credentials → your OAuth client, add `http://localhost:8080/login/oauth2/code/google` as an authorized redirect URI. |
+
+## Environment variables
+
+All variables live in `.env` (template: [.env.example](.env.example)). Required variables have no default, so the app will not start without them.
+
+| Variable | Required | Purpose | Where to get it |
+|---|---|---|---|
+| `DB_URL` | no | JDBC URL (default `jdbc:mysql://localhost:3306/Mini_OTA`) | Your MySQL host |
+| `DB_USERNAME` / `DB_PASSWORD` | yes (password) | MySQL credentials | The values you chose for the MySQL container |
+| `ELASTICSEARCH_URIS` / `ELASTICSEARCH_USERNAME` | no | Elasticsearch URL and user (defaults `http://localhost:9200`, `elastic`) | Your Elasticsearch container |
+| `ELASTICSEARCH_PASSWORD` | yes | Elasticsearch password | The `ELASTIC_PASSWORD` you chose for the Elasticsearch container |
+| `REDIS_HOST` / `REDIS_PORT` | no | Redis (defaults `localhost`, `6379`) | Your Redis container |
+| `JWT_BASE64_SECRET` | yes | Base64 HMAC key that signs access and refresh JWTs | `openssl rand -base64 64` |
+| `GUEST_OTP_HMAC_SECRET` | yes | Key used to hash guest booking OTPs | `openssl rand -base64 48` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | yes | Google OAuth2 login | Google Cloud Console → APIs & Services → Credentials → OAuth client (Web) |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | yes | Gmail SMTP for OTP and password emails | Your Gmail address plus a Gmail App Password (Google Account → Security → App passwords) |
+| `STRIPE_SECRET_KEY` | yes | Stripe API key (use a test key locally) | Stripe Dashboard → Developers → API keys |
+| `STRIPE_WEBHOOK_SECRET` | yes | Verifies Stripe webhook signatures | Output of `stripe listen` (local) or Dashboard → Webhooks → endpoint signing secret |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY` / `R2_SECRET_KEY` | yes | Cloudflare R2 image storage | Cloudflare Dashboard → R2 → Manage API tokens |
+| `R2_BUCKET` | no | Bucket name (default `mini-ota-images`) | Cloudflare Dashboard → R2 |
+| `R2_PUBLIC_BASE_URL` | yes | Public read URL for images (not the `r2.cloudflarestorage.com` endpoint) | R2 bucket → Settings → Public Development URL or custom domain |
+| `SEPAY_ACCOUNT_NUMBER` / `SEPAY_BANK_CODE` / `SEPAY_BANK_NAME` / `SEPAY_WEBHOOK_API_KEY` | no | SePay bank-transfer QR and webhook (empty means SePay is disabled) | SePay dashboard |
+| `FRONTEND_OAUTH_CALLBACK_URL` | no | Where Google login redirects with `?code=` (default `http://localhost:3000/api/account/oauth/callback`) | Your frontend URL |
+| `FRONTEND_LOGIN_FAILED_URL` / `FRONTEND_RESET_PASSWORD_URL` | no | Frontend pages for a failed social login and for the password-reset link | Your frontend URL |
+| `BOOKING_EXPIRATION_MINUTES` | no | How long an unpaid booking is held (default `15`) | Your choice |
+| `SEARCH_NEARBY_RADIUS_KM` | no | Radius for "nearby" hotel search (default `3`) | Your choice |
+| `APP_SEED_RESET` | no | `true` **wipes** and re-seeds the catalog on startup. Set it once, then set it back to `false`. | Your choice |
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` / `SEED_OWNER_EMAIL` / `SEED_OWNER_PASSWORD` | no | Admin and owner accounts created at startup (skipped if empty) | Your choice |
 
 ## API documentation
 
-Every controller has its own reference doc under [docs/api/](docs/api/README.md), with the full endpoint list, required permissions, and request/response examples:
+The API is documented with springdoc (OpenAPI 3). Swagger is the source of truth for endpoints. It is enabled only in the `dev` profile, which is the default.
 
-| Area | Doc |
+- Swagger UI: http://localhost:8080/swagger-ui/index.html (`/swagger-ui.html` redirects there)
+- OpenAPI JSON: http://localhost:8080/v3/api-docs (can be imported into Postman)
+
+To call protected endpoints from Swagger:
+1. Run `POST /api/v1/auth/login` and copy `data.access_token` from the response.
+2. Click **Authorize** (the `bearerAuth` scheme) and paste the token only, without the `Bearer ` prefix.
+
+Key endpoints at a glance:
+
+| Endpoint | Purpose |
 |---|---|
-| Login, refresh, logout, Google login | [AuthController](docs/api/AuthController.md) |
-| Roles & their permissions | [RoleController](docs/api/RoleController.md) |
-| Permission catalog | [PermissionController](docs/api/PermissionController.md) |
-| User accounts & role assignment | [UserController](docs/api/UserController.md) |
-| Hotels | [HotelController](docs/api/HotelController.md) |
-| Rooms | [RoomController](docs/api/RoomController.md) |
-| Room images | [RoomImageController](docs/api/RoomImageController.md) |
-| Room types | [RoomTypeController](docs/api/RoomTypeController.md) |
-| Amenities | [AmenityController](docs/api/AmenityController.md) |
-| Views (e.g. sea view, city view) | [ViewController](docs/api/ViewController.md) |
-| Discounts | [DiscountController](docs/api/DiscountController.md) |
-| Bookings | [BookingController](docs/api/BookingController.md) |
-| Reviews (hotel & room) | [ReviewController](docs/api/ReviewController.md) |
-| Wishlist | [WishlistController](docs/api/WishlistController.md) |
-| Provinces | [ProvincesController](docs/api/ProvincesController.md) |
-| Wards | [WardController](docs/api/WardController.md) |
-| Health check | [HelloController](docs/api/HelloController.md) |
+| `POST /api/v1/auth/login` | Email/password login. Returns an access token and sets the refresh cookie. |
+| `POST /api/v1/auth/oauth2/exchange` | Exchanges the Google-login one-time code for a session |
+| `GET /api/v1/hotels` | Lists and filters hotels (public) |
+| `POST /api/v1/bookings` | Creates a booking (public, so guests can book) |
+| `POST /api/v1/payment/create-payment-intent` | Starts a Stripe or SePay payment for a booking |
 
-See [docs/api/README.md](docs/api/README.md) for the same list with base paths at a glance.
+Older per-controller notes are in [docs/api/](docs/api/README.md).
+
+## Project structure
+
+```
+src/main/java/com/Mini_OTA/rebuild/
+├── controller/            REST controllers (controller/dev = dev-profile-only seed/test endpoints)
+├── service/               Business logic (auth, booking, payments, discounts, search, media, ...)
+├── domain/                JPA entities, request/response DTOs, exception types
+├── repository/            Spring Data JPA repositories
+├── config/                Security, JWT, OpenAPI, Redis, cache, R2, CORS
+├── component/             OAuth2 success/failure handlers, StartupRunner (seeding), storage helpers
+├── interFace/implement/   Payment gateways (Stripe, SePay)
+├── search/                Elasticsearch documents, repositories, sync events
+├── cache/                 Redis auth cache and cache tracking
+├── scheduler/             Booking expiry and payment-capture jobs
+├── filter/, error/, util/ Request timing, global exception handler, response wrapper and JWT utilities
+src/main/resources/        application*.properties, seed/ JSON data, email templates
+docs/                      Architecture, development notes, per-module specs
+```
+
+Seeding, tests/CI, the response format and the Docker image are covered in [docs/development.md](docs/development.md).
