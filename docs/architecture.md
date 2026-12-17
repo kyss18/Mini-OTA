@@ -28,18 +28,18 @@ sequenceDiagram
     alt Google login failed
         S-->>U: 302 FRONTEND_LOGIN_FAILED_URL (OAuth2FailureHandler)
     else Email already registered
-        S->>R: SET oauth2-handoff:<code> {userId} (TTL 2 min)
-        S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code=<code>
+        S->>R: SET oauth2-handoff:{code} {userId} (TTL 2 min)
+        S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code={code}
     else New email
-        S->>R: SET social:<sessionId> REGISTER_REQUIRED (TTL 7 min)
-        S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code=<sessionId>
+        S->>R: SET social:{sessionId} REGISTER_REQUIRED (TTL 7 min)
+        S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code={sessionId}
     end
     U->>N: GET ?code=...
     N->>S: POST /api/v1/auth/oauth2/exchange {code}
-    alt oauth2-handoff:<code> found
-        S->>R: DEL oauth2-handoff:<code> (single use)
+    alt oauth2-handoff:{code} found
+        S->>R: DEL oauth2-handoff:{code} (single use)
         S-->>N: LOGIN_SUCCESS + access_token, Set-Cookie refresh-token-Mini
-    else social:<code> found
+    else social:{code} found
         S-->>N: REGISTER_REQUIRED (email, name, sessionId)
         Note over N,S: FE shows /complete-profile, then POST /api/v1/auth/session
     else neither
@@ -102,9 +102,10 @@ sequenceDiagram
     C->>S: POST /api/v1/auth/login {email, password}
     S->>DB: verify password, store refresh-token hash
     S-->>C: data.access_token + Set-Cookie refresh-token-Mini (HttpOnly, path /api/v1)
-    C->>S: GET /api/... Authorization: Bearer <access_token>
+    C->>S: GET /api/... Authorization: Bearer {access_token}
     S->>S: verify signature + expiry (oauth2ResourceServer)
-    S->>R: auth:user:{id} → role, tokenVersion; auth:role:{id} → permissions
+    S->>R: GET auth:user:{id} (role, tokenVersion)
+    S->>R: GET auth:role:{roleId} (permissions)
     alt claim tokenVersion ≠ cached tokenVersion
         S-->>C: 401 TOKEN_REVOKED (PasswordChangeRequiredFilter)
     else ok

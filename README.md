@@ -47,9 +47,9 @@ sequenceDiagram
     U->>G: Sign in
     G-->>U: 302 /login/oauth2/code/google?code=...
     U->>S: GET /login/oauth2/code/google
-    S->>R: store one-time code (oauth2-handoff:<code>, TTL 2 min)
-    S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code=<code>
-    U->>N: GET /api/account/oauth/callback?code=<code>
+    S->>R: store one-time code (oauth2-handoff:{code}, TTL 2 min)
+    S-->>U: 302 FRONTEND_OAUTH_CALLBACK_URL?code={code}
+    U->>N: GET /api/account/oauth/callback?code={code}
     N->>S: POST /api/v1/auth/oauth2/exchange {code} (server-to-server)
     S->>R: read and delete code
     S-->>N: access_token + Set-Cookie refresh-token-Mini
