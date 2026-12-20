@@ -10,21 +10,30 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
-    // "hotel của user X" giờ tra qua User.hotel (1 user chỉ thuộc đúng 1
-    // hotel), không còn Hotel.user (đã xoá, sai bản chất 1-nhiều thật).
-    // 1 booking có thể có nhiều BookingRoom -> distinct để khỏi trùng dòng.
+    // GET /api/v1/manager/bookings — mọi booking của 1 hotel (Booking.hotel),
+    // lọc thêm theo phòng / trạng thái thanh toán nếu có. Fetch luôn
+    // user + bookingRooms + room (+ roomType cho tên phòng) để không N+1.
     @Query("""
-select distinct b from Booking b join b.bookingRooms br
-where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
+select distinct b from Booking b
+left join fetch b.user
+left join fetch b.bookingRooms br
+left join fetch br.room r
+left join fetch r.roomType
+where b.hotel.id = :hotelId
+  and (:roomId is null or exists (
+        select 1 from BookingRoom x where x.booking = b and x.room.id = :roomId))
+  and (:status is null or b.paymentStatus = :status)
+order by b.bookingDate desc
 """)
-    List<Booking> findAllByOwnerId(@Param("ownerId") Long ownerId);
+    List<Booking> findAllByHotelForManager(@Param("hotelId") Long hotelId,
+                                           @Param("roomId") Long roomId,
+                                           @Param("status") PaymentStatus status);
 
     @Query("""
 select distinct b from Booking b
@@ -35,41 +44,9 @@ where b.id = :id
 """)
     Optional<Booking> findBookingByUser_Authorize(Long id);
 
-    @Query("""
-select distinct b from Booking b join b.bookingRooms br
-where br.room.hotel.id = (select u.hotel.id from User u where u.id = :ownerId)
-  and br.room.id = :roomId
-""")
-    List<Booking> findAllByOwnerIdAndRoomId(@Param("ownerId") Long ownerId,
-            @Param("roomId") Long roomId
-    );
-
     @Query("select b from Booking b left join b.user u where b.id = :id and (b.guestEmail = :email or u.email = :email)")
     Optional<Booking> findByIdAndEmail(@Param("id") Long id, @Param("email") String email);
 
-    // Chỉ lấy các booking của room này có GIAO với booking window
-    // [minDate, maxDate) — đúng 1 query. Booking nằm hoàn toàn trước minDate
-    // hoặc hoàn toàn sau maxDate bị loại ngay ở DB, không kéo về rồi lọc.
-    // Điều kiện overlap: checkIn < maxDate AND checkOut > minDate.
-    // Chỉ booking còn giữ phòng (cùng quy tắc với lúc tạo booking —
-    // BookingRoomRepository.findOverlappingActiveByRoomIds): PROCESSING,
-    // Completed, Pending chưa hết hạn. Cancelled / REFUND_* / Pending hết hạn
-    // không chặn ngày.
-    @Query("""
-select distinct b from Booking b join b.bookingRooms br
-where br.room.id = :roomId
-  and (
-      b.paymentStatus in (com.Mini_OTA.rebuild.util.constant.PaymentStatus.PROCESSING, com.Mini_OTA.rebuild.util.constant.PaymentStatus.Completed)
-      or (b.paymentStatus = com.Mini_OTA.rebuild.util.constant.PaymentStatus.Pending and b.expirationTime > :now)
-  )
-  and b.checkIn < :maxDate
-  and b.checkOut > :minDate
-order by b.checkIn
-""")
-    List<Booking> findOverlappingByRoom(@Param("roomId") Long roomId,
-                                        @Param("minDate") LocalDate minDate,
-                                        @Param("maxDate") LocalDate maxDate,
-                                        @Param("now") LocalDateTime now);
     // Cho cron huỷ booking hết hạn — dùng đúng index idx_payment_status_expires.
     List<Booking> findByPaymentStatusAndExpirationTimeBefore(PaymentStatus paymentStatus, LocalDateTime now);
 

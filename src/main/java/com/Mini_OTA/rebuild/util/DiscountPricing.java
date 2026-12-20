@@ -110,7 +110,8 @@ public final class DiscountPricing {
         return best;
     }
 
-    // Giá 1 phòng cho cả kỳ [checkIn, checkOut) với giá/đêm = room.getPrice().
+    // Giá 1 phòng cho cả kỳ [checkIn, checkOut) với giá/đêm = room.getPrice()
+    // (giá nằm ở loại phòng; roomType LAZY -> gọi trong transaction).
     public static RoomPrice priceRoom(Room room, LocalDate checkIn, LocalDate checkOut, Collection<Discounts> candidates) {
         BigDecimal price = room.getPrice() == null ? BigDecimal.ZERO : room.getPrice();
         Collection<Discounts> pool = candidates == null ? List.of() : candidates;

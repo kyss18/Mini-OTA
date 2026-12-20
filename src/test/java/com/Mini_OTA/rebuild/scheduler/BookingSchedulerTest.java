@@ -3,14 +3,23 @@ package com.Mini_OTA.rebuild.scheduler;
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.service.BookingExpirationService;
 import com.Mini_OTA.rebuild.service.BookingService;
+import com.Mini_OTA.rebuild.service.CaptureTransactionService;
+import com.Mini_OTA.rebuild.service.RoomCalendarService;
+import com.Mini_OTA.rebuild.service.StripePaymentService;
+import com.Mini_OTA.rebuild.service.StripeWebhookService;
+import com.Mini_OTA.rebuild.repository.BookingRepository;
+import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -77,5 +86,32 @@ public class BookingSchedulerTest {
         bookingScheduler.reconcilePayments();
 
         verify(bookingExpirationService).reconcile(second);
+    }
+
+    // Room calendar (docs/modules/Booking/RoomCalendar.md mục 4): booking hết hạn
+    // bị cron huỷ thì các đêm của nó được trả lại (release). Dùng
+    // BookingExpirationService + CaptureTransactionService thật, chỉ mock repo,
+    // Stripe và RoomCalendarService.
+    @Test
+    void cancelExpiredBookings_expiredWithoutIntent_releasesRoomCalendar() throws Exception {
+        BookingRepository bookingRepository = org.mockito.Mockito.mock(BookingRepository.class);
+        RoomCalendarService roomCalendarService = org.mockito.Mockito.mock(RoomCalendarService.class);
+        StripePaymentService stripePaymentService = org.mockito.Mockito.mock(StripePaymentService.class);
+        CaptureTransactionService capture = new CaptureTransactionService(bookingRepository, roomCalendarService);
+        BookingExpirationService expiration = new BookingExpirationService(stripePaymentService, capture,
+                org.mockito.Mockito.mock(StripeWebhookService.class), bookingRepository);
+        BookingScheduler scheduler = new BookingScheduler(bookingService, expiration);
+
+        Booking expired = booking(1L);
+        expired.setPaymentStatus(PaymentStatus.Pending);
+        expired.setExpirationTime(LocalDateTime.now().minusMinutes(10));
+        when(bookingService.getAllExpiredPending()).thenReturn(List.of(expired));
+        when(stripePaymentService.findByBookingId(1L)).thenReturn(Optional.empty());
+        when(bookingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(expired));
+
+        scheduler.cancelExpiredBookings();
+
+        assertEquals(PaymentStatus.Cancelled, expired.getPaymentStatus());
+        verify(roomCalendarService).release(expired);
     }
 }

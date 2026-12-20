@@ -33,6 +33,8 @@ public class JwtUtils {
         this.jwtEncoder = jwtEncoder;
     }
     public static final MacAlgorithm JWT_ALGORITHM = MacAlgorithm.HS512;
+    // Claim carrying users.token_version in every access and refresh token (JWT revocation).
+    public static final String TOKEN_VERSION_CLAIM = "tokenVersion";
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;
     @Value("${project.jwt.access-token-validity-in-seconds}")
@@ -85,6 +87,7 @@ public class JwtUtils {
                 .subject(userDetailloading.getEmail())
                 //extra content
                 .claim("user", restLoginDTO)
+                .claim(TOKEN_VERSION_CLAIM, userDetailloading.getTokenVersion())
                 .build();
 
         JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
@@ -104,6 +107,7 @@ public class JwtUtils {
                 .expiresAt(validity)
                 .subject(userDetailloading.getEmail())
                 .claim("user", restLoginDTO)
+                .claim(TOKEN_VERSION_CLAIM, userDetailloading.getTokenVersion())
                 .build();
 
         JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
@@ -126,6 +130,7 @@ public class JwtUtils {
                 .expiresAt(validity)
                 .subject(user.getEmail())
                 .claim("user", restLoginDTO)
+                .claim(TOKEN_VERSION_CLAIM, user.getTokenVersion())
                 .build();
 
         JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
@@ -143,6 +148,7 @@ public class JwtUtils {
                 .subject(user.getEmail())
                 .claim("role", "Role-user") //extra content
                 .claim("user", restLoginDTO)
+                .claim(TOKEN_VERSION_CLAIM, user.getTokenVersion())
                 .build();
 
         JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
@@ -152,6 +158,21 @@ public class JwtUtils {
         byte[] keyBytes = Base64.from(jwtKey).decode();
         return new SecretKeySpec(keyBytes, 0, keyBytes.length,
                 JWT_ALGORITHM.getName());
+    }
+    // "tokenVersion" claim as an Integer (JSON numbers may decode as Long/Integer/Double); null if missing
+    // or not a whole number.
+    public static Integer getTokenVersion(Jwt jwt) {
+        if (jwt == null) {
+            return null;
+        }
+        Object raw = jwt.getClaims().get(TOKEN_VERSION_CLAIM);
+        if (raw instanceof Number number) {
+            double d = number.doubleValue();
+            if (d == Math.rint(d) && d >= Integer.MIN_VALUE && d <= Integer.MAX_VALUE) {
+                return (int) d;
+            }
+        }
+        return null;
     }
     public Jwt checkRefValid (String refToken){
         NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withSecretKey(

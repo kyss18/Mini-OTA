@@ -1,7 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
@@ -27,6 +26,8 @@ public class UserDeleteLocalTest {
     private UserRepository userRepository;
     @Mock
     private RoleRepository roleRepository;
+    @Mock
+    private com.Mini_OTA.rebuild.cache.AuthCacheService authCacheService;
     @InjectMocks
     private UserService userService;
 
@@ -36,24 +37,19 @@ public class UserDeleteLocalTest {
 
         assertThrows(ExceptMessage.class, () -> userService.delete(99L));
 
-        verify(userRepository, never()).deleteById(anyLong());
-        verify(userRepository, never()).delete(any(User.class));
+        verify(userRepository, never()).deleteById(any());
+        verify(authCacheService, never()).evictUser(any());
     }
 
     @Test
-    void existing_user_with_role_is_deleted_by_id() {
-        // User↔Role is ManyToOne (users.role_id) — no user_roles join table
-        // to clear any more; deleting the users row is enough.
-        Role role = new Role();
-        role.setId(1L);
+    void deleting_a_user_deletes_by_id_and_evicts_auth_cache() {
         User user = new User();
         user.setId(5L);
-        user.setRoleEntity(role);
-
         when(userRepository.findById(5L)).thenReturn(Optional.of(user));
 
         assertDoesNotThrow(() -> userService.delete(5L));
 
         verify(userRepository).deleteById(5L);
+        verify(authCacheService).evictUser(5L);
     }
 }

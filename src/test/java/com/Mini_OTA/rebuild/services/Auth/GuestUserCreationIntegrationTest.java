@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.Auth;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Auth.ReqGuestVerifyOtpDTO;
 import com.Mini_OTA.rebuild.repository.UserRepository;
@@ -15,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional

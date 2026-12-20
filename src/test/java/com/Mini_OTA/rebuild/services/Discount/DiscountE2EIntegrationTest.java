@@ -74,7 +74,10 @@ class DiscountE2EIntegrationTest extends DiscountFixture {
         JsonNode r = hotel.data().get("rooms").get(0);
         assertEquals(e1.getId(), r.get("id").asLong());
         assertEquals(List.of(discountId), idList(r.get("discounts")));
-        assertMoney("1000000", r.get("price"), "room price in hotel");
+        assertMoney("1000000", r.get("price"), "room price in hotel detail");
+        Resp type = get("/api/v1/room-types/" + r.get("roomType").get("id").asLong(), null);
+        assertEquals(200, type.status(), type.toString());
+        assertMoney("1000000", type.data().get("minPrice"), "room type minPrice of the room in hotel");
     }
 
     @Test

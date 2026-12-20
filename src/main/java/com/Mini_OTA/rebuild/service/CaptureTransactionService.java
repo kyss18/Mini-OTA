@@ -24,9 +24,11 @@ public class CaptureTransactionService {
     private static final Logger log = LoggerFactory.getLogger(CaptureTransactionService.class);
 
     private final BookingRepository bookingRepository;
+    private final RoomCalendarService roomCalendarService;
 
-    public CaptureTransactionService(BookingRepository bookingRepository) {
+    public CaptureTransactionService(BookingRepository bookingRepository, RoomCalendarService roomCalendarService) {
         this.bookingRepository = bookingRepository;
+        this.roomCalendarService = roomCalendarService;
     }
 
     // NOT_STARTED -> IN_PROGRESS. true = lượt gọi này được quyền gọi
@@ -88,6 +90,18 @@ public class CaptureTransactionService {
         Booking booking = optionalBooking.get();
         switch (booking.getPaymentStatus()) {
             case Pending, PROCESSING -> {
+                // Calendar is missing nights (reclaimed by another booking after
+                // expiry) -> room cannot be held: REFUND_PENDING like the Cancelled
+                // branch + release the remaining nights.
+                if (!roomCalendarService.confirm(booking)) {
+                    booking.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+                    booking.setCaptureStatus(CaptureStatus.SUCCEEDED);
+                    bookingRepository.save(booking);
+                    roomCalendarService.release(booking);
+                    log.error("INCONSISTENCY booking {} intent {}: payment succeeded but room nights were reclaimed -> REFUND_PENDING",
+                            bookingId, paymentIntentId);
+                    return true;
+                }
                 booking.setPaymentStatus(PaymentStatus.Completed);
                 booking.setCaptureStatus(CaptureStatus.SUCCEEDED);
                 bookingRepository.save(booking);
@@ -130,6 +144,8 @@ public class CaptureTransactionService {
         }
         booking.setPaymentStatus(PaymentStatus.PROCESSING);
         bookingRepository.save(booking);
+        // Make the calendar hold firm; missing nights are handled by finalizePaid (REFUND_PENDING).
+        roomCalendarService.confirm(booking);
         log.info("Booking {} -> PROCESSING (intent {})", bookingId, paymentIntentId);
         return true;
     }
@@ -163,6 +179,7 @@ public class CaptureTransactionService {
             booking.setCaptureStatus(CaptureStatus.NOT_STARTED);
         }
         bookingRepository.save(booking);
+        roomCalendarService.release(booking);
         log.info("Booking {} -> Cancelled (intent {})", bookingId, paymentIntentId);
         return true;
     }
@@ -232,6 +249,8 @@ public class CaptureTransactionService {
         }
         booking.setPaymentStatus(PaymentStatus.Pending);
         bookingRepository.save(booking);
+        // Back to a temporary hold until expirationTime.
+        roomCalendarService.reopen(booking);
         log.info("Booking {} -> Pending after failed payment (intent {})", bookingId, paymentIntentId);
         return true;
     }

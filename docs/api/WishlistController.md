@@ -1,7 +1,7 @@
 # WishlistController
 
 Base path: `/api/v1`
-Source: [WishlistController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Wishlist/WishlistController.java)
+Source: [WishlistController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/WishlistController.java)
 
 Lets the current authenticated user save/unsave [Room](RoomController.md)s to a personal wishlist.
 

@@ -1,9 +1,11 @@
 package com.Mini_OTA.rebuild.services.User;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Role;
 import com.Mini_OTA.rebuild.domain.User;
+import com.Mini_OTA.rebuild.domain.request.Users.UserSearchRequest;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUserPaginate;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.service.UserService;
@@ -29,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.*;
 // the repository call itself, so it can't exercise the actual "having
 // min(level) > :level" boundary or the ManyToMany duplicate-row behavior.
 // This test does, against real Role/User rows in a rolled-back transaction.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @Transactional
 public class UserGetAllPermissionIntegrationTest {
@@ -58,6 +62,7 @@ public class UserGetAllPermissionIntegrationTest {
         user.setEmail("it." + UUID.randomUUID() + "@miniota.com");
         user.setPassword(passwordEncoder.encode("123456"));
         user.setRoleEntity(role);
+
         return userRepository.save(user);
     }
 
@@ -79,7 +84,7 @@ public class UserGetAllPermissionIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(caller.getId());
 
-            ResUserPagniate result = assertDoesNotThrow(() -> userService.fetch_all_permission(pageable));
+            ResUserPaginate result = assertDoesNotThrow(() -> userService.searchUsers(new UserSearchRequest(), pageable));
 
             List<Long> resultIds = result.getResult().stream().map(ResUser::getId).toList();
 
@@ -107,7 +112,7 @@ public class UserGetAllPermissionIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(callerId);
 
-            ResUserPagniate result = assertDoesNotThrow(() -> userService.fetch_all_permission(pageable));
+            ResUserPaginate result = assertDoesNotThrow(() -> userService.searchUsers(new UserSearchRequest(), pageable));
 
             long occurrences = result.getResult().stream()
                     .filter(u -> u.getId().equals(targetId))

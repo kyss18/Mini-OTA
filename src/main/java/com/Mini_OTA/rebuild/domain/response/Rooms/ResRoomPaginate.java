@@ -6,9 +6,9 @@ import lombok.Data;
 import java.util.List;
 
 // Response DTO cho GET /api/v1/hotel/{id_hotel}/rooms — cùng shape phân trang
-// như ResHotelPaginate: Meta + danh sách ResRoomDTo.
+// như ResHotelPaginate: Meta + danh sách ResRoomDetailDTO.
 @Data
 public class ResRoomPaginate {
     Meta meta;
-    List<ResRoomDTo> result;
+    List<ResRoomDetailDTO> result;
 }

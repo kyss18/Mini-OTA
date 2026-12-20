@@ -1,279 +1,387 @@
 package com.Mini_OTA.rebuild.service;
 
-import com.Mini_OTA.rebuild.component.HotelStorage;
 import com.Mini_OTA.rebuild.domain.*;
-import com.Mini_OTA.rebuild.domain.request.Amenity.ReqDelRoomAmenityDTO;
-import com.Mini_OTA.rebuild.domain.request.Rooms.ReqCreateRoomDTO;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqBulkRoomDTO;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqRoomDTO;
+import com.Mini_OTA.rebuild.domain.request.Rooms.ReqRoomStatusDTO;
 import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUnavailableRangesDTO;
-import com.Mini_OTA.rebuild.domain.request.Rooms.ReqUpdateRoomDTO;
+import com.Mini_OTA.rebuild.domain.response.Amenity.ResAmenityDTO;
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
-import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
-import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.response.RoomType.ResRoomTypeDTO;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTO;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomUnavailableRange;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
+import com.Mini_OTA.rebuild.domain.response.View.ResViewDTO;
 import com.Mini_OTA.rebuild.repository.*;
-import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.CurrentUserHotel;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
+import com.Mini_OTA.rebuild.util.constant.RoomStatus;
 import jakarta.transaction.Transactional;
-import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 import java.math.BigDecimal;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @Service
 public class RoomService {
     private final RoomRepository roomRepository;
     private final HotelRepository hotelRepository;
-    private final FileService fileService;
-    private final AmenityRepository amenityRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final ViewRepository viewRepository;
-    private final DiscountRepository discountRepository;
-    private final AuthorizeUtil authorizeUtil;
     private final UserRepository userRepository;
     private final WishlistRepository wishlistRepository;
     private final BookingRepository bookingRepository;
     private final BookingRoomRepository bookingRoomRepository;
     private final MediaService mediaService;
+    private final CurrentUserHotel currentUserHotel;
+    private final RoomCalendarService roomCalendarService;
 
-
-    public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository, FileService fileService, AmenityRepository amenityRepository,
-                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository, DiscountRepository discountRepository, AuthorizeUtil authorizeUtil,
+    public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository,
+                       RoomTypeRepository roomTypeRepository, ViewRepository viewRepository,
                        UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
-                       BookingRoomRepository bookingRoomRepository, MediaService mediaService) {
+                       BookingRoomRepository bookingRoomRepository, MediaService mediaService,
+                       CurrentUserHotel currentUserHotel, RoomCalendarService roomCalendarService) {
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
-        this.fileService = fileService;
-        this.amenityRepository = amenityRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.viewRepository = viewRepository;
-        this.discountRepository = discountRepository;
-
-        this.authorizeUtil = authorizeUtil;
         this.userRepository = userRepository;
         this.wishlistRepository = wishlistRepository;
         this.bookingRepository = bookingRepository;
         this.bookingRoomRepository = bookingRoomRepository;
         this.mediaService = mediaService;
+        this.currentUserHotel = currentUserHotel;
+        this.roomCalendarService = roomCalendarService;
     }
-//before create room check if hotel exits in this user first
 
-    public Room create_room(ReqCreateRoomDTO reqCreateRoomDTO)throws ExceptionMessageArrayList,Forbidden {
-        Long roomTypeId=reqCreateRoomDTO.getRoomTypeId();
-        List<Amenities> amenities_id=this.amenityRepository.findAllById(reqCreateRoomDTO.getAmenities_id());
-        List<View> viewList=this.viewRepository.findAllById(reqCreateRoomDTO.getViewIds());
-        Optional<Hotel> optionalHotel = this.hotelRepository.findById(reqCreateRoomDTO.getHotelId());
-        //Optional<RoomType> optionalRoomType = this.roomTypeRepository.findById(roomTypeId);
-        // discount_id trong body không còn dùng: gán phòng cho discount giờ nằm ở
-        // Discount.roomIds (docs/modules/Discount/DISCOUNT_API.md), discount có
-        // roomIds = [] tự áp cho cả phòng tạo sau.
+    // ===================== Manager: /api/manager/rooms =====================
 
-        List<String> error= new ArrayList<>();
-        if (optionalHotel.isEmpty()) {
-            error.add("Hotel not found");
-        }
-//        if (optionalRoomType.isEmpty()) {
-//            error.add("Room type not found");
-//        }
-        if (!error.isEmpty()) {
-            throw new ExceptionMessageArrayList(error);
-        }
-        Hotel hotel=optionalHotel.get();
-        Long user_id= JwtUtils.getIdUserLogin();
-        // "user này có thuộc hotel đang tạo phòng không" giờ tra qua
-        // User.hotel (1 user chỉ thuộc đúng 1 hotel), không còn Hotel.user.
-        User caller = this.userRepository.getReferenceById(user_id);
-        if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.getId())){
-            throw new Forbidden("You are not authorized to create room in this hotel");
+    // POST /api/manager/rooms — hotel lấy từ manager đang đăng nhập, roomType
+    // phải thuộc hotel đó (404), số phòng duy nhất trong hotel (409). Bất biến:
+    // room.hotel = roomType.hotel. Thêm phòng tính lại averagePrice của hotel.
+    @Transactional
+    public ResRoomDTO create(ReqRoomDTO req) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        RoomType roomType = this.roomTypeRepository.findByIdAndHotelId(req.getRoomTypeId(), hotelId)
+                .orElseThrow(() -> new NotFound("Room type not found"));
+        Set<View> views = resolveViews(req.getViewIds());
+        if (this.roomRepository.existsByHotelIdAndRoomNumber(hotelId, req.getRoomNumber())) {
+            throw new Confict("Room number " + req.getRoomNumber() + " already exists in this hotel");
         }
         Room room = new Room();
-
-        room.setName(reqCreateRoomDTO.getName());
-        room.setPrice(reqCreateRoomDTO.getPrice());
-        room.setHotel(hotel);
-        //room.setRoomType(optionalRoomType.get());
-        room.setRoomType(null);
-        room.setCapacity(reqCreateRoomDTO.getCapacity());
-        room.setThumbnail(reqCreateRoomDTO.getThumbnail());
-        room.setAllowSmoking(reqCreateRoomDTO.getAllowSmoking());
-        room.setAllowPets(reqCreateRoomDTO.getAllowPets());
-        room.setCancellationPolicy(reqCreateRoomDTO.getCancellationPolicy());
-        room.setDescription(reqCreateRoomDTO.getDescription());
-        room.setAmenities(amenities_id);
-        room.setViews(viewList);
-        Room created= this.roomRepository.save(room);
-        recalculateAveragePrice(hotel.getId());
-
-        //this.fileService.upload_room_ThumbImg(file,
-               // optionalHotel.get().getId(), created.getId());
-        return this.roomRepository.save(created);
+        room.setRoomNumber(req.getRoomNumber());
+        room.setFloor(req.getFloor());
+        room.setStatus(req.getStatus() == null ? RoomStatus.AVAILABLE : req.getStatus());
+        room.setRoomType(roomType);
+        room.setHotel(roomType.getHotel());
+        room.setViews(views);
+        room.setPrice(req.getPrice());
+        applyImages(room, req.getImages());
+        Room saved = this.roomRepository.save(room);
+        recalculateAveragePrice(hotelId);
+        return toRoomDTO(saved);
     }
 
-    // Hotel.averagePrice tự tính lại (KHÔNG cho sửa tay) mỗi khi 1 room được
-    // thêm/sửa giá/xoá — gọi ở create_room/update_room/delete_room. Luôn
-    // tính lại từ đầu bằng AVG() thay vì cộng/trừ dần, tránh bug trôi số theo
-    // thời gian; chi phí 1 query aggregate không đáng kể. null nếu hotel hết
-    // room (vd. xoá room cuối cùng) — FE tự ẩn badge giá khi null.
-    private void recalculateAveragePrice(Long hotelId) {
-        Double avg = this.roomRepository.findAveragePriceByHotelId(hotelId);
+    // POST /api/manager/rooms/bulk — all-or-nothing: trùng trong danh sách ->
+    // 400, bất kỳ số nào đã có trong hotel -> 409 liệt kê các số đó, không lưu gì.
+    @Transactional
+    public List<ResRoomDTO> createBulk(ReqBulkRoomDTO req) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        RoomType roomType = this.roomTypeRepository.findByIdAndHotelId(req.getRoomTypeId(), hotelId)
+                .orElseThrow(() -> new NotFound("Room type not found"));
+
+        // So trùng không phân biệt hoa thường — khớp collation mặc định của
+        // MySQL ở UNIQUE(hotel_id, room_number).
+        Set<String> seen = new HashSet<>();
+        Set<String> duplicates = new LinkedHashSet<>();
+        for (String number : req.getRoomNumbers()) {
+            if (!seen.add(number.toUpperCase(Locale.ROOT))) {
+                duplicates.add(number);
+            }
+        }
+        if (!duplicates.isEmpty()) {
+            throw new ExceptionMessageArrayList(List.of("Duplicate room numbers in request: " + String.join(", ", duplicates)));
+        }
+        Set<View> views = resolveViews(req.getViewIds());
+
+        List<String> existing = this.roomRepository.findExistingRoomNumbers(hotelId, req.getRoomNumbers());
+        if (!existing.isEmpty()) {
+            List<String> errors = existing.stream()
+                    .map(n -> "Room number " + n + " already exists in this hotel")
+                    .toList();
+            throw new Confict(new ArrayList<>(errors));
+        }
+
+        List<Room> rooms = new ArrayList<>();
+        for (String number : req.getRoomNumbers()) {
+            Room room = new Room();
+            room.setRoomNumber(number);
+            room.setFloor(req.getFloor());
+            room.setStatus(RoomStatus.AVAILABLE);
+            room.setRoomType(roomType);
+            room.setHotel(roomType.getHotel());
+            room.setViews(new HashSet<>(views));
+            room.setPrice(req.getPrice());
+            applyImages(room, req.getImages());
+            rooms.add(room);
+        }
+        List<ResRoomDTO> result = new ArrayList<>();
+        for (Room saved : this.roomRepository.saveAll(rooms)) {
+            result.add(toRoomDTO(saved));
+        }
+        recalculateAveragePrice(hotelId);
+        return result;
+    }
+
+    // PUT /api/manager/rooms/{id} — thay toàn bộ. Phòng của hotel khác -> 404;
+    // roomType mới phải cùng hotel (404); room.hotel KHÔNG bao giờ đổi. status
+    // null = giữ nguyên trạng thái hiện tại.
+    @Transactional
+    public ResRoomDTO update(Long id, ReqRoomDTO req) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
+                .orElseThrow(() -> new NotFound("Room not found"));
+        RoomType roomType = this.roomTypeRepository.findByIdAndHotelId(req.getRoomTypeId(), hotelId)
+                .orElseThrow(() -> new NotFound("Room type not found"));
+        Set<View> views = resolveViews(req.getViewIds());
+        if (this.roomRepository.existsByHotelIdAndRoomNumberAndIdNot(hotelId, req.getRoomNumber(), id)) {
+            throw new Confict("Room number " + req.getRoomNumber() + " already exists in this hotel");
+        }
+        room.setRoomNumber(req.getRoomNumber());
+        room.setFloor(req.getFloor());
+        if (req.getStatus() != null) {
+            room.setStatus(req.getStatus());
+        }
+        room.setRoomType(roomType);
+        room.getViews().clear();
+        room.getViews().addAll(views);
+        // compareTo thay vì equals: 1500000 và 1500000.00 là cùng 1 giá.
+        boolean priceChanged = room.getPrice() == null || room.getPrice().compareTo(req.getPrice()) != 0;
+        room.setPrice(req.getPrice());
+        applyImages(room, req.getImages());
+        Room saved = this.roomRepository.save(room);
+        if (priceChanged) {
+            recalculateAveragePrice(hotelId);
+        }
+        return toRoomDTO(saved);
+    }
+
+    // PATCH /api/manager/rooms/{id}/status
+    @Transactional
+    public ResRoomDTO updateStatus(Long id, ReqRoomStatusDTO req) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
+                .orElseThrow(() -> new NotFound("Room not found"));
+        room.setStatus(req.getStatus());
+        return toRoomDTO(this.roomRepository.save(room));
+    }
+
+    // DELETE /api/manager/rooms/{id}
+    //  - room still has held nights from today on (active room_calendar rows) -> 409
+    //  - còn lịch sử booking (booking_rooms.room_id NOT NULL, không cascade xoá
+    //    lịch sử) -> 409, gợi ý chuyển MAINTENANCE thay vì xoá
+    //  - cascade = false: panorama của phòng đang được hotspot ngoài phòng trỏ
+    //    tới -> 409 kèm danh sách; cascade = true: xoá luôn các hotspot đó.
+    // Xoá phòng kéo theo toàn bộ ảnh của phòng (file R2 xoá sau commit) và tour
+    // của phòng (khoá ngoại ON DELETE CASCADE). Tính lại averagePrice của hotel.
+    @Transactional
+    public void delete(Long id, boolean cascade) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
+                .orElseThrow(() -> new NotFound("Room not found"));
+        if (this.roomRepository.countUpcomingBookings(id, LocalDate.now(), LocalDateTime.now()) > 0) {
+            throw new Confict("Room has upcoming bookings and cannot be deleted");
+        }
+        if (this.roomRepository.countAllBookings(id) > 0) {
+            throw new Confict("Room has booking history and cannot be deleted; set its status to MAINTENANCE instead");
+        }
+        if (!cascade) {
+            List<String> blockers = this.mediaService.findOwnerBlockers(MediaOwnerType.ROOM, id);
+            if (!blockers.isEmpty()) {
+                throw new Confict(blockers);
+            }
+        }
+        this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, id);
+        this.roomRepository.delete(room);
+        this.roomRepository.flush();
+        recalculateAveragePrice(hotelId);
+    }
+
+    // PUT thay toàn bộ ảnh: clear + add lại -> orphanRemoval xoá ảnh cũ.
+    private static void applyImages(Room room, List<String> urls) {
+        room.getImages().clear();
+        if (urls == null) {
+            return;
+        }
+        for (String url : urls) {
+            RoomImage image = new RoomImage();
+            image.setImage(url);
+            image.setRoom(room);
+            room.getImages().add(image);
+        }
+    }
+
+    // GET /api/manager/rooms (?roomTypeId=) — phòng của hotel đang quản lý.
+    @Transactional
+    public List<ResRoomDTO> getMine(Long roomTypeId) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        List<Room> rooms;
+        if (roomTypeId != null) {
+            this.roomTypeRepository.findByIdAndHotelId(roomTypeId, hotelId)
+                    .orElseThrow(() -> new NotFound("Room type not found"));
+            rooms = this.roomRepository.findByRoomTypeId(roomTypeId);
+        } else {
+            rooms = this.roomRepository.findByHotel_Id(hotelId);
+        }
+        return toRoomDTOs(rooms);
+    }
+
+    // GET /api/manager/rooms/{id}
+    @Transactional
+    public ResRoomDTO getMineById(Long id) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
+                .orElseThrow(() -> new NotFound("Room not found"));
+        return toRoomDTO(room);
+    }
+
+    // GET /api/v1/rooms/me — JWT, không cần permission; 403 nếu user không thuộc hotel nào.
+    @Transactional
+    public List<ResRoomDTO> show_available_room() {
+        Long user_id = JwtUtils.getIdUserLogin();
+        User caller = this.userRepository.findById(user_id).orElse(null);
+        if (caller == null || caller.getHotel() == null) {
+            throw new Forbidden("You do not own any hotel");
+        }
+        return toRoomDTOs(this.roomRepository.findAllRoomByUser(user_id));
+    }
+
+    // Id view lạ -> 400 nêu rõ các id không tồn tại.
+    private Set<View> resolveViews(List<Long> viewIds) {
+        if (viewIds == null || viewIds.isEmpty()) {
+            return new HashSet<>();
+        }
+        List<View> found = this.viewRepository.findAllById(viewIds);
+        Set<Long> foundIds = new HashSet<>();
+        for (View view : found) {
+            foundIds.add(view.getId());
+        }
+        List<Long> missing = viewIds.stream().filter(id -> !foundIds.contains(id)).toList();
+        if (!missing.isEmpty()) {
+            throw new ExceptionMessageArrayList(List.of("Views not found: " + missing));
+        }
+        return new HashSet<>(found);
+    }
+
+    // Xoá TOÀN BỘ phòng vật lý của 1 hotel rồi flush — gọi trước khi xoá hotel.
+    // Lý do: cascade REMOVE của Hotel chạy theo thứ tự thuộc tính trong metamodel
+    // của Hibernate (sắp theo tên: "roomTypes" đứng trước "rooms"), nên nếu để
+    // cascade tự làm, RoomType bị xoá trước; khi tới Room, Hibernate gán
+    // room.room_type_id = NULL (tham chiếu tới entity đã xoá) -> vi phạm NOT NULL
+    // -> 500. Xoá phòng trước (kéo theo wishlist/review/room_views) thì loại
+    // phòng xoá sau không còn ai tham chiếu. Caller tự chặn hotel còn booking.
+    public void deleteRoomsOfHotel(Long hotelId) {
+        List<Room> rooms = this.roomRepository.findByHotel_Id(hotelId);
+        if (!rooms.isEmpty()) {
+            this.roomRepository.deleteAll(rooms);
+        }
+        this.roomRepository.flush();
+    }
+
+    // ===================== averagePrice =====================
+
+    // Hotel.averagePrice = AVG(Room.price) của mọi phòng thuộc hotel — tự tính
+    // lại (KHÔNG cho sửa tay) khi 1 phòng được tạo / đổi giá / xoá. Luôn tính
+    // lại từ đầu bằng AVG() thay vì cộng/trừ dần. null nếu hotel chưa có phòng
+    // — FE tự ẩn badge giá.
+    public void recalculateAveragePrice(Long hotelId) {
+        Double avg = this.roomRepository.avgPriceByHotel(hotelId);
         this.hotelRepository.findById(hotelId).ifPresent(hotel -> {
             hotel.setAveragePrice(avg == null ? null : BigDecimal.valueOf(avg));
             this.hotelRepository.save(hotel);
         });
     }
 
-    // Backfill 1 lần (idempotent) cho dữ liệu ĐÃ có TRƯỚC KHI field này tồn
-    // tại (500 hotel seed sẵn — averagePrice sẽ NULL hết cho tới khi chạy
-    // hàm này) — gọi từ StartupRunner lúc khởi động, giống hệt cách
-    // MediaService.syncLegacyThumbnailsFromMediaAssets tự "chữa lành".
+    // Backfill (idempotent) cho toàn bộ hotel — gọi từ StartupRunner lúc khởi động.
     public void recalculateAllHotelAveragePrices() {
         this.hotelRepository.findAll().forEach(hotel -> recalculateAveragePrice(hotel.getId()));
     }
-    public ResponseEntity<Resource> get_thumbnail(Long id) throws ExceptMessage {
-        Optional<Room> optionalRoom = this.roomRepository.findById(id);
-        if (optionalRoom.isEmpty()){
+
+    // ===================== Public =====================
+
+    // GET /api/v1/rooms/{id} — công khai. Giá/ảnh là của phòng; tiện nghi nằm trong roomType.
+    @Transactional
+    public ResRoomDetailDTO fetch_id(Long id) throws ExceptMessage {
+        Optional<Room> optionalRoom = this.roomRepository.findDetail(id);
+        if (optionalRoom.isEmpty()) {
             throw new ExceptMessage("This room is not exist");
         }
-        return this.fileService.get_RoomImg_Thumbnail(optionalRoom.get().getHotel().getId(),id);
-    }
-    public ResRoomDTo fetch_id(Long id) throws ExceptMessage{
-        Optional<Room> optionalRoom=this.roomRepository.findById(id);
-        if (optionalRoom.isEmpty()){
-            throw new ExceptMessage("This room is not exist");
-        }
-        Room room=optionalRoom.get();
+        Room room = optionalRoom.get();
 
-        // Endpoint này công khai (xem SecurityConfig.PUBLIC_GET_ENDPOINTS) nên
-        // request có thể không có token. Chỉ tra wishlist khi thực sự có user
-        // đăng nhập: getCurrentUserLogin() null-safe, getIdUserLogin() thì không.
-        boolean wishlisted=false;
-        if (JwtUtils.getCurrentUserLogin().isPresent()){
-            Long userId= JwtUtils.getIdUserLogin();
-            // đúng 1 query: exists (room_id, user_id) trong bảng wishlists
-            wishlisted=this.wishlistRepository.existsByRoomAndUser(id,userId);
+        // Endpoint công khai nên request có thể không có token. Chỉ tra
+        // wishlist khi thực sự có user đăng nhập: getCurrentUserLogin() null-safe,
+        // getIdUserLogin() thì không.
+        boolean wishlisted = false;
+        if (JwtUtils.getCurrentUserLogin().isPresent()) {
+            Long userId = JwtUtils.getIdUserLogin();
+            wishlisted = this.wishlistRepository.existsByRoomAndUser(id, userId);
         }
 
-        ResRoomDTo dto=new ResRoomDTo();
-        dto.setId(room.getId());
-        dto.setName(room.getName());
-        dto.setPrice(room.getPrice());
-        dto.setThumbnail(room.getThumbnail());
-        dto.setCapacity(room.getCapacity());
-        dto.setAllowSmoking(room.getAllowSmoking());
-        dto.setAllowPets(room.getAllowPets());
-        dto.setCancellationPolicy(room.getCancellationPolicy());
-        dto.setDescription(room.getDescription());
-        dto.setCreatedAt(room.getCreatedAt());
-        dto.setUpdatedAt(room.getUpdatedAt());
-        dto.setCreatedBy(room.getCreatedBy());
-        dto.setUpdatedBy(room.getUpdatedBy());
-        dto.setRoomType(room.getRoomType());
-        dto.setAmenities(room.getAmenities());
-        dto.setImages(room.getImages());
+        Map<Long, ResRoomTypeDTO> typeDtos = toRoomTypeDTOMap(List.of(room.getRoomType()));
+        ResRoomDetailDTO dto = toRoomDetailDTO(room, typeDtos);
         dto.setDiscounts(findDiscountTags(List.of(room.getId())).getOrDefault(room.getId(), new ArrayList<>()));
         dto.setWishlisted(wishlisted);
 
-        // Booking window tính lại mỗi lần fetch: minDate = now + 36h,
-        // maxDate = now + 2 tháng. minDate lấy phần ngày sau khi cộng giờ.
-        LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
-        LocalDate maxDate = LocalDate.now().plusMonths(2);
-
-        // Đúng 1 query: chỉ các booking của room này có giao với window.
-        // Cắt (clamp) từng booking về trong window ngay trong bộ nhớ:
-        //   startDate = MAX(checkIn, minDate), endDate = MIN(checkOut, maxDate).
-        List<ResUnavailableRange> unavailableRanges = new ArrayList<>();
-        for (Booking booking : this.bookingRepository.findOverlappingByRoom(id, minDate, maxDate, LocalDateTime.now())) {
-            LocalDate startDate = booking.getCheckIn().isBefore(minDate) ? minDate : booking.getCheckIn();
-            LocalDate endDate = booking.getCheckOut().isAfter(maxDate) ? maxDate : booking.getCheckOut();
-            unavailableRanges.add(new ResUnavailableRange(startDate, endDate));
-        }
-        dto.setMinDate(minDate);
-        dto.setMaxDate(maxDate);
-        dto.setUnavailableRanges(unavailableRanges);
+        // Same date window as POST /rooms/unavailable-ranges. One room_calendar
+        // query over [minDate, maxDate), so ranges are already inside the window.
+        BookingWindow window = BookingWindow.current();
+        List<RoomCalendar> nights = this.roomCalendarService.findActive(
+                List.of(id), window.minDate(), window.maxDate(), LocalDateTime.now());
+        dto.setMinDate(window.minDate());
+        dto.setMaxDate(window.maxDate());
+        dto.setUnavailableRanges(mergeRanges(nights).getOrDefault(id, new ArrayList<>()));
         return dto;
     }
 
-    // Tag khuyến mãi cho khách (docs/modules/Discount/DISCOUNT_API.md mục 4):
-    // chỉ discount active, endDate >= hôm nay (giờ VN), áp cho phòng (kể cả
-    // discount roomIds = [] của hotel). 1 query cho cả lô phòng. Phòng không có
-    // tag thì không có key trong map (caller tự lấy []).
-    public Map<Long, List<ResDiscountTagDTO>> findDiscountTags(Collection<Long> roomIds) {
-        if (roomIds == null || roomIds.isEmpty()) {
-            return new HashMap<>();
-        }
-        return ResDiscountTagDTO.groupByRoom(
-                this.roomRepository.findDiscountTagsByRoomIds(roomIds, DiscountPricing.today()));
-    }
-
-    // Đổ tag vào field @Transient Room.discounts cho các API trả thẳng entity
-    // Room (chi tiết hotel, danh sách hotel, wishlist).
-    public void attachDiscountTags(Collection<Room> rooms) {
-        if (rooms == null || rooms.isEmpty()) {
-            return;
-        }
-        List<Long> ids = rooms.stream().map(Room::getId).toList();
-        Map<Long, List<ResDiscountTagDTO>> tagsByRoom = findDiscountTags(ids);
-        for (Room room : rooms) {
-            room.setDiscounts(tagsByRoom.getOrDefault(room.getId(), new ArrayList<>()));
-        }
-    }
-
-    // GET /api/v1/hotel/{id_hotel}/rooms — công khai, có phân trang.
-    // Hotel không tồn tại -> 404. Với mỗi phòng gắn cờ wishlisted (false nếu
-    // request không kèm token hợp lệ, giống fetch_id).
-    // @Transactional: các query đổ collection ở dưới phải chạy chung 1
-    // persistence context với trang phòng thì mới init đúng instance.
+    // GET /api/v1/hotel/{id_hotel}/rooms — công khai, có phân trang. Hotel không
+    // tồn tại -> 404. Mỗi phòng gắn cờ wishlisted (false nếu không có token).
     @Transactional
     public ResRoomPaginate get_rooms_from_hotel(Long idHotel, Pageable pageable) {
-        // query 1 — chỉ check tồn tại, hotel không có -> 404 (khác list phòng rỗng)
         if (!this.hotelRepository.existsById(idHotel)) {
             throw new NotFound("Hotel not found");
         }
 
-        // query 2 — endpoint công khai nên request có thể không kèm token.
-        // getCurrentUserLogin() null-safe, getIdUserLogin() thì không -> cùng guard
-        // như fetch_id. Chỉ lấy đúng danh sách roomId trong wishlist của user
-        // (1 query, không kéo cả entity Wishlist -> tránh N+1 trên Wishlist.room).
         Set<Long> wishRoomIds = Collections.emptySet();
         if (JwtUtils.getCurrentUserLogin().isPresent()) {
             Long userId = JwtUtils.getIdUserLogin();
             wishRoomIds = new HashSet<>(this.wishlistRepository.findRoomIdsByUserId(userId));
         }
 
-        // query 3 (+ count) — trang phòng của hotel
         int current = pageable.getPageNumber() + 1;
         int pageSize = pageable.getPageSize();
-        Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, pageable);
+        Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, mapRoomSort(pageable));
         List<Room> rooms = page.getContent();
 
-        // Đổ sẵn roomType/amenities/images + tag khuyến mãi cho cả trang bằng số
-        // query cố định (không phụ thuộc số phòng) -> hết N+1 ở bước map bên dưới.
+        // Đổ sẵn roomType/views + DTO loại phòng + tag khuyến mãi cho cả trang
+        // bằng số query cố định (không phụ thuộc số phòng) -> hết N+1.
         Map<Long, List<ResDiscountTagDTO>> tagsByRoom = Collections.emptyMap();
+        Map<Long, ResRoomTypeDTO> typeDtos = Collections.emptyMap();
         if (!rooms.isEmpty()) {
             List<Long> ids = rooms.stream().map(Room::getId).toList();
-            this.roomRepository.fetchAmenitiesAndType(ids);
+            this.roomRepository.fetchRoomType(ids);
+            this.roomRepository.fetchViews(ids);
             this.roomRepository.fetchImages(ids);
+            typeDtos = toRoomTypeDTOMap(rooms.stream().map(Room::getRoomType).toList());
             tagsByRoom = findDiscountTags(ids);
         }
 
@@ -283,27 +391,10 @@ public class RoomService {
         meta.setTotal(page.getTotalElements());
         meta.setTotalPages(page.getTotalPages());
 
-        List<ResRoomDTo> result = new ArrayList<>();
+        List<ResRoomDetailDTO> result = new ArrayList<>();
         for (Room room : rooms) {
-            ResRoomDTo dto = new ResRoomDTo();
-            dto.setId(room.getId());
-            dto.setName(room.getName());
-            dto.setPrice(room.getPrice());
-            dto.setThumbnail(room.getThumbnail());
-            dto.setCapacity(room.getCapacity());
-            dto.setAllowSmoking(room.getAllowSmoking());
-            dto.setAllowPets(room.getAllowPets());
-            dto.setCancellationPolicy(room.getCancellationPolicy());
-            dto.setDescription(room.getDescription());
-            dto.setCreatedAt(room.getCreatedAt());
-            dto.setUpdatedAt(room.getUpdatedAt());
-            dto.setCreatedBy(room.getCreatedBy());
-            dto.setUpdatedBy(room.getUpdatedBy());
-            dto.setRoomType(room.getRoomType());
-            dto.setAmenities(room.getAmenities());
-            dto.setImages(room.getImages());
+            ResRoomDetailDTO dto = toRoomDetailDTO(room, typeDtos);
             dto.setDiscounts(tagsByRoom.getOrDefault(room.getId(), new ArrayList<>()));
-            // set rỗng khi khách vãng lai -> contains() = false (khớp fetch_id)
             dto.setWishlisted(wishRoomIds.contains(room.getId()));
             result.add(dto);
         }
@@ -314,176 +405,49 @@ public class RoomService {
         return res;
     }
 
-    // Xoá phòng kéo theo TOÀN BỘ ảnh của phòng (thumbnail + panorama; file R2 xoá sau khi
-    // commit) và tour của phòng (khoá ngoại ON DELETE CASCADE) — cùng transaction, lỗi
-    // thì rollback hết.
-    // cascade = false (mặc định): nếu panorama của phòng đang được hotspot Ở NGOÀI phòng
-    // trỏ tới (thường là hotspot "vào phòng" ở hành lang) thì CHẶN bằng 409 kèm danh sách
-    // để người dùng xác nhận. cascade = true: xoá luôn, các hotspot đó biến mất theo.
-    @Transactional
-    public void delete_room(Long room_id, boolean cascade) throws Exception,Forbidden {
-        Optional<Room> optionalRoom=this.roomRepository.findDetail(room_id);
-        if (optionalRoom.isPresent()){
-            Long roomHotelId=optionalRoom.get().getHotel().getId();
-            Long current_user_id= JwtUtils.getIdUserLogin();
-            if (!this.authorizeUtil.check_role_all("ROOM_DELETE_ALL")){
-                User caller = this.userRepository.getReferenceById(current_user_id);
-                if (caller.getHotel() == null || !caller.getHotel().getId().equals(roomHotelId)){
-                    throw new Forbidden("You are not authorized to delete this room");
-                }
+    // ?sort= của GET /api/v1/hotel/{id}/rooms. Room không còn name/capacity
+    // (đã chuyển sang RoomType) -> map tên cũ sang thuộc tính mới để
+    // FE cũ vẫn chạy; thuộc tính lạ -> 400 thay vì PropertyReferenceException (500).
+    private static final Map<String, String> ROOM_SORT_PROPERTIES = Map.ofEntries(
+            Map.entry("id", "id"),
+            Map.entry("roomNumber", "roomNumber"),
+            Map.entry("name", "roomNumber"),
+            Map.entry("floor", "floor"),
+            Map.entry("status", "status"),
+            Map.entry("createdAt", "createdAt"),
+            Map.entry("updatedAt", "updatedAt"),
+            Map.entry("price", "price"),
+            Map.entry("capacity", "roomType.capacity"),
+            Map.entry("roomType.capacity", "roomType.capacity"),
+            Map.entry("roomType.name", "roomType.name"));
+
+    static Pageable mapRoomSort(Pageable pageable) {
+        if (pageable == null || pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
+            return pageable;
+        }
+        List<Sort.Order> orders = new ArrayList<>();
+        List<String> invalid = new ArrayList<>();
+        for (Sort.Order order : pageable.getSort()) {
+            String mapped = ROOM_SORT_PROPERTIES.get(order.getProperty());
+            if (mapped == null) {
+                invalid.add(order.getProperty());
+            } else {
+                orders.add(order.withProperty(mapped));
             }
-            if (!cascade){
-                List<String> blockers = this.mediaService.findOwnerBlockers(MediaOwnerType.ROOM, room_id);
-                if (!blockers.isEmpty()){
-                    throw new Confict(blockers);
-                }
-            }
-            Room room=optionalRoom.get();
-            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room_id);
-            this.roomRepository.deleteById(room_id);
-           // this.fileService.delete_room(room.getHotel().getId(),room.getId());
-            recalculateAveragePrice(roomHotelId);
         }
-        else {
-            throw new ExceptMessage("This room is not exist");
+        if (!invalid.isEmpty()) {
+            throw new ExceptionMessageArrayList(List.of("Unsupported sort property: " + String.join(", ", invalid)
+                    + ". Allowed: " + String.join(", ", new TreeSet<>(ROOM_SORT_PROPERTIES.keySet()))));
         }
-
-    }
-//    public Boolean overlap(Discounts discount,List<Discounts> discounts_room) {
-//        for (Discounts i:discounts_room){
-//            if (discount.getStartDate().isAfter(i.getStartDate())
-//                    && discount.getEndDate().isBefore(i.getEndDate())){
-//                return true;
-//            }
-//        }
-//            return false;
-//    }
-    public Room update_room(ReqUpdateRoomDTO reqUpdateRoomDTO) throws ExceptionMessageArrayList,ExceptMessage {
-        List<String> error=new ArrayList<>();
-        Optional<Room> optionalRoom=this.roomRepository.findDetail(reqUpdateRoomDTO.getRoomId());
-//        List<Discounts> discounts=this.discountRepository.findAllById(reqUpdateRoomDTO.getDiscount_id());
-//        List<Long> discount_id_DTO=reqUpdateRoomDTO.getDiscount_id();
-//        List<Long> discount_id= discounts.stream().map(Discounts::getId).toList();
-//        if(!discount_id.containsAll(discount_id_DTO)){
-//            throw new ExceptMessage("Some discounts are not found");
-//        }
-
-        List<View> viewList_id=this.viewRepository.findAllById(reqUpdateRoomDTO.getViewIds());
-        List<Amenities> amenities_id=this.amenityRepository.findAllById(reqUpdateRoomDTO.getAmenities_id());
-        if (optionalRoom.isPresent()){
-            Long roomHotelId=optionalRoom.get().getHotel().getId();
-            Long current_user_id= JwtUtils.getIdUserLogin();
-            if (!this.authorizeUtil.check_role_all("ROOM_UPDATE_ALL")){
-                User caller = this.userRepository.getReferenceById(current_user_id);
-                if (caller.getHotel() == null || !caller.getHotel().getId().equals(roomHotelId)){
-                    throw new Forbidden("You are not authorized to update this room");
-                }
-            }
-            Room room=optionalRoom.get();
-            List<View> viewList_get=room.getViews();
-
-            viewList_id.forEach(view -> {
-                boolean check_exist=room
-                        .getViews()
-                        .contains(view);
-                if (!check_exist){
-                    viewList_get.add(view);
-                }
-            });
-            List<Amenities> amenities_get=room.getAmenities(); //querry
-
-        amenities_id.forEach(amenities -> {
-            boolean check_exist=room
-                    .getAmenities()
-                    .contains(amenities);
-            if (!check_exist){
-                amenities_get.add(amenities);
-            }
-        });
-
-
-//        List<Discounts> discounts_get=room.getDiscounts();
-//
-//        for (Discounts discount:discounts){
-//            if (overlap(discount,discounts_get)){
-//                error.add("This discount overlap with other discounts");
-//            }
-//            if (discounts_get.contains(discount) && !overlap(discount,discounts_get)) {
-//                error.add("This discount is already exist");
-//
-//                discounts_get.add(discount);
-//            }
-//        }
-            Long roomId=reqUpdateRoomDTO.getRoomId();
-            Long hotelId=room.getHotel().getId();
-            if (reqUpdateRoomDTO.getThumbnail()!=null){
-                room.setThumbnail(reqUpdateRoomDTO.getThumbnail());
-            }
-            room.setViews(viewList_get);
-            room.setAmenities(amenities_get);
-            room.setName(reqUpdateRoomDTO.getName());
-            room.setPrice(reqUpdateRoomDTO.getPrice());
-            room.setCapacity(reqUpdateRoomDTO.getCapacity());
-            room.setAllowSmoking(reqUpdateRoomDTO.getAllowSmoking());
-            room.setAllowPets(reqUpdateRoomDTO.getAllowPets());
-            room.setCancellationPolicy(reqUpdateRoomDTO.getCancellationPolicy());
-            room.setDescription(reqUpdateRoomDTO.getDescription());
-            Room saved = this.roomRepository.save(room);
-            recalculateAveragePrice(hotelId);
-            return saved;
-        }
-        else {
-            throw new ExceptMessage("This room is not exist");
-        }
-
-    }
-    public  Room delete_relationship_room(ReqDelRoomAmenityDTO reqDelRoomAmenityDTO)throws ExceptMessage{
-        Optional<Room> optionalRoom=this.roomRepository.findById(reqDelRoomAmenityDTO.getRoom_id());
-        if (optionalRoom.isEmpty()){
-            throw new ExceptMessage("This room isn't exits");
-        }
-        Room room=optionalRoom.get();
-        List<Amenities> amenities=this.amenityRepository.findAllById(reqDelRoomAmenityDTO.getAmenities_id());
-        List<Amenities> amenities_get=room.getAmenities();
-        List<View> views=this.viewRepository.findAllById(reqDelRoomAmenityDTO.getViewIds());
-        List<View> views_get=room.getViews();
-        views_get.removeAll(views);
-        amenities_get.removeAll(amenities);
-        room.setAmenities(amenities_get);
-        room.setViews(views_get);
-        return this.roomRepository.save(room);
-    }
-    public List<Discounts> show_available_discount(Long roomId) throws ExceptMessage{
-        Optional<Room> optionalRoom=this.roomRepository.findById(roomId);
-        if (optionalRoom.isEmpty()){
-            throw new ExceptMessage("This room is not exist");
-        }
-        //filter room price- discount>0
-        //discount.startDate >current date
-        //discount.endDate > start date
-        //not same discount id
-        //discounts are available in room list cannot be used
-        //new discount is not available in room list
-        //new discount start date > end date in the discount room list
-        //overlap discount
-
-        Room room=optionalRoom.get();
-        //List<Discounts> discounts=room.getDiscounts();
-        return null;
-    }
-    public List<Room> show_available_room() throws ExceptMessage{
-        Long user_id= JwtUtils.getIdUserLogin();
-       return this.roomRepository.findAllRoomByUser(user_id);
-
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }
 
     // POST /api/v1/rooms/unavailable-ranges — công khai, không cần token.
-    // Đúng 2 query: 1 check tồn tại tất cả roomIds, 1 lấy booking đang hiệu
-    // lực (chưa cancel, chưa kết thúc) của các room đó. Không loop theo id.
+    // Exactly 2 queries: one checks every roomId exists, one reads the held nights
+    // (room_calendar) of those rooms inside the window shared with GET /rooms/{id}.
     public List<ResRoomUnavailableRange> get_unavailable_ranges(ReqUnavailableRangesDTO reqUnavailableRangesDTO) throws NotFound {
         List<Long> roomIds = new ArrayList<>(new HashSet<>(reqUnavailableRangesDTO.getRoomIds()));
 
-        // query 1 — validate tất cả roomIds cùng lúc
         List<Room> foundRooms = this.roomRepository.findAllById(roomIds);
         Set<Long> foundIds = new HashSet<>();
         for (Room room : foundRooms) {
@@ -499,27 +463,255 @@ public class RoomService {
             throw new NotFound(error);
         }
 
-        // query 2 — booking đang hiệu lực của tất cả room trong 1 lần gọi.
-        // Đi qua BookingRoom (không phải Booking) vì 1 booking giờ có thể
-        // gồm nhiều room — roomId đúng phải lấy từ BookingRoom.room, không
-        // còn Booking.getRoom() (đã bỏ khi 1 booking hỗ trợ nhiều room).
-        LocalDate today = LocalDate.now();
-        List<BookingRoom> bookingRooms = this.bookingRoomRepository.findActiveByRoomIdsFromDate(roomIds, today, LocalDateTime.now());
-
-        Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
-        for (BookingRoom bookingRoom : bookingRooms) {
-            Booking booking = bookingRoom.getBooking();
-            Long roomId = bookingRoom.getRoom().getId();
-            LocalDate startDate = booking.getCheckIn().isBefore(today) ? today : booking.getCheckIn();
-            LocalDate endDate = booking.getCheckOut();
-            rangesByRoom.computeIfAbsent(roomId, k -> new ArrayList<>())
-                    .add(new ResUnavailableRange(startDate, endDate));
-        }
+        BookingWindow window = BookingWindow.current();
+        Map<Long, List<ResUnavailableRange>> rangesByRoom = mergeRanges(this.roomCalendarService.findActive(
+                roomIds, window.minDate(), window.maxDate(), LocalDateTime.now()));
 
         List<ResRoomUnavailableRange> result = new ArrayList<>();
         for (Long roomId : roomIds) {
             result.add(new ResRoomUnavailableRange(roomId, rangesByRoom.getOrDefault(roomId, Collections.emptyList())));
         }
         return result;
+    }
+
+    // Booking window, recomputed per request: minDate = date part of now + 36h,
+    // maxDate = today + 2 months.
+    record BookingWindow(LocalDate minDate, LocalDate maxDate) {
+        static BookingWindow current() {
+            return new BookingWindow(LocalDateTime.now().plusHours(36).toLocalDate(), LocalDate.now().plusMonths(2));
+        }
+    }
+
+    // Merge consecutive nights of each room into {first night, last night + 1}.
+    // Input is re-sorted by (roomId, nightDate): 8->10 and 10->12 become [{08, 12}].
+    static Map<Long, List<ResUnavailableRange>> mergeRanges(List<RoomCalendar> calendarRows) {
+        List<RoomCalendar> nights = new ArrayList<>(calendarRows);
+        nights.sort(Comparator.comparing((RoomCalendar rc) -> rc.getId().getRoomId())
+                .thenComparing(rc -> rc.getId().getNightDate()));
+        Map<Long, List<ResUnavailableRange>> rangesByRoom = new HashMap<>();
+        Long currentRoom = null;
+        LocalDate start = null;
+        LocalDate end = null;
+        for (RoomCalendar night : nights) {
+            Long roomId = night.getId().getRoomId();
+            LocalDate date = night.getId().getNightDate();
+            if (roomId.equals(currentRoom) && date.equals(end)) {
+                end = date.plusDays(1);
+                continue;
+            }
+            if (currentRoom != null) {
+                rangesByRoom.computeIfAbsent(currentRoom, k -> new ArrayList<>()).add(new ResUnavailableRange(start, end));
+            }
+            currentRoom = roomId;
+            start = date;
+            end = date.plusDays(1);
+        }
+        if (currentRoom != null) {
+            rangesByRoom.computeIfAbsent(currentRoom, k -> new ArrayList<>()).add(new ResUnavailableRange(start, end));
+        }
+        return rangesByRoom;
+    }
+
+    // ===================== Discount tags =====================
+
+    // Tag khuyến mãi cho khách (docs/modules/Discount/DISCOUNT_API.md mục 4):
+    // chỉ discount active, endDate >= hôm nay (giờ VN), áp cho phòng (kể cả
+    // discount roomIds = [] của hotel). 1 query cho cả lô phòng. Phòng không có
+    // tag thì không có key trong map (caller tự lấy []).
+    public Map<Long, List<ResDiscountTagDTO>> findDiscountTags(Collection<Long> roomIds) {
+        if (roomIds == null || roomIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        return ResDiscountTagDTO.groupByRoom(
+                this.roomRepository.findDiscountTagsByRoomIds(roomIds, DiscountPricing.today()));
+    }
+
+    // Tag gom theo loại phòng: hợp (không trùng discount) các tag của mọi phòng
+    // thuộc loại đó. Discount vẫn gắn theo Room (discount_rooms).
+    // TODO: chuyển Discount sang gắn theo RoomType.
+    public Map<Long, List<ResDiscountTagDTO>> findDiscountTagsByRoomTypes(Collection<Long> roomTypeIds) {
+        Map<Long, LinkedHashMap<Long, ResDiscountTagDTO>> unique = new HashMap<>();
+        if (roomTypeIds == null || roomTypeIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        for (Object[] row : this.roomRepository.findDiscountTagsByRoomTypeIds(roomTypeIds, DiscountPricing.today())) {
+            Long roomTypeId = (Long) row[0];
+            Discounts discount = (Discounts) row[1];
+            unique.computeIfAbsent(roomTypeId, k -> new LinkedHashMap<>())
+                    .putIfAbsent(discount.getId(), ResDiscountTagDTO.from(discount));
+        }
+        Map<Long, List<ResDiscountTagDTO>> result = new HashMap<>();
+        unique.forEach((k, v) -> result.put(k, new ArrayList<>(v.values())));
+        return result;
+    }
+
+    // Đổ tag vào field @Transient Room.discounts cho các API còn trả thẳng
+    // entity Room (wishlist).
+    public void attachDiscountTags(Collection<Room> rooms) {
+        if (rooms == null || rooms.isEmpty()) {
+            return;
+        }
+        List<Long> ids = rooms.stream().map(Room::getId).toList();
+        Map<Long, List<ResDiscountTagDTO>> tagsByRoom = findDiscountTags(ids);
+        for (Room room : rooms) {
+            room.setDiscounts(tagsByRoom.getOrDefault(room.getId(), new ArrayList<>()));
+        }
+    }
+
+    // ===================== Mapping =====================
+
+    // Room -> ResRoomDTO. Chạm roomType/views (LAZY) nên phải gọi trong transaction.
+    public ResRoomDTO toRoomDTO(Room room) {
+        ResRoomDTO dto = new ResRoomDTO();
+        dto.setId(room.getId());
+        dto.setRoomNumber(room.getRoomNumber());
+        dto.setFloor(room.getFloor());
+        dto.setStatus(room.getStatus());
+        dto.setPrice(room.getPrice());
+        dto.setImages(toImageUrls(room));
+        if (room.getRoomType() != null) {
+            dto.setRoomType(new ResRoomDTO.RoomTypeRef(room.getRoomType().getId(), room.getRoomType().getName()));
+        }
+        dto.setViews(toViewDTOs(room.getViews()));
+        return dto;
+    }
+
+    // Bản theo lô: đổ sẵn roomType + views (2 query) rồi map, không N+1.
+    public List<ResRoomDTO> toRoomDTOs(List<Room> rooms) {
+        if (rooms == null || rooms.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Long> ids = rooms.stream().map(Room::getId).toList();
+        this.roomRepository.fetchRoomType(ids);
+        this.roomRepository.fetchViews(ids);
+        this.roomRepository.fetchImages(ids);
+        List<ResRoomDTO> result = new ArrayList<>();
+        for (Room room : rooms) {
+            result.add(toRoomDTO(room));
+        }
+        return result;
+    }
+
+    // Như toRoomDTOs nhưng kèm tag khuyến mãi ([] nếu không có) — cho danh sách
+    // phòng công khai trong hotel (DISCOUNT_API.md mục 4: mọi Room trả cho khách
+    // đều có discounts). 1 query tag cho cả lô.
+    public List<ResRoomDTO> toPublicRoomDTOs(List<Room> rooms) {
+        List<ResRoomDTO> result = toRoomDTOs(rooms);
+        if (result.isEmpty()) {
+            return result;
+        }
+        Map<Long, List<ResDiscountTagDTO>> tags = findDiscountTags(rooms.stream().map(Room::getId).toList());
+        for (ResRoomDTO dto : result) {
+            dto.setDiscounts(tags.getOrDefault(dto.getId(), new ArrayList<>()));
+        }
+        return result;
+    }
+
+    private ResRoomDetailDTO toRoomDetailDTO(Room room, Map<Long, ResRoomTypeDTO> typeDtos) {
+        ResRoomDetailDTO dto = new ResRoomDetailDTO();
+        dto.setId(room.getId());
+        dto.setRoomNumber(room.getRoomNumber());
+        dto.setFloor(room.getFloor());
+        dto.setStatus(room.getStatus());
+        dto.setPrice(room.getPrice());
+        dto.setImages(toImageUrls(room));
+        dto.setRoomType(room.getRoomType() == null ? null : typeDtos.get(room.getRoomType().getId()));
+        dto.setViews(toViewDTOs(room.getViews()));
+        dto.setCreatedAt(room.getCreatedAt());
+        dto.setUpdatedAt(room.getUpdatedAt());
+        dto.setCreatedBy(room.getCreatedBy());
+        dto.setUpdatedBy(room.getUpdatedBy());
+        return dto;
+    }
+
+    private static List<String> toImageUrls(Room room) {
+        if (room.getImages() == null) {
+            return new ArrayList<>();
+        }
+        return room.getImages().stream().map(RoomImage::getImage).toList();
+    }
+
+    private static List<ResViewDTO> toViewDTOs(Collection<View> views) {
+        if (views == null) {
+            return new ArrayList<>();
+        }
+        return views.stream()
+                .sorted(Comparator.comparing(View::getId))
+                .map(ResViewDTO::from)
+                .toList();
+    }
+
+    // RoomType -> ResRoomTypeDTO theo lô, số query cố định (không phụ thuộc số
+    // loại phòng): amenities, giá thấp nhất, tổng phòng, view gộp, tag khuyến mãi, và
+    // số phòng trống khi có checkIn/checkOut (null = không tính, availableRooms = null).
+    // Gọi trong transaction (các collection LAZY được init trên instance đang managed).
+    public List<ResRoomTypeDTO> toRoomTypeDTOs(List<RoomType> types, LocalDate checkIn, LocalDate checkOut) {
+        List<ResRoomTypeDTO> result = new ArrayList<>();
+        if (types == null || types.isEmpty()) {
+            return result;
+        }
+        List<Long> ids = types.stream().map(RoomType::getId).distinct().toList();
+        this.roomTypeRepository.fetchAmenities(ids);
+        Map<Long, BigDecimal> minPrices = new HashMap<>();
+        for (Object[] row : this.roomRepository.minPriceByRoomTypeIds(ids)) {
+            minPrices.put((Long) row[0], (BigDecimal) row[1]);
+        }
+        Map<Long, Long> totals = toCountMap(this.roomRepository.countByRoomTypeIds(ids));
+        Map<Long, Long> available = checkIn != null && checkOut != null
+                ? toCountMap(this.roomRepository.countAvailableByRoomTypeIds(ids, checkIn, checkOut, LocalDateTime.now()))
+                : null;
+        Map<Long, LinkedHashMap<Long, View>> viewsByType = new HashMap<>();
+        for (Object[] row : this.roomRepository.findViewsByRoomTypeIds(ids)) {
+            View view = (View) row[1];
+            viewsByType.computeIfAbsent((Long) row[0], k -> new LinkedHashMap<>()).putIfAbsent(view.getId(), view);
+        }
+        Map<Long, List<ResDiscountTagDTO>> tags = findDiscountTagsByRoomTypes(ids);
+
+        Set<Long> done = new HashSet<>();
+        for (RoomType type : types) {
+            if (!done.add(type.getId())) {
+                continue;
+            }
+            ResRoomTypeDTO dto = new ResRoomTypeDTO();
+            dto.setId(type.getId());
+            dto.setName(type.getName());
+            dto.setMinPrice(minPrices.get(type.getId()));
+            dto.setCapacity(type.getCapacity());
+            dto.setAllowSmoking(type.getAllowSmoking());
+            dto.setAllowPets(type.getAllowPets());
+            dto.setCancellationPolicy(type.getCancellationPolicy());
+            dto.setDescription(type.getDescription());
+            dto.setThumbnail(type.getThumbnail());
+            dto.setAmenities(type.getAmenities() == null ? new ArrayList<>()
+                    : type.getAmenities().stream()
+                    .sorted(Comparator.comparing(Amenities::getId))
+                    .map(ResAmenityDTO::from)
+                    .toList());
+            LinkedHashMap<Long, View> views = viewsByType.get(type.getId());
+            dto.setViews(views == null ? new ArrayList<>() : views.values().stream().map(ResViewDTO::from).toList());
+            dto.setTotalRooms(totals.getOrDefault(type.getId(), 0L));
+            dto.setAvailableRooms(available == null ? null : available.getOrDefault(type.getId(), 0L));
+            dto.setDiscounts(tags.getOrDefault(type.getId(), new ArrayList<>()));
+            result.add(dto);
+        }
+        return result;
+    }
+
+    private Map<Long, ResRoomTypeDTO> toRoomTypeDTOMap(List<RoomType> types) {
+        Map<Long, ResRoomTypeDTO> map = new HashMap<>();
+        List<RoomType> nonNull = types.stream().filter(Objects::nonNull).toList();
+        for (ResRoomTypeDTO dto : toRoomTypeDTOs(nonNull, null, null)) {
+            map.put(dto.getId(), dto);
+        }
+        return map;
+    }
+
+    // Mỗi dòng {Long id, Long count} -> Map id -> count.
+    private static Map<Long, Long> toCountMap(List<Object[]> rows) {
+        Map<Long, Long> map = new HashMap<>();
+        for (Object[] row : rows) {
+            map.put((Long) row[0], ((Number) row[1]).longValue());
+        }
+        return map;
     }
 }

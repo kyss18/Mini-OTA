@@ -6,6 +6,7 @@ import com.Mini_OTA.rebuild.domain.View;
 import com.Mini_OTA.rebuild.domain.request.View.ReqCreateViewDTO;
 import com.Mini_OTA.rebuild.domain.request.View.ReqUpdateViewDTO;
 import com.Mini_OTA.rebuild.repository.ViewRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -45,18 +46,19 @@ public class ViewService {
             throw new ExceptMessage("This view isn't exist");
         }
     }
-    public List<Room> delete(Long id) throws ExceptMessage{
-        Optional<View> optionalView=this.viewRepository.findById(id);
+    // Gỡ view khỏi mọi phòng đang dùng rồi xoá; trả về id các phòng bị gỡ.
+    @Transactional
+    public List<Long> delete(Long id) throws ExceptMessage{
+        Optional<View> optionalView=this.viewRepository.findDetail(id);
         if (optionalView.isPresent()){
             View view=optionalView.get();
-            List<Room> isDeleted= new ArrayList<>();
-            List<Room> rooms=view.getRooms();
-            rooms.forEach(room -> {
+            List<Long> roomIds= new ArrayList<>();
+            for (Room room : view.getRooms()) {
                 room.getViews().remove(view);
-                isDeleted.add(room);
-            });
+                roomIds.add(room.getId());
+            }
             this.viewRepository.delete(view);
-            return rooms;
+            return roomIds;
         }
         else {
             throw new ExceptMessage("This view isn't exist");

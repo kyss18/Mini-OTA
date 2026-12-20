@@ -17,6 +17,10 @@ import java.util.Optional;
 public interface RoleRepository extends JpaRepository<Role, Long> {
     @Query("select r from Role r join fetch r.permissions left join fetch r.users order by r.level ASC ")
     List<Role> findAllRoles();
+    // GET /api/v1/roles — only roles strictly below the caller (bigger level
+    // number = less privilege). distinct: the two fetch joins multiply rows.
+    @Query("select distinct r from Role r join fetch r.permissions left join fetch r.users where r.level > :level order by r.level ASC")
+    List<Role> findAllRolesBelowLevel(@Param("level") Integer level);
     @Query("select r from Role r join fetch r.permissions left join fetch r.users where r.id=:id")
     Optional<Role> findRoleById(Long id);
     boolean existsByRoleName(String roleName);

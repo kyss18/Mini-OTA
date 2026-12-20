@@ -9,11 +9,12 @@ All routes below are prefixed as shown. Unless noted as **Public**, every endpoi
 | [AuthController](AuthController.md) | `/api/v1/auth` | Login, refresh, logout, Google login | login, login-google, session |
 | [RoleController](RoleController.md) | `/api/v1/roles` | Create/list/update/delete roles, assign permissions | — |
 | [PermissionController](PermissionController.md) | `/api/v1/permissions` | Read the permission catalog | — |
-| [UserController](UserController.md) | `/api/v1/users` | Register, read, update, delete users, assign roles | create (register) |
+| [UserController](UserController.md) | `/api/v1/users` | Register, read, update, delete users, assign roles · admin user search ([FE guide](UserSearchFrontend.md)) | create (register) |
 | [HotelController](HotelController.md) | `/api/v1/hotels` | Hotel CRUD & paginated search | `GET /hotels`, `GET /hotels/{id}` |
+| [HotelDevController](HotelDevController.md) | `/api/v1/dev` | **Dev profile only.** Hotel search-as-you-type (Elasticsearch), reindex, hotel CRUD without ownership checks | all |
 | [RoomController](RoomController.md) | `/api/v1/rooms` | Room CRUD, public room browsing | `GET /rooms/{id}`, `GET /hotel/{id_hotel}/rooms` |
-| [RoomImageController](RoomImageController.md) | `/api/v1/room_img` | Room image upload/delete | — |
-| [RoomTypeController](RoomTypeController.md) | `/api/v1/roomtype` | Room type CRUD | — |
+| [RoomImageController](RoomImageController.md) | — | Removed (images live on room types) | — |
+| [RoomTypeController](RoomTypeController.md) | `/api/manager/room-types`, `/api/v1/hotels/{id}/room-types`, `/api/v1/room-types/{id}` | Per-hotel room type CRUD + public listing | — |
 | [AmenityController](AmenityController.md) | `/api/v1/amenity` | Amenity CRUD | — |
 | [ViewController](ViewController.md) | `/api/v1/view` | View (e.g. sea view) CRUD | — |
 | [DiscountController](DiscountController.md) | `/api/v1/discounts` | Hotel-scoped discount CRUD; tags on rooms; auto-applied at booking | — |
@@ -22,9 +23,8 @@ All routes below are prefixed as shown. Unless noted as **Public**, every endpoi
 | [WishlistController](WishlistController.md) | `/api/v1/wishlist` | Save/view/remove wishlisted rooms | — |
 | [ProvincesController](ProvincesController.md) | `/api/v1/provinces` | List provinces | — |
 | [WardController](WardController.md) | `/api/v1/wards` | List wards by province | — |
-| [HelloController](HelloController.md) | `/hi` | Health check | — |
 
-`login`, `login-google`, and `session` are unauthenticated by design (that's how a token is obtained in the first place). Everything else — including `refresh`, provinces, wards, and `/hi` — requires a bearer token, even where no specific `@PreAuthorize` permission is enforced; see each controller's doc for details.
+`login`, `login-google`, and `session` are unauthenticated by design (that's how a token is obtained in the first place). Everything else — including `refresh`, provinces and wards — requires a bearer token, even where no specific `@PreAuthorize` permission is enforced; see each controller's doc for details.
 
 ## Conventions used in each doc
 

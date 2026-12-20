@@ -1,7 +1,7 @@
 # RoleController
 
 Base path: `/api/v1/roles`
-Source: [RoleController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Role/RoleController.java)
+Source: [RoleController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/RoleController.java)
 
 Manages `Role` entities — named bundles of permissions that get assigned to users. See [PermissionController](PermissionController.md) for the available permission catalog, and [UserController](UserController.md#post-apiv1usersuseridroles) for assigning roles to a user.
 
@@ -23,7 +23,15 @@ Manages `Role` entities — named bundles of permissions that get assigned to us
 ## `GET /api/v1/roles`
 
 - **Auth:** `ROLE_READ`
-- **Response** — `data`: array of all `Role`s (each with its `permissions` set).
+- **Response** — `data`: array of the `Role`s **below the caller** (role
+  `level` number greater than the caller's own; bigger number = less
+  privilege), ordered by `level` ascending. Each item has `id`, `roleName`,
+  `description`, `active`, `isDefault`, `level` and its `permissions` set.
+  Roles without any permission are not listed. A caller with no role gets
+  `403 "You don't have a role"`.
+- Also feeds the "Role" filter of the admin user search
+  ([UserSearchFrontend.md](UserSearchFrontend.md)): every role returned
+  here is a valid `roleId` for `GET /api/v1/admin/users`.
 
 ## `GET /api/v1/roles/{roleId}`
 

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.services.User;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
 import com.Mini_OTA.rebuild.domain.Forbidden;
 import com.Mini_OTA.rebuild.domain.NotFound;
@@ -28,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 // Mockito-based UserUpdateAllLocalTest mocks the repository, so it can't
 // exercise the real "min(level)" role loading. This test does, against real
 // Role/User rows in a rolled-back transaction.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @Transactional
 public class UserUpdateAllIntegrationTest {

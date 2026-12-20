@@ -3,6 +3,7 @@ package com.Mini_OTA.rebuild.services.Discount;
 import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.DiscountPricing.AppliedDiscount;
 import com.Mini_OTA.rebuild.util.DiscountPricing.RoomPrice;
@@ -39,6 +40,10 @@ class DiscountPricingTest {
         r.setId(id);
         r.setHotel(hotel);
         r.setPrice(new BigDecimal(price));
+        RoomType type = new RoomType();
+        type.setId(100L + id);
+        type.setHotel(hotel);
+        r.setRoomType(type);
         return r;
     }
 

@@ -8,6 +8,7 @@ import com.Mini_OTA.rebuild.domain.MediaAsset;
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.PanoramaConfirmedEvent;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Media.ConfirmRequest;
 import com.Mini_OTA.rebuild.domain.request.Media.PresignRequest;
@@ -15,6 +16,7 @@ import com.Mini_OTA.rebuild.domain.response.Media.PresignResponse;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.MediaAssetRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -70,6 +72,7 @@ public class MediaService {
     private final MediaAssetRepository mediaAssetRepository;
     private final HotelRepository hotelRepository;
     private final RoomRepository roomRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final UserRepository userRepository;
     private final AuthorizeUtil authorizeUtil;
     private final ApplicationEventPublisher eventPublisher;
@@ -92,7 +95,7 @@ public class MediaService {
     // dựng ở lần gọi presign/confirm/delete ĐẦU TIÊN — thiếu credential lúc
     // đó chỉ làm request đó lỗi 400, không kéo sập cả app.
     public MediaService(@Lazy S3Presigner s3Presigner, @Lazy S3Client s3Client, MediaAssetRepository mediaAssetRepository,
-                         HotelRepository hotelRepository, RoomRepository roomRepository,
+                         HotelRepository hotelRepository, RoomRepository roomRepository, RoomTypeRepository roomTypeRepository,
                          UserRepository userRepository, AuthorizeUtil authorizeUtil,
                          ApplicationEventPublisher eventPublisher, List<MediaDeleteHook> deleteHooks) {
         this.s3Presigner = s3Presigner;
@@ -100,6 +103,7 @@ public class MediaService {
         this.mediaAssetRepository = mediaAssetRepository;
         this.hotelRepository = hotelRepository;
         this.roomRepository = roomRepository;
+        this.roomTypeRepository = roomTypeRepository;
         this.userRepository = userRepository;
         this.authorizeUtil = authorizeUtil;
         this.eventPublisher = eventPublisher;
@@ -107,6 +111,7 @@ public class MediaService {
     }
 
     public PresignResponse presign(PresignRequest req) throws Exception {
+        assertKindAllowed(req.getOwnerType(), req.getKind());
         assertCanEdit(req.getOwnerType(), req.getOwnerId(), "ROOM_IMAGE_CREATE");
 
         String extension = EXTENSION_BY_CONTENT_TYPE.get(req.getContentType());
@@ -133,6 +138,7 @@ public class MediaService {
     }
 
     public MediaAsset confirm(ConfirmRequest req) throws Exception {
+        assertKindAllowed(req.getOwnerType(), req.getKind());
         assertCanEdit(req.getOwnerType(), req.getOwnerId(), "ROOM_IMAGE_CREATE");
 
         // Tự build lại ĐÚNG key kỳ vọng từ (ownerType, ownerId, kind, mediaId,
@@ -256,6 +262,7 @@ public class MediaService {
     public List<MediaAsset> findOrphans() {
         List<MediaAsset> orphans = new ArrayList<>(mediaAssetRepository.findOrphansOfHotels());
         orphans.addAll(mediaAssetRepository.findOrphansOfRooms());
+        orphans.addAll(mediaAssetRepository.findOrphansOfRoomTypes());
         return orphans;
     }
 
@@ -272,23 +279,27 @@ public class MediaService {
     }
 
     // Backfill 1 lần (idempotent, tự bỏ qua phần đã khớp) — đồng bộ lại TOÀN
-    // BỘ Hotel.image/Room.thumbnail theo đúng ảnh THUMBNAIL đang có trong
+    // BỘ Hotel.image/RoomType.thumbnail theo đúng ảnh THUMBNAIL đang có trong
     // media_assets. Cần cho dữ liệu đã confirm TRƯỚC KHI có bước ghi ngược ở
     // confirm()/delete() (vd. đợt migrate hàng loạt ảnh picsum lên R2) — gọi
     // từ StartupRunner mỗi lần khởi động, rất rẻ sau lần đầu vì hầu hết đã
     // khớp sẵn.
     public void syncLegacyThumbnailsFromMediaAssets() {
         for (MediaAsset asset : mediaAssetRepository.findByKind(MediaKind.THUMBNAIL)) {
-            boolean alreadySynced = asset.getOwnerType() == MediaOwnerType.HOTEL
-                    ? hotelRepository.findById(asset.getOwnerId()).map(h -> asset.getUrl().equals(h.getImage())).orElse(true)
-                    : roomRepository.findById(asset.getOwnerId()).map(r -> asset.getUrl().equals(r.getThumbnail())).orElse(true);
+            // Room không còn field thumbnail (đã chuyển sang RoomType) -> ảnh
+            // THUMBNAIL owner ROOM cũ không có gì để đồng bộ.
+            boolean alreadySynced = switch (asset.getOwnerType()) {
+                case HOTEL -> hotelRepository.findById(asset.getOwnerId()).map(h -> asset.getUrl().equals(h.getImage())).orElse(true);
+                case ROOM_TYPE -> roomTypeRepository.findById(asset.getOwnerId()).map(rt -> asset.getUrl().equals(rt.getThumbnail())).orElse(true);
+                case ROOM -> true;
+            };
             if (!alreadySynced) {
                 writeBackLegacyThumbnail(asset.getOwnerType(), asset.getOwnerId(), asset.getUrl());
             }
         }
     }
 
-    // Đồng bộ field đọc nhanh Hotel.image/Room.thumbnail theo đúng ảnh
+    // Đồng bộ field đọc nhanh Hotel.image/RoomType.thumbnail theo đúng ảnh
     // THUMBNAIL hiện có trong media_assets — gọi lại từ MediaService.confirm/
     // delete, và từ syncLegacyThumbnailsFromMediaAssets ở trên.
     private void writeBackLegacyThumbnail(MediaOwnerType ownerType, Long ownerId, String url) {
@@ -297,12 +308,13 @@ public class MediaService {
                 h.setImage(url);
                 hotelRepository.save(h);
             });
-        } else {
-            roomRepository.findById(ownerId).ifPresent(r -> {
-                r.setThumbnail(url);
-                roomRepository.save(r);
+        } else if (ownerType == MediaOwnerType.ROOM_TYPE) {
+            roomTypeRepository.findById(ownerId).ifPresent(rt -> {
+                rt.setThumbnail(url == null || url.isEmpty() ? null : url);
+                roomTypeRepository.save(rt);
             });
         }
+        // ROOM: Room không còn thumbnail -> không ghi ngược gì.
     }
 
     // THUMBNAIL luôn đúng 1 ảnh/owner — upload mới thì dọn sạch ảnh cũ (DB +
@@ -390,11 +402,15 @@ public class MediaService {
                 .size();
     }
 
-    // HOTEL: ownerId CHÍNH LÀ hotelId. ROOM: phải tra Room để lấy hotel cha
-    // (dùng cho cây thư mục hotels/{hotelId}/rooms/{roomId}/...).
+    // HOTEL: ownerId CHÍNH LÀ hotelId. ROOM / ROOM_TYPE: phải tra entity để lấy
+    // hotel cha (dùng cho cây thư mục hotels/{hotelId}/rooms|room-types/{id}/...).
     private long resolveHotelId(MediaOwnerType ownerType, Long ownerId) throws NotFound {
         if (ownerType == MediaOwnerType.HOTEL) {
             return ownerId;
+        }
+        if (ownerType == MediaOwnerType.ROOM_TYPE) {
+            RoomType roomType = roomTypeRepository.findById(ownerId).orElseThrow(() -> new NotFound("Room type not found"));
+            return roomType.getHotel().getId();
         }
         Room room = roomRepository.findById(ownerId).orElseThrow(() -> new NotFound("Room not found"));
         return room.getHotel().getId();
@@ -407,6 +423,10 @@ public class MediaService {
             return kind == MediaKind.THUMBNAIL
                     ? "hotels/%d/thumbnail.%s".formatted(hotelId, extension)
                     : "hotels/%d/panorama/%s.%s".formatted(hotelId, mediaId, extension);
+        }
+        if (ownerType == MediaOwnerType.ROOM_TYPE) {
+            // Chỉ có thumbnail (assertKindAllowed chặn panorama).
+            return "hotels/%d/room-types/%d/thumbnail.%s".formatted(hotelId, ownerId, extension);
         }
         return kind == MediaKind.THUMBNAIL
                 ? "hotels/%d/rooms/%d/thumbnail.%s".formatted(hotelId, ownerId, extension)
@@ -437,6 +457,15 @@ public class MediaService {
                 }
                 assertCallerBelongsToHotel(hotel.getId(), "You are not authorized to edit images of this hotel");
             }
+        } else if (ownerType == MediaOwnerType.ROOM_TYPE) {
+            // Cùng quy tắc với ảnh phòng: permission ROOM_IMAGE_* + đúng hotel của caller.
+            RoomType roomType = roomTypeRepository.findById(ownerId).orElseThrow(() -> new NotFound("Room type not found"));
+            if (!authorizeUtil.check_role_all(roomPermission)) {
+                throw new Forbidden("You are not authorized to edit images of this room type");
+            }
+            if (!authorizeUtil.check_role_all("HOTEL_UPDATE_ALL")) {
+                assertCallerBelongsToHotel(roomType.getHotel().getId(), "You are not authorized to edit images of this room type");
+            }
         } else {
             Room room = roomRepository.findById(ownerId).orElseThrow(() -> new NotFound("Room not found"));
             if (!authorizeUtil.check_role_all(roomPermission)) {
@@ -445,6 +474,14 @@ public class MediaService {
             if (!authorizeUtil.check_role_all("HOTEL_UPDATE_ALL")) {
                 assertCallerBelongsToHotel(room.getHotel().getId(), "You are not authorized to edit images of this room");
             }
+        }
+    }
+
+    // ROOM_TYPE chỉ có thumbnail; tour 360° (panorama) vẫn gắn theo phòng vật
+    // lý hoặc hotel — TourService coi mọi owner khác HOTEL là ROOM.
+    private static void assertKindAllowed(MediaOwnerType ownerType, MediaKind kind) throws ExceptMessage {
+        if (ownerType == MediaOwnerType.ROOM_TYPE && kind != MediaKind.THUMBNAIL) {
+            throw new ExceptMessage("Room type only supports THUMBNAIL media");
         }
     }
 

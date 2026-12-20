@@ -1,7 +1,7 @@
 # BookingController
 
 Base path: `/api/v1`
-Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Booking/BookingController.java)
+Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/BookingController.java)
 
 ## `POST /api/v1/bookings`
 
@@ -16,7 +16,21 @@ Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/contro
   ```
   `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`). No discount code is sent: the backend applies the best active discount per room per night and returns `subtotalAmount`, `discountAmount`, `payableAmount` (= `totalAmount`) and `rooms[].discounts[]` — see [DiscountController](DiscountController.md#booking-and-payment).
 - **Response:** `201 Created`, `data`: the created `Booking` (booked by the currently authenticated user).
-- Returns a `400` with an array of errors if the room is unavailable for the given dates.
+- Returns `409` (error array, one line per room) "Room {id} is not available for the selected dates" if any night
+  in `[checkIn, checkOut)` of a requested room is held in `room_calendar` (`PROCESSING`, `Completed`, or `Pending`
+  not yet expired). The checkout day is not a held night, so a booking may start on another booking's checkout day.
+  The whole booking is rejected (no partial booking).
+- Expired `Pending` holds without a Stripe PaymentIntent are reclaimed (their overlapping nights are released) before
+  the check, so an expired `Pending` booking never blocks dates. Holds of bookings that already have a PaymentIntent are
+  left to the expiration cron.
+- Room calendar lifecycle: on create every room × night gets a row (temporary until `expirationTime` while `Pending`,
+  firm if the booking is `Completed` right away). `PROCESSING` / paid → firm hold; payment failed (back to `Pending`) →
+  temporary again; cancelled → released. A payment that arrives after some nights were reclaimed by another booking
+  marks the booking `REFUND_PENDING` and releases the rest (SePay webhook returns `REFUND_PENDING`). A late payment whose
+  nights are all still held completes normally.
+- An unexpected database conflict while saving the booking (other than a reused Idempotency-Key) returns `409`
+  "Room is not available for the selected dates", not `500`.
+- Returns `409` (error array) if any room has `status = MAINTENANCE` ("Room {id} is under maintenance and cannot be booked"). The price per night is the room's room type `price`; `rooms[].roomName` is `"<room type name> - <room number>"`.
 
 ## `GET /api/v1/bookings`
 

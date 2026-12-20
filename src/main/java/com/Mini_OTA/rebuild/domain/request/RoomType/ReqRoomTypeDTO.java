@@ -1,0 +1,85 @@
+package com.Mini_OTA.rebuild.domain.request.RoomType;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+
+// Body của POST /api/manager/room-types và PUT /api/manager/room-types/{id}
+// (PUT = thay toàn bộ). KHÔNG có hotelId/id/audit/averagePrice/price/images (giá + ảnh nằm ở Room) — client gửi
+// thì Jackson bỏ qua (field lạ). Setter tự trim chuỗi (rỗng sau trim = null)
+// và khử trùng danh sách TRƯỚC khi Bean Validation chạy.
+@Getter
+public class ReqRoomTypeDTO {
+    @NotBlank(message = "name is required")
+    @Size(max = 100, message = "name must be at most 100 characters")
+    private String name;
+
+    @NotNull(message = "capacity is required")
+    @Min(value = 1, message = "capacity must be between 1 and 20")
+    @Max(value = 20, message = "capacity must be between 1 and 20")
+    private Integer capacity;
+
+    // null = false (service gán mặc định)
+    private Boolean allowSmoking;
+    private Boolean allowPets;
+    private Boolean cancellationPolicy;
+
+    @Size(max = 2000, message = "description must be at most 2000 characters")
+    private String description;
+
+    @Size(max = 500, message = "thumbnail must be at most 500 characters")
+    private String thumbnail;
+
+    // Chỉ nhận tiện nghi scope = ROOM; id lạ / sai scope -> 400 ở service.
+    private List<Long> amenityIds = new ArrayList<>();
+
+    public void setName(String name) {
+        this.name = trimToNull(name);
+    }
+
+    public void setCapacity(Integer capacity) {
+        this.capacity = capacity;
+    }
+
+    public void setAllowSmoking(Boolean allowSmoking) {
+        this.allowSmoking = allowSmoking;
+    }
+
+    public void setAllowPets(Boolean allowPets) {
+        this.allowPets = allowPets;
+    }
+
+    public void setCancellationPolicy(Boolean cancellationPolicy) {
+        this.cancellationPolicy = cancellationPolicy;
+    }
+
+    public void setDescription(String description) {
+        this.description = trimToNull(description);
+    }
+
+    public void setThumbnail(String thumbnail) {
+        this.thumbnail = trimToNull(thumbnail);
+    }
+
+    // Khử trùng + bỏ null; null/[] = không có tiện nghi nào.
+    public void setAmenityIds(List<Long> amenityIds) {
+        this.amenityIds = amenityIds == null ? new ArrayList<>()
+                : new ArrayList<>(new LinkedHashSet<>(amenityIds.stream().filter(Objects::nonNull).toList()));
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+}

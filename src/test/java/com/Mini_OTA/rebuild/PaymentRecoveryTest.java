@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.service.StripePaymentService;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
@@ -7,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 public class PaymentRecoveryTest {
     @Autowired

@@ -1,32 +1,16 @@
-# RoomImageController
+# RoomImageController (removed)
 
-Base path: `/api/v1`
-Source: [RoomImageController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Rooms/RoomImageController.java)
+The controller, `RoomImage` entity and `/api/v1/room_img` endpoints were removed by the
+Hotel / RoomType / Room refactor ([RemakeRelationship.md](../modules/Room/RemakeRelationship.md)).
 
-Manages extra photos attached to a [Room](RoomController.md). Images are referenced by URL/path string, not uploaded as multipart in this endpoint.
+Images now belong to a **room type** (`RoomTypeImage`, table `room_type_images`) and are managed through the
+`images: string[]` field of `POST /api/manager/room-types` and `PUT /api/manager/room-types/{id}` (the PUT
+replaces the whole list). See [RoomTypeController](RoomTypeController.md).
 
-## `POST /api/v1/room_img`
+| Removed | Replacement |
+|---|---|
+| `POST /api/v1/room_img` | `images[]` in `POST/PUT /api/manager/room-types` |
+| `DELETE /api/v1/room_img/{id}` | send `PUT /api/manager/room-types/{id}` without that image |
 
-- **Auth:** `ROOM_IMAGE_CREATE`
-- **Body:**
-  ```json
-  {
-    "roomId": 3,
-    "image": "https://cdn.example.com/rooms/3/bathroom.jpg"
-  }
-  ```
-  Both fields required.
-- **Response:** `201 Created`, `data`: the created `RoomImage`.
-
-## `DELETE /api/v1/room_img/{id}`
-
-- **Auth:** `ROOM_IMAGE_DELETE`
-- **Path param:** `id` — the `RoomImage` id (not the room id).
-- **Response:** `200`, no body.
-
-## Not currently active
-
-The following are in the controller but commented out, so they currently 404:
-
-- `GET /api/v1/rooms/{room_id}/image/{image_id}`
-- `GET /api/v1/room_img/{id}`
+The room type thumbnail can also be uploaded through the media API with `ownerType: "ROOM_TYPE"`
+(`kind: "THUMBNAIL"` only); the confirmed URL is written back to `RoomType.thumbnail`.

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Role.RoleCreateRequest;
 import com.Mini_OTA.rebuild.domain.request.Role.RolePermissionRequest;
@@ -26,6 +27,7 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final PermissionsRepository permissionsRepository;
     private final UserRepository userRepository;
+    private final AuthCacheService authCacheService;
 
     //create role
     //assign permission to role
@@ -61,9 +63,10 @@ public class RoleService {
     public Role fetch_role(Long id) throws NotFound{
         return this.roleRepository.findRoleById(id).orElseThrow(()->new NotFound("Role not found"));
     }
-    //get all role
-    public List<Role> get_all_role(){
-        return this.roleRepository.findAllRoles();
+    //get all role — only the roles below the caller's level (level > caller level)
+    public List<Role> get_all_role() throws NotFound,Forbidden{
+        Role callerRole=this.caller_role();
+        return this.roleRepository.findAllRolesBelowLevel(callerRole.getLevel());
     }
     //update role exclude permission
     public Role update_role(RoleUpdateRequest roleUpdateRequest,Long id) throws NotFound,Forbidden {
@@ -128,8 +131,15 @@ public class RoleService {
         if (!permission_ids(role).containsAll(permission_ids(defaultRole))){
             throw new Confict("Cannot delete role: the default role grants permissions this role does not have");
         }
+        // Ids first: after the bulk UPDATE these users no longer point at this role.
+        List<Long> movedUserIds=this.userRepository.findIdsByRole(role);
+        // Their role changes (event #8 applied in bulk): revoke their tokens too.
+        this.userRepository.incrementTokenVersionByRole(role.getId());
         this.userRepository.reassignRole(role,defaultRole);
         this.roleRepository.delete(role);
+        // Evicted after commit: cached auth:user still holds the deleted roleId.
+        this.authCacheService.evictUsers(movedUserIds);
+        this.authCacheService.evictRole(id);
 
     }
     //set default role
@@ -172,6 +182,9 @@ public class RoleService {
         return role.getPermissions().stream().map(Permission::getId).collect(Collectors.toSet());
     }
     //replace role permission from FE
+    // Event #11: every user holding this role gets token_version+1 (their tokens are revoked) and their
+    // auth:user entries plus auth:role:{id} are evicted after commit.
+    @Transactional(rollbackOn = Exception.class)
     public Role replace_role_permission(RolePermissionRequest rolePermissionRequest,Long id) throws NotFound,ExceptMessage{
         if (rolePermissionRequest.getPermissionIds().isEmpty()){
             throw new ExceptMessage("Permission is required");
@@ -190,6 +203,11 @@ public class RoleService {
             throw new ExceptMessage("Nothing change the permissions");
         }
         role.setPermissions(permissions);
-        return this.roleRepository.save(role);
+        Role saved=this.roleRepository.save(role);
+        List<Long> affectedUserIds=this.userRepository.findIdsByRole(saved);
+        this.userRepository.incrementTokenVersionByRole(saved.getId());
+        this.authCacheService.evictUsers(affectedUserIds);
+        this.authCacheService.evictRole(id);
+        return saved;
     }
 }

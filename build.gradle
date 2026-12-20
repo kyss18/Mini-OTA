@@ -20,11 +20,11 @@ repositories {
 dependencies {
 	compileOnly("org.projectlombok:lombok:1.18.46")
 	annotationProcessor("org.projectlombok:lombok:1.18.46")
-
 	testCompileOnly("org.projectlombok:lombok:1.18.46")
 	testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
 	implementation 'org.springframework.boot:spring-boot-starter-mail'
 	implementation "com.stripe:stripe-java:33.4.0"
+	implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
 	implementation "com.turkraft.springfilter:jpa:3.1.9"
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -36,6 +36,10 @@ dependencies {
 	implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
 	implementation 'com.google.api-client:google-api-client:2.8.1'
 	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	// Local in-memory cache for seeded, read-only data (permissions) — see config/CacheConfig.
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+	// Swagger UI / OpenAPI — 3.x line is the one for Spring Boot 4.
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
 	implementation 'com.fasterxml.jackson.core:jackson-databind'
@@ -58,9 +62,19 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-thymeleaf-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	// Elasticsearch integration tests run against a throwaway container.
+	testImplementation 'org.testcontainers:testcontainers-elasticsearch'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		// CI (./gradlew test -PunitOnly): skip tests that boot the whole app and
+		// need a local MySQL/Redis/.env — they are tagged @Tag("mysql").
+		// Plain ./gradlew test still runs everything.
+		if (project.hasProperty('unitOnly')) {
+			excludeTags 'mysql'
+		}
+	}
 }

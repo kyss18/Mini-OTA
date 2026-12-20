@@ -9,7 +9,7 @@ import lombok.Setter;
 @Setter
 public class LoginDTO {
     @NotBlank(message = "Email is required")
-    @Email(regexp = "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,3}",message = "Email incorrect")
+    //@Email(regexp = "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,3}",message = "Email incorrect")
     private String email;
     @NotBlank(message = "Password is required")
     private String password;

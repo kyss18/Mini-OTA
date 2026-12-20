@@ -1,13 +1,15 @@
 package com.Mini_OTA.rebuild.service;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.config.SecurityConfig;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.domain.request.Users.*;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
-import com.Mini_OTA.rebuild.domain.response.Users.ResUserPagniate;
+import com.Mini_OTA.rebuild.domain.response.Users.ResUserPaginate;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoleRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
+import com.Mini_OTA.rebuild.specification.UserSpecification;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import jakarta.transaction.Transactional;
@@ -30,10 +32,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final HotelRepository hotelRepository;
-    public UserService(UserRepository userRepository, RoleRepository roleRepository, HotelRepository hotelRepository) {
+    private final AuthCacheService authCacheService;
+    public UserService(UserRepository userRepository, RoleRepository roleRepository, HotelRepository hotelRepository,
+                       AuthCacheService authCacheService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.hotelRepository = hotelRepository;
+        this.authCacheService = authCacheService;
     }
     @Transactional
     public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
@@ -54,6 +59,12 @@ public class UserService {
     user.setUserName(req.getUsername());
         user.setRoleEntity(defaultRole);
         if (req.getHotelId() != null) {
+            // POST /users is public (sign-up), so anyone could send hotelId and
+            // join any hotel. Only a caller holding USER_CREATE (admin) may
+            // put the new user in a hotel.
+            if (!callerHasAuthority("USER_CREATE")) {
+                throw new Forbidden("You don't have permission to assign a hotel");
+            }
             if (req.getHotelId() == 0L) {
                 throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
             }
@@ -88,6 +99,21 @@ public class UserService {
 
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }
+    // Event #7 (POST /auth/logout): clear the stored refresh token and bump token_version, which revokes
+    // every access/refresh token of this user on every device.
+    @Transactional(rollbackOn = Exception.class)
+    public void logout(String email) throws ExceptMessage {
+        User user = email == null ? null : this.userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            throw new ExceptMessage("User not found");
+        }
+        if (user.getRefreshToken() == null) {
+            throw new ExceptMessage("You are already logout");
+        }
+        Long userId = user.getId();
+        this.userRepository.logoutAndIncrementTokenVersion(userId);
+        this.authCacheService.evictUser(userId);
+    }
     // Get user by email
     public User save_user(User user) {
         return this.userRepository.save(user);
@@ -99,6 +125,13 @@ public class UserService {
     public User create_user_default_role(User user) {
         user.setRoleEntity(this.find_default_role_for_update());
         return this.userRepository.save(user);
+    }
+    // Authorities of the current request (role permissions, from the Bearer
+    // token). Anonymous / no token -> false.
+    private boolean callerHasAuthority(String authority) {
+        org.springframework.security.core.Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.isAuthenticated()
+                && auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
     }
     private Role find_default_role_for_update() {
         return this.roleRepository.findDefaultForUpdate()
@@ -162,6 +195,11 @@ public class UserService {
         throw new ExceptMessage("Id isn't exist");
     }
 
+    // Admin filter dropdown: distinct, lowercased, trimmed email domains sorted A-Z.
+    public List<String> getEmailDomains() {
+        return this.userRepository.findDistinctEmailDomains();
+    }
+
 
 
     @Transactional
@@ -170,12 +208,16 @@ public class UserService {
         if (optionalUser.isPresent()){
 
             this.userRepository.deleteById(id);
+            this.authCacheService.evictUser(id);
         }
         else {
             throw new ExceptMessage("Id isn't exist");
         }
     }
 
+    // PUT /users/me/oauth and PUT /users/me/password. A real password change (event #5) bumps
+    // token_version: every existing token of this user is revoked. Name/phone/email edits do not.
+    @Transactional(rollbackOn = Exception.class)
     public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
         Optional<User> optionalUser= this.userRepository.findById(req.getId());
         if (optionalUser.isPresent()){
@@ -207,13 +249,22 @@ public class UserService {
             // hash lại — nếu FE lỡ gửi rỗng thì mật khẩu bị GHI ĐÈ bằng chuỗi
             // rỗng, tài khoản không đăng nhập lại được nữa. Giờ: trống/null thì
             // GIỮ NGUYÊN mật khẩu cũ, có nhập thì hash đúng chuẩn rồi mới lưu.
+            boolean passwordChanged = false;
             if (req.getPassword() != null && !req.getPassword().isBlank()) {
-                user.setPassword(passwordEncoder.encode(req.getPassword()));
+                // Same password re-sent -> not a change: keep the stored hash, no revocation.
+                passwordChanged = user.getPassword() == null || !passwordEncoder.matches(req.getPassword(), user.getPassword());
+                if (passwordChanged) {
+                    user.setPassword(passwordEncoder.encode(req.getPassword()));
+                    user.incrementTokenVersion();
+                }
             }
             user.setFullName(req.getFullName());
             user.setPhone(req.getPhone());
             user.setUserName(req.getUsername());
             User save_user= this.userRepository.save(user);
+            if (passwordChanged) {
+                this.authCacheService.evictUser(save_user.getId());
+            }
             ResUser resUserUpdate=new ResUser();
             resUserUpdate.setCreatedAt(save_user.getCreatedAt());
             resUserUpdate.setUpdatedAt(save_user.getUpdatedAt());
@@ -229,11 +280,11 @@ public class UserService {
         throw new ExceptMessage("Id isn't exist");
     }
     //@Cacheable(value = "users_paginate", key = "#id")
-    public ResUserPagniate fetch_all(Specification<User> specification, Pageable pageable){
+    public ResUserPaginate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
         Page<User> page = this.userRepository.findAll(specification, pageable);
-        ResUserPagniate resUserPagniate=new ResUserPagniate();
+        ResUserPaginate resUserPaginate=new ResUserPaginate();
         Meta metaGet=new Meta();
         metaGet.setCurrent(current);
         metaGet.setPageSize(pageSize);
@@ -262,12 +313,17 @@ public class UserService {
             resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
         });
-        resUserPagniate.setMeta(metaGet);
-        resUserPagniate.setResult(resUserList);
+        resUserPaginate.setMeta(metaGet);
+        resUserPaginate.setResult(resUserList);
 
-        return resUserPagniate;
+        return resUserPaginate;
     }
-    public ResUserPagniate fetch_all_permission(Pageable pageable) throws NotFound {
+    // GET /api/v1/admin/users — UserController.searchUsers. Same visibility
+    // rule as before (only users whose role.level > caller's level, role-less
+    // users hidden) with the optional emailName/emailDomain/roleId filters
+    // AND-ed on top (UserSpecification.search). Filtering happens in the
+    // query, before pagination/sorting.
+    public ResUserPaginate searchUsers(UserSearchRequest req, Pageable pageable) {
         Long callerId = JwtUtils.getIdUserLogin();
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
@@ -276,11 +332,22 @@ public class UserService {
         Role callerRole = caller.getRoleEntity();
         Integer level_user = callerRole != null ? callerRole.getLevel() : 0;
 
+        // roleId filter must point at a role BELOW the caller (level > caller
+        // level). A role at or above the caller is rejected with 403 instead of
+        // silently returning an empty page. Unknown roleId -> still empty 200.
+        if (req.getRoleId() != null) {
+            this.roleRepository.findById(req.getRoleId()).ifPresent(r -> {
+                if (r.getLevel() <= level_user) {
+                    throw new Forbidden("You don't have permission to view users of this role");
+                }
+            });
+        }
+
         int current = pageable.getPageNumber() + 1;
         int pageSize = pageable.getPageSize();
-        Page<User> page = this.userRepository.findAllByEffectiveRoleLevelGreaterThan(level_user, pageable);
+        Page<User> page = this.userRepository.findAll(UserSpecification.search(req, level_user), pageable);
 
-        ResUserPagniate resUserPagniate = new ResUserPagniate();
+        ResUserPaginate resUserPaginate = new ResUserPaginate();
         Meta metaGet = new Meta();
         metaGet.setCurrent(current);
         metaGet.setPageSize(pageSize);
@@ -304,10 +371,10 @@ public class UserService {
             resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
             resUserList.add(resUser);
         });
-        resUserPagniate.setMeta(metaGet);
-        resUserPagniate.setResult(resUserList);
+        resUserPaginate.setMeta(metaGet);
+        resUserPaginate.setResult(resUserList);
 
-        return resUserPagniate;
+        return resUserPaginate;
     }
     //User update own
     public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
@@ -367,9 +434,12 @@ public class UserService {
     // UserController.updateAll. Steps: 1) both users must exist, 2) caller
     // may not touch themself or anyone at/above their own role rank, 3) the
     // request must actually change something, 4) apply only the fields sent.
+    // Bumps token_version (revokes the target's tokens) when the password, hotel (event #10) or role
+    // (event #8) really changes; email/phone/name edits alone do not.
+    @Transactional(rollbackOn = Exception.class)
     public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
         // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
-        // u.roles) for both — same query fetch_all_permission already uses —
+        // u.roles) for both — same query searchUsers already uses —
         // so the role level check below doesn't trigger a second lazy load.
         User targetUser = this.userRepository.updateUserALL(userId)
                 .orElseThrow(() -> new NotFound("User not found"));
@@ -379,7 +449,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFound("User not found"));
 
         // 2) Never yourself, never someone at your level or higher (smaller
-        // level number = higher rank — same convention as fetch_all_permission
+        // level number = higher rank — same convention as searchUsers
         // / RoleService). Effective level = the lowest (= strongest) role a
         // user holds.
         //
@@ -475,7 +545,16 @@ public class UserService {
             targetUser.setRoleEntity(role);
         }
 
+        boolean revokeTokens = !passwordUnchanged || !hotelUnchanged || !roleUnchanged;
+        if (revokeTokens) {
+            targetUser.incrementTokenVersion();
+        }
         User saved = this.userRepository.save(targetUser);
+        if (req.getRoleId() != null || revokeTokens) {
+            // Role/tokenVersion changed -> drop cached auth:user (after commit) so the next request
+            // gets the new permissions and rejects the old tokens.
+            this.authCacheService.evictUser(saved.getId());
+        }
         ResUser resUser = new ResUser();
         resUser.setId(saved.getId());
         resUser.setEmail(saved.getEmail());
@@ -520,8 +599,13 @@ public class UserService {
             }
         }
 
-        targets.forEach(target -> target.setRequirePasswordChange(true));
+        // Event #3: flag + token_version bump in the same UPDATE (same transaction) -> old tokens revoked.
+        targets.forEach(target -> {
+            target.setRequirePasswordChange(true);
+            target.incrementTokenVersion();
+        });
         this.userRepository.saveAll(targets);
+        this.authCacheService.evictUsers(userIds);
     }
 }
 

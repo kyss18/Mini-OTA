@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [khoa]
+  pull_request:
+    branches: [khoa, main]
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build + unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Caches Gradle dependencies + wrapper between runs.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile main + test code
+        run: ./gradlew compileJava compileTestJava --no-daemon
+
+      # -PunitOnly skips @Tag("mysql") tests: they boot the whole app and need
+      # MySQL, Redis and real secrets (see build.gradle). Run those locally.
+      - name: Unit tests
+        run: ./gradlew test -PunitOnly --no-daemon
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test/
+          retention-days: 7

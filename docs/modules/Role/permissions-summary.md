@@ -97,5 +97,5 @@ A = Admin, O = Owner, S = Staff, C = Customer.
 
 ## Mismatches between the seed and the controllers
 
-- **`USER_READ` is checked but never seeded.** `GET /users` in [UserController.java](../../../src/main/java/com/Mini_OTA/rebuild/controller/Users/UserController.java#L76) requires it, so on a database seeded from this code no role can pass that check, including Admin.
+- **`USER_READ` is checked but never seeded.** `GET /users` in [UserController.java](../../../src/main/java/com/Mini_OTA/rebuild/controller/UserController.java#L76) requires it, so on a database seeded from this code no role can pass that check, including Admin.
 - **8 seeded permissions are not checked by any `@PreAuthorize`:** `AMENITY_READ`, `BOOKING_CREATE`, `HOTEL_READ`, `REVIEW_READ`, `ROOM_READ`, `ROOM_TYPE_READ`, `USER_CREATE`, `VIEW_READ`. Assigning or removing them currently has no effect on those checks.

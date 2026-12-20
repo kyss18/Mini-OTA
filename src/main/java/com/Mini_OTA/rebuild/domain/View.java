@@ -2,13 +2,18 @@ package com.Mini_OTA.rebuild.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
+// @Getter/@Setter thay @Data: View nằm trong Set<View> của Room, hashCode của
+// @Data sẽ đi vòng qua rooms.
 @Entity
 @Table(name="views")
-@Data
+@Getter
+@Setter
 public class View {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,5 +25,5 @@ public class View {
 
     @ManyToMany(mappedBy = "views")
     @JsonIgnore
-    private List<Room> rooms;
+    private Set<Room> rooms = new HashSet<>();
 }

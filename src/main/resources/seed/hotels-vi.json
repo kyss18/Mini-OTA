@@ -1,0 +1,4063 @@
+{
+  "hotels": [
+    {
+      "name": "Khách sạn Hoa Sen Phố Cổ",
+      "address": "138 Hàng Bạc, Hoàn Kiếm, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-1/640/420",
+      "latitude": "21.032583",
+      "longitude": "105.846159",
+      "provinceName": "Hà Nội",
+      "wardName": "Hoàn Kiếm",
+      "rooms": [
+        {
+          "name": "Superior Tầng cao",
+          "roomTypeLabel": "Superior",
+          "price": 870000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-1-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "Vòi sen đứng",
+            "View thành phố",
+            "Minibar",
+            "View biển",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Superior Tầng cao rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1280000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-1-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "Két an toàn"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 40 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng phố",
+          "roomTypeLabel": "Deluxe",
+          "price": 1230000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-1-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "TV màn hình phẳng",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "View biển",
+            "Minibar",
+            "Dịch vụ phòng 24/7",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Deluxe Hướng phố rộng 34 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng biển",
+          "roomTypeLabel": "Suite",
+          "price": 4950000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-1-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Máy pha cà phê",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Suite Hướng biển rộng 58 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Thăng Long Xanh",
+      "address": "10 Hàng Gai, Hoàn Kiếm, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-2/640/420",
+      "latitude": "21.026926",
+      "longitude": "105.850464",
+      "provinceName": "Hà Nội",
+      "wardName": "Hoàn Kiếm",
+      "rooms": [
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 750000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-2-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Vòi sen đứng",
+            "Ban công riêng",
+            "Máy pha cà phê",
+            "Không hút thuốc",
+            "TV màn hình phẳng",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Gần hồ bơi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2650000,
+          "capacity": 6,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-2-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Phòng Gia đình Gần hồ bơi rộng 57 m², phù hợp cho tối đa 6 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Bàn làm việc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng biển",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1560000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-2-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Dịch vụ phòng 24/7",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "View thành phố",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng biển rộng 51 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng núi",
+          "roomTypeLabel": "Superior",
+          "price": 1010000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-2-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Dịch vụ phòng 24/7",
+            "Ban công riêng",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Superior Hướng núi rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng vườn",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1580000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-2-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Ban công riêng",
+            "Không hút thuốc",
+            "Két an toàn",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ",
+            "View thành phố"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng vườn rộng 45 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Nhà nghỉ Bình Minh",
+      "address": "109 Lý Quốc Sư, Hoàn Kiếm, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-3/640/420",
+      "latitude": "21.030469",
+      "longitude": "105.849559",
+      "provinceName": "Hà Nội",
+      "wardName": "Hoàn Kiếm",
+      "rooms": [
+        {
+          "name": "Suite Gần hồ bơi",
+          "roomTypeLabel": "Suite",
+          "price": 4490000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Điều hòa nhiệt độ",
+            "Bàn làm việc",
+            "TV màn hình phẳng",
+            "Ban công riêng",
+            "Minibar"
+          ],
+          "description": "Phòng Suite Gần hồ bơi rộng 53 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1290000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "View biển",
+            "Dịch vụ phòng 24/7",
+            "Bồn tắm",
+            "Máy pha cà phê",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 38 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Ban công riêng",
+          "roomTypeLabel": "Deluxe",
+          "price": 1370000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "View thành phố",
+            "Minibar",
+            "TV màn hình phẳng",
+            "Vòi sen đứng",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Deluxe Ban công riêng rộng 33 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Ban công riêng",
+          "roomTypeLabel": "Suite",
+          "price": 3680000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê",
+            "View biển",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Suite Ban công riêng rộng 65 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Tầng cao",
+          "roomTypeLabel": "Twin",
+          "price": 810000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "View thành phố",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ",
+            "Bồn tắm",
+            "Két an toàn"
+          ],
+          "description": "Phòng Twin Tầng cao rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, View thành phố cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng núi",
+          "roomTypeLabel": "Standard",
+          "price": 590000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "Minibar",
+            "Ban công riêng",
+            "View thành phố"
+          ],
+          "description": "Phòng Standard Hướng núi rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Góc yên tĩnh",
+          "roomTypeLabel": "Deluxe",
+          "price": 1830000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Minibar",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn"
+          ],
+          "description": "Phòng Deluxe Góc yên tĩnh rộng 36 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng biển",
+          "roomTypeLabel": "Deluxe",
+          "price": 1840000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-3-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Vòi sen đứng",
+            "View biển",
+            "View thành phố",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Két an toàn",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Deluxe Hướng biển rộng 38 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Hồ Gươm",
+      "address": "16 Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-4/640/420",
+      "latitude": "21.026615",
+      "longitude": "105.852990",
+      "provinceName": "Hà Nội",
+      "wardName": "Hoàn Kiếm",
+      "rooms": [
+        {
+          "name": "Superior Hướng núi",
+          "roomTypeLabel": "Superior",
+          "price": 1110000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Máy pha cà phê",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Superior Hướng núi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Gần hồ bơi",
+          "roomTypeLabel": "Standard",
+          "price": 860000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Vòi sen đứng",
+            "Máy pha cà phê",
+            "Dịch vụ phòng 24/7",
+            "Bồn tắm",
+            "Két an toàn",
+            "Minibar"
+          ],
+          "description": "Phòng Standard Gần hồ bơi rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Gần hồ bơi",
+          "roomTypeLabel": "Standard",
+          "price": 530000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Dịch vụ phòng 24/7",
+            "Không hút thuốc",
+            "Máy pha cà phê",
+            "TV màn hình phẳng",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Standard Gần hồ bơi rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Bàn làm việc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 960000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Điều hòa nhiệt độ",
+            "View biển",
+            "Dịch vụ phòng 24/7",
+            "Minibar",
+            "Két an toàn",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 30 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng phố",
+          "roomTypeLabel": "Deluxe",
+          "price": 1470000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Deluxe Hướng phố rộng 38 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Ban công riêng",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2140000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Máy pha cà phê",
+            "Két an toàn",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Phòng Gia đình Ban công riêng rộng 53 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng phố",
+          "roomTypeLabel": "Twin",
+          "price": 1090000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "TV màn hình phẳng",
+            "Vòi sen đứng",
+            "View biển",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ",
+            "Két an toàn"
+          ],
+          "description": "Phòng Twin Hướng phố rộng 30 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Góc yên tĩnh",
+          "roomTypeLabel": "Twin",
+          "price": 930000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-4-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "View biển",
+            "Minibar",
+            "Vòi sen đứng",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Twin Góc yên tĩnh rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Tây Hồ Bên Hồ",
+      "address": "75 Xuân Diệu, Tây Hồ, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-5/640/420",
+      "latitude": "21.059597",
+      "longitude": "105.819169",
+      "provinceName": "Hà Nội",
+      "wardName": "Tây Hồ",
+      "rooms": [
+        {
+          "name": "Superior Hướng phố",
+          "roomTypeLabel": "Superior",
+          "price": 1020000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-5-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "Ban công riêng",
+            "View biển",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Superior Hướng phố rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Ban công riêng",
+          "roomTypeLabel": "Suite",
+          "price": 3700000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-5-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Vòi sen đứng",
+            "View biển",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Suite Ban công riêng rộng 55 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Tầng cao",
+          "roomTypeLabel": "Twin",
+          "price": 1030000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-5-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Máy pha cà phê",
+            "Vòi sen đứng",
+            "Minibar",
+            "Két an toàn",
+            "View thành phố"
+          ],
+          "description": "Phòng Twin Tầng cao rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1530000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-5-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Bồn tắm",
+            "Dịch vụ phòng 24/7",
+            "View thành phố"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 30 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Ban công riêng",
+          "roomTypeLabel": "Deluxe",
+          "price": 1590000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-5-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "View thành phố",
+            "Két an toàn",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Deluxe Ban công riêng rộng 32 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Homestay Mây Trắng Tây Hồ",
+      "address": "175 Quảng An, Tây Hồ, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-6/640/420",
+      "latitude": "21.060354",
+      "longitude": "105.818342",
+      "provinceName": "Hà Nội",
+      "wardName": "Tây Hồ",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1730000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 32 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Gần hồ bơi",
+          "roomTypeLabel": "Standard",
+          "price": 640000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "TV màn hình phẳng",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Máy pha cà phê",
+            "Dịch vụ phòng 24/7",
+            "View biển"
+          ],
+          "description": "Phòng Standard Gần hồ bơi rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng núi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2490000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Máy pha cà phê",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng núi rộng 46 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng phố",
+          "roomTypeLabel": "Standard",
+          "price": 870000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Máy pha cà phê",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Standard Hướng phố rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Tầng cao",
+          "roomTypeLabel": "Deluxe",
+          "price": 1870000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Ban công riêng",
+            "View biển",
+            "Két an toàn",
+            "Bàn làm việc",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Deluxe Tầng cao rộng 32 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng vườn",
+          "roomTypeLabel": "Suite",
+          "price": 3810000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "View biển",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Máy pha cà phê",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Suite Hướng vườn rộng 53 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Tầng cao",
+          "roomTypeLabel": "Deluxe",
+          "price": 1380000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7",
+            "Máy pha cà phê",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Deluxe Tầng cao rộng 38 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Gần hồ bơi",
+          "roomTypeLabel": "Twin",
+          "price": 1060000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-6-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Két an toàn",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Twin Gần hồ bơi rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Ba Đình Xưa",
+      "address": "25 Phan Đình Phùng, Ba Đình, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-7/640/420",
+      "latitude": "21.041824",
+      "longitude": "105.840570",
+      "provinceName": "Hà Nội",
+      "wardName": "Ba Đình",
+      "rooms": [
+        {
+          "name": "Phòng Gia đình Hướng núi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2680000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-7-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Dịch vụ phòng 24/7",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng núi rộng 43 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Gần hồ bơi",
+          "roomTypeLabel": "Superior",
+          "price": 940000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-7-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "TV màn hình phẳng",
+            "View biển",
+            "Máy pha cà phê",
+            "Không hút thuốc",
+            "Két an toàn"
+          ],
+          "description": "Phòng Superior Gần hồ bơi rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng phố",
+          "roomTypeLabel": "Deluxe",
+          "price": 2170000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-7-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Điều hòa nhiệt độ",
+            "View thành phố",
+            "Minibar",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Deluxe Hướng phố rộng 38 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Gần hồ bơi",
+          "roomTypeLabel": "Superior",
+          "price": 1280000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-7-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "View biển",
+            "Dịch vụ phòng 24/7",
+            "Minibar"
+          ],
+          "description": "Phòng Superior Gần hồ bơi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng phố",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2460000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-7-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "TV màn hình phẳng",
+            "Dịch vụ phòng 24/7",
+            "Bàn làm việc",
+            "Minibar",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng phố rộng 49 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng biển",
+          "roomTypeLabel": "Standard",
+          "price": 540000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-7-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Minibar",
+            "Máy pha cà phê",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Standard Hướng biển rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Đống Đa Hòa Bình",
+      "address": "110 Tôn Đức Thắng, Đống Đa, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-8/640/420",
+      "latitude": "21.033015",
+      "longitude": "105.831652",
+      "provinceName": "Hà Nội",
+      "wardName": "Đống Đa",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1450000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Bàn làm việc",
+            "Minibar"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 35 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng núi",
+          "roomTypeLabel": "Suite",
+          "price": 4940000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "View biển",
+            "Két an toàn",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Suite Hướng núi rộng 65 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng biển",
+          "roomTypeLabel": "Suite",
+          "price": 4430000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "View biển",
+            "View thành phố",
+            "Minibar"
+          ],
+          "description": "Phòng Suite Hướng biển rộng 58 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng vườn",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1770000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Minibar",
+            "Không hút thuốc",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng vườn rộng 56 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 910000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Két an toàn",
+            "View biển",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng biển",
+          "roomTypeLabel": "Superior",
+          "price": 1040000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Không hút thuốc",
+            "View biển",
+            "Vòi sen đứng",
+            "View thành phố",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Superior Hướng biển rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng vườn",
+          "roomTypeLabel": "Deluxe",
+          "price": 1560000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ",
+            "Ban công riêng",
+            "Máy pha cà phê",
+            "Bồn tắm",
+            "View thành phố"
+          ],
+          "description": "Phòng Deluxe Hướng vườn rộng 33 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng biển",
+          "roomTypeLabel": "Standard",
+          "price": 880000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-8-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "View thành phố",
+            "View biển",
+            "Bàn làm việc",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Standard Hướng biển rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Hai Bà Trưng Trung Tâm",
+      "address": "64 Bà Triệu, Hai Bà Trưng, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-9/640/420",
+      "latitude": "21.015725",
+      "longitude": "105.849388",
+      "provinceName": "Hà Nội",
+      "wardName": "Hai Bà Trưng",
+      "rooms": [
+        {
+          "name": "Twin Góc yên tĩnh",
+          "roomTypeLabel": "Twin",
+          "price": 950000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-9-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Dịch vụ phòng 24/7",
+            "Vòi sen đứng",
+            "Máy pha cà phê",
+            "Két an toàn"
+          ],
+          "description": "Phòng Twin Góc yên tĩnh rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Ban công riêng",
+          "roomTypeLabel": "Standard",
+          "price": 510000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-9-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "View thành phố",
+            "Bồn tắm",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Standard Ban công riêng rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, View thành phố cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng phố",
+          "roomTypeLabel": "Suite",
+          "price": 4240000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-9-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "View thành phố",
+            "Điều hòa nhiệt độ",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Suite Hướng phố rộng 50 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Bàn làm việc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng vườn",
+          "roomTypeLabel": "Superior",
+          "price": 1150000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-9-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê",
+            "Bồn tắm",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Superior Hướng vườn rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng vườn",
+          "roomTypeLabel": "Standard",
+          "price": 670000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-9-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Máy pha cà phê",
+            "Két an toàn"
+          ],
+          "description": "Phòng Standard Hướng vườn rộng 20 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, View thành phố cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 780000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-9-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Ban công riêng",
+            "Không hút thuốc",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Sông Hồng",
+      "address": "135 Phạm Hùng, Từ Liêm, Hà Nội",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-10/640/420",
+      "latitude": "21.029592",
+      "longitude": "105.780953",
+      "provinceName": "Hà Nội",
+      "wardName": "Từ Liêm",
+      "rooms": [
+        {
+          "name": "Suite Hướng vườn",
+          "roomTypeLabel": "Suite",
+          "price": 2900000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-10-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Bàn làm việc",
+            "Minibar",
+            "TV màn hình phẳng",
+            "Két an toàn"
+          ],
+          "description": "Phòng Suite Hướng vườn rộng 69 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Bàn làm việc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng núi",
+          "roomTypeLabel": "Superior",
+          "price": 890000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-10-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Vòi sen đứng",
+            "Không hút thuốc",
+            "TV màn hình phẳng",
+            "Minibar"
+          ],
+          "description": "Phòng Superior Hướng núi rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Ban công riêng",
+          "roomTypeLabel": "Twin",
+          "price": 1080000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-10-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Không hút thuốc",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Twin Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Gần hồ bơi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1560000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-10-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "View biển",
+            "Máy pha cà phê",
+            "View thành phố",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Phòng Gia đình Gần hồ bơi rộng 50 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng biển",
+          "roomTypeLabel": "Suite",
+          "price": 4480000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-10-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Điều hòa nhiệt độ",
+            "View thành phố",
+            "View biển",
+            "Vòi sen đứng",
+            "Máy pha cà phê",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Suite Hướng biển rộng 60 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Góc yên tĩnh",
+          "roomTypeLabel": "Deluxe",
+          "price": 1510000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-10-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Két an toàn",
+            "Ban công riêng",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Deluxe Góc yên tĩnh rộng 35 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Phố Cổ Hội An",
+      "address": "19 Trần Phú, Hội An, Đà Nẵng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-11/640/420",
+      "latitude": "15.853001",
+      "longitude": "108.301836",
+      "provinceName": "Đà Nẵng",
+      "wardName": "Hội An",
+      "rooms": [
+        {
+          "name": "Standard Tầng cao",
+          "roomTypeLabel": "Standard",
+          "price": 830000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "Máy pha cà phê",
+            "View biển"
+          ],
+          "description": "Phòng Standard Tầng cao rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Ban công riêng",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1710000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Minibar",
+            "Máy pha cà phê",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Phòng Gia đình Ban công riêng rộng 50 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Ban công riêng",
+          "roomTypeLabel": "Standard",
+          "price": 620000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "View thành phố",
+            "Minibar"
+          ],
+          "description": "Phòng Standard Ban công riêng rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Gần hồ bơi",
+          "roomTypeLabel": "Standard",
+          "price": 610000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "View thành phố"
+          ],
+          "description": "Phòng Standard Gần hồ bơi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng vườn",
+          "roomTypeLabel": "Superior",
+          "price": 890000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Ban công riêng",
+            "View thành phố",
+            "Bàn làm việc",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Superior Hướng vườn rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng biển",
+          "roomTypeLabel": "Twin",
+          "price": 780000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Minibar",
+            "Dịch vụ phòng 24/7",
+            "Không hút thuốc",
+            "View thành phố"
+          ],
+          "description": "Phòng Twin Hướng biển rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng biển",
+          "roomTypeLabel": "Superior",
+          "price": 1230000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "Không hút thuốc",
+            "View thành phố",
+            "View biển",
+            "Minibar",
+            "Máy pha cà phê",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Superior Hướng biển rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng phố",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1960000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-11-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê",
+            "Minibar",
+            "Két an toàn",
+            "Bồn tắm",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng phố rộng 47 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Nhà nghỉ Đèn Lồng",
+      "address": "126 Nguyễn Thái Học, Hội An, Đà Nẵng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-12/640/420",
+      "latitude": "15.916795",
+      "longitude": "108.314020",
+      "provinceName": "Đà Nẵng",
+      "wardName": "Hội An",
+      "rooms": [
+        {
+          "name": "Phòng Gia đình Gần hồ bơi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1870000,
+          "capacity": 6,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-12-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Máy pha cà phê",
+            "Vòi sen đứng",
+            "View biển",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Phòng Gia đình Gần hồ bơi rộng 45 m², phù hợp cho tối đa 6 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Góc yên tĩnh",
+          "roomTypeLabel": "Deluxe",
+          "price": 2020000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-12-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "View biển",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Deluxe Góc yên tĩnh rộng 38 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng núi",
+          "roomTypeLabel": "Superior",
+          "price": 1070000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-12-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Minibar",
+            "Ban công riêng",
+            "Bàn làm việc",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Superior Hướng núi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng phố",
+          "roomTypeLabel": "Standard",
+          "price": 800000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-12-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Vòi sen đứng",
+            "View thành phố",
+            "Minibar",
+            "TV màn hình phẳng",
+            "Bàn làm việc",
+            "Máy pha cà phê",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Standard Hướng phố rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, View thành phố cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng phố",
+          "roomTypeLabel": "Superior",
+          "price": 1060000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-12-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Không hút thuốc",
+            "View biển",
+            "Bàn làm việc",
+            "View thành phố",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Superior Hướng phố rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khu nghỉ dưỡng Biển An Bàng",
+      "address": "147 An Bàng, Hội An, Đà Nẵng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-13/640/420",
+      "latitude": "15.846314",
+      "longitude": "108.301346",
+      "provinceName": "Đà Nẵng",
+      "wardName": "Hội An",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng biển",
+          "roomTypeLabel": "Deluxe",
+          "price": 1520000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Điều hòa nhiệt độ",
+            "Bàn làm việc",
+            "View biển",
+            "Ban công riêng",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Deluxe Hướng biển rộng 36 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Ban công riêng",
+          "roomTypeLabel": "Deluxe",
+          "price": 1920000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Deluxe Ban công riêng rộng 33 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Tầng cao",
+          "roomTypeLabel": "Suite",
+          "price": 4750000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Két an toàn",
+            "Bàn làm việc",
+            "View thành phố",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Suite Tầng cao rộng 55 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Tầng cao",
+          "roomTypeLabel": "Suite",
+          "price": 4580000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Không hút thuốc",
+            "Dịch vụ phòng 24/7",
+            "Minibar",
+            "Ban công riêng",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Suite Tầng cao rộng 53 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Góc yên tĩnh",
+          "roomTypeLabel": "Deluxe",
+          "price": 1590000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Máy pha cà phê",
+            "View biển",
+            "Minibar"
+          ],
+          "description": "Phòng Deluxe Góc yên tĩnh rộng 38 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng núi",
+          "roomTypeLabel": "Twin",
+          "price": 1090000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Máy pha cà phê",
+            "Điều hòa nhiệt độ",
+            "Bàn làm việc",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Twin Hướng núi rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng phố",
+          "roomTypeLabel": "Suite",
+          "price": 4510000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Suite Hướng phố rộng 54 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng núi",
+          "roomTypeLabel": "Twin",
+          "price": 870000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-13-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Vòi sen đứng",
+            "Minibar"
+          ],
+          "description": "Phòng Twin Hướng núi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Ngũ Hành Sơn",
+      "address": "117 Trường Sa, Ngũ Hành Sơn, Đà Nẵng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-14/640/420",
+      "latitude": "16.048721",
+      "longitude": "108.248801",
+      "provinceName": "Đà Nẵng",
+      "wardName": "Ngũ Hành Sơn",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1450000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Bàn làm việc",
+            "Minibar"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 35 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng núi",
+          "roomTypeLabel": "Suite",
+          "price": 4940000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "View biển",
+            "Két an toàn",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Suite Hướng núi rộng 65 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng biển",
+          "roomTypeLabel": "Suite",
+          "price": 4430000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "View biển",
+            "View thành phố",
+            "Minibar"
+          ],
+          "description": "Phòng Suite Hướng biển rộng 58 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng vườn",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1770000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Minibar",
+            "Không hút thuốc",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng vườn rộng 56 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 910000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Két an toàn",
+            "View biển",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng biển",
+          "roomTypeLabel": "Superior",
+          "price": 1040000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Không hút thuốc",
+            "View biển",
+            "Vòi sen đứng",
+            "View thành phố",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Superior Hướng biển rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng vườn",
+          "roomTypeLabel": "Deluxe",
+          "price": 1560000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ",
+            "Ban công riêng",
+            "Máy pha cà phê",
+            "Bồn tắm",
+            "View thành phố"
+          ],
+          "description": "Phòng Deluxe Hướng vườn rộng 33 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng biển",
+          "roomTypeLabel": "Standard",
+          "price": 880000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-14-7/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "View thành phố",
+            "View biển",
+            "Bàn làm việc",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Standard Hướng biển rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Sông Hàn",
+      "address": "16 Võ Nguyên Giáp, Ngũ Hành Sơn, Đà Nẵng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-15/640/420",
+      "latitude": "16.019420",
+      "longitude": "108.236857",
+      "provinceName": "Đà Nẵng",
+      "wardName": "Ngũ Hành Sơn",
+      "rooms": [
+        {
+          "name": "Phòng Gia đình Ban công riêng",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2490000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-15-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "View thành phố",
+            "Điều hòa nhiệt độ",
+            "Không hút thuốc",
+            "Máy pha cà phê",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Phòng Gia đình Ban công riêng rộng 52 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng biển",
+          "roomTypeLabel": "Twin",
+          "price": 850000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-15-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Két an toàn",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Twin Hướng biển rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Gần hồ bơi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2440000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-15-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Minibar",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Phòng Gia đình Gần hồ bơi rộng 49 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Tầng cao",
+          "roomTypeLabel": "Superior",
+          "price": 1110000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-15-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "Máy pha cà phê",
+            "Minibar",
+            "Ban công riêng",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Superior Tầng cao rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Đèo Hải Vân",
+      "address": "184 Nguyễn Tất Thành, Hải Vân, Đà Nẵng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-16/640/420",
+      "latitude": "16.001177",
+      "longitude": "108.003945",
+      "provinceName": "Đà Nẵng",
+      "wardName": "Hải Vân",
+      "rooms": [
+        {
+          "name": "Phòng Gia đình Tầng cao",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1890000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-16-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ",
+            "View biển",
+            "Vòi sen đứng",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Phòng Gia đình Tầng cao rộng 49 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng phố",
+          "roomTypeLabel": "Superior",
+          "price": 840000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-16-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Máy pha cà phê",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "Két an toàn",
+            "Ban công riêng",
+            "Bồn tắm",
+            "Minibar"
+          ],
+          "description": "Phòng Superior Hướng phố rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng vườn",
+          "roomTypeLabel": "Superior",
+          "price": 1250000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-16-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "View biển",
+            "Bàn làm việc",
+            "Ban công riêng",
+            "Vòi sen đứng",
+            "Minibar"
+          ],
+          "description": "Phòng Superior Hướng vườn rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng phố",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1510000,
+          "capacity": 6,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-16-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "TV màn hình phẳng",
+            "Không hút thuốc",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Điều hòa nhiệt độ",
+            "Minibar"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng phố rộng 53 m², phù hợp cho tối đa 6 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Góc yên tĩnh",
+          "roomTypeLabel": "Standard",
+          "price": 850000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-16-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Vòi sen đứng",
+            "Ban công riêng",
+            "Máy pha cà phê",
+            "View thành phố",
+            "Két an toàn",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Standard Góc yên tĩnh rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng vườn",
+          "roomTypeLabel": "Standard",
+          "price": 580000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-16-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Minibar",
+            "Bàn làm việc",
+            "Dịch vụ phòng 24/7",
+            "Ban công riêng",
+            "Két an toàn"
+          ],
+          "description": "Phòng Standard Hướng vườn rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Sài Gòn Xanh",
+      "address": "44 Nguyễn Thị Minh Khai, Phú An, Hồ Chí Minh",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-17/640/420",
+      "latitude": "10.789096",
+      "longitude": "106.692776",
+      "provinceName": "Hồ Chí Minh",
+      "wardName": "Phú An",
+      "rooms": [
+        {
+          "name": "Superior Ban công riêng",
+          "roomTypeLabel": "Superior",
+          "price": 1090000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-17-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Máy pha cà phê",
+            "Dịch vụ phòng 24/7",
+            "View thành phố",
+            "Không hút thuốc",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Superior Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Ban công riêng",
+          "roomTypeLabel": "Deluxe",
+          "price": 2090000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-17-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê",
+            "View thành phố",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Deluxe Ban công riêng rộng 39 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Tầng cao",
+          "roomTypeLabel": "Standard",
+          "price": 580000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-17-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "View biển",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Bồn tắm",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Standard Tầng cao rộng 23 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Góc yên tĩnh",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1910000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-17-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Máy pha cà phê",
+            "Vòi sen đứng",
+            "Minibar",
+            "Điều hòa nhiệt độ",
+            "View biển"
+          ],
+          "description": "Phòng Phòng Gia đình Góc yên tĩnh rộng 43 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Ban công riêng",
+          "roomTypeLabel": "Twin",
+          "price": 1060000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-17-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "TV màn hình phẳng",
+            "View biển",
+            "Không hút thuốc",
+            "Minibar",
+            "View thành phố"
+          ],
+          "description": "Phòng Twin Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng phố",
+          "roomTypeLabel": "Twin",
+          "price": 1060000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-17-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Minibar",
+            "Ban công riêng",
+            "View thành phố",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Twin Hướng phố rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Bến Thành",
+      "address": "190 Điện Biên Phủ, Bình Thạnh, Hồ Chí Minh",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-18/640/420",
+      "latitude": "10.795950",
+      "longitude": "106.718746",
+      "provinceName": "Hồ Chí Minh",
+      "wardName": "Bình Thạnh",
+      "rooms": [
+        {
+          "name": "Standard Tầng cao",
+          "roomTypeLabel": "Standard",
+          "price": 830000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-18-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "Máy pha cà phê",
+            "View biển"
+          ],
+          "description": "Phòng Standard Tầng cao rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Ban công riêng",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1710000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-18-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Minibar",
+            "Máy pha cà phê",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Phòng Gia đình Ban công riêng rộng 50 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Ban công riêng",
+          "roomTypeLabel": "Standard",
+          "price": 620000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-18-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "View thành phố",
+            "Minibar"
+          ],
+          "description": "Phòng Standard Ban công riêng rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Gần hồ bơi",
+          "roomTypeLabel": "Standard",
+          "price": 610000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-18-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "View thành phố"
+          ],
+          "description": "Phòng Standard Gần hồ bơi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng vườn",
+          "roomTypeLabel": "Superior",
+          "price": 890000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-18-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Ban công riêng",
+            "View thành phố",
+            "Bàn làm việc",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Superior Hướng vườn rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Nhà nghỉ Hoa Mai",
+      "address": "43 Nguyễn An Ninh, Dĩ An, Hồ Chí Minh",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-19/640/420",
+      "latitude": "10.775183",
+      "longitude": "106.709335",
+      "provinceName": "Hồ Chí Minh",
+      "wardName": "Dĩ An",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1450000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-19-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Bàn làm việc",
+            "Minibar"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 35 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng núi",
+          "roomTypeLabel": "Suite",
+          "price": 4940000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-19-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "View biển",
+            "Két an toàn",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Suite Hướng núi rộng 65 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng biển",
+          "roomTypeLabel": "Suite",
+          "price": 4430000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-19-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "View biển",
+            "View thành phố",
+            "Minibar"
+          ],
+          "description": "Phòng Suite Hướng biển rộng 58 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng vườn",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1770000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-19-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Minibar",
+            "Không hút thuốc",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng vườn rộng 56 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khu nghỉ dưỡng Hồ Tràm Biển Xanh",
+      "address": "141 Hồ Tràm, Hồ Tràm, Hồ Chí Minh",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-20/640/420",
+      "latitude": "10.465913",
+      "longitude": "107.448223",
+      "provinceName": "Hồ Chí Minh",
+      "wardName": "Hồ Tràm",
+      "rooms": [
+        {
+          "name": "Suite Hướng vườn",
+          "roomTypeLabel": "Suite",
+          "price": 3540000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Két an toàn",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Bồn tắm",
+            "View thành phố"
+          ],
+          "description": "Phòng Suite Hướng vườn rộng 58 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Ban công riêng",
+          "roomTypeLabel": "Superior",
+          "price": 820000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Ban công riêng",
+            "Bàn làm việc",
+            "Dịch vụ phòng 24/7",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Superior Ban công riêng rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Tầng cao",
+          "roomTypeLabel": "Standard",
+          "price": 760000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "View thành phố",
+            "Dịch vụ phòng 24/7",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Standard Tầng cao rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng núi",
+          "roomTypeLabel": "Suite",
+          "price": 2780000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "View biển",
+            "Bàn làm việc",
+            "Két an toàn",
+            "Minibar",
+            "Ban công riêng",
+            "Vòi sen đứng",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Suite Hướng núi rộng 73 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Gần hồ bơi",
+          "roomTypeLabel": "Suite",
+          "price": 3110000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "View biển",
+            "Bàn làm việc",
+            "Két an toàn",
+            "Ban công riêng",
+            "Không hút thuốc",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Suite Gần hồ bơi rộng 71 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng núi",
+          "roomTypeLabel": "Standard",
+          "price": 770000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Két an toàn",
+            "Ban công riêng",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Standard Hướng núi rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Ban công riêng",
+          "roomTypeLabel": "Superior",
+          "price": 1220000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-20-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Két an toàn",
+            "Không hút thuốc",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Superior Ban công riêng rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Lái Thiêu Vườn Trái Cây",
+      "address": "60 Phan Đình Phùng, Lái Thiêu, Hồ Chí Minh",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-21/640/420",
+      "latitude": "10.764151",
+      "longitude": "106.685092",
+      "provinceName": "Hồ Chí Minh",
+      "wardName": "Lái Thiêu",
+      "rooms": [
+        {
+          "name": "Standard Ban công riêng",
+          "roomTypeLabel": "Standard",
+          "price": 650000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "View biển",
+            "View thành phố",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Standard Ban công riêng rộng 23 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Góc yên tĩnh",
+          "roomTypeLabel": "Suite",
+          "price": 3060000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "View thành phố",
+            "Điều hòa nhiệt độ",
+            "Bồn tắm",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Suite Góc yên tĩnh rộng 60 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, View thành phố cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Ban công riêng",
+          "roomTypeLabel": "Twin",
+          "price": 720000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Bàn làm việc",
+            "View thành phố",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Twin Ban công riêng rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Tầng cao",
+          "roomTypeLabel": "Suite",
+          "price": 4950000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "TV màn hình phẳng",
+            "View biển",
+            "Két an toàn",
+            "Minibar",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Suite Tầng cao rộng 68 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Góc yên tĩnh",
+          "roomTypeLabel": "Suite",
+          "price": 3110000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Ban công riêng",
+            "View biển",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Suite Góc yên tĩnh rộng 61 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng núi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2300000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "TV màn hình phẳng",
+            "Máy pha cà phê",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "View thành phố",
+            "Dịch vụ phòng 24/7",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng núi rộng 55 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Ban công riêng",
+          "roomTypeLabel": "Suite",
+          "price": 3720000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-21-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn",
+            "View thành phố",
+            "Điều hòa nhiệt độ",
+            "Vòi sen đứng",
+            "Không hút thuốc",
+            "View biển"
+          ],
+          "description": "Phòng Suite Ban công riêng rộng 58 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Thủ Dầu Một",
+      "address": "4 Bạch Đằng, Thủ Dầu Một, Hồ Chí Minh",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-22/640/420",
+      "latitude": "10.767664",
+      "longitude": "106.690210",
+      "provinceName": "Hồ Chí Minh",
+      "wardName": "Thủ Dầu Một",
+      "rooms": [
+        {
+          "name": "Phòng Gia đình Gần hồ bơi",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2020000,
+          "capacity": 6,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-22-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Máy pha cà phê",
+            "Két an toàn",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Phòng Gia đình Gần hồ bơi rộng 47 m², phù hợp cho tối đa 6 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Góc yên tĩnh",
+          "roomTypeLabel": "Superior",
+          "price": 850000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-22-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Minibar",
+            "Vòi sen đứng",
+            "Không hút thuốc",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Superior Góc yên tĩnh rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng biển",
+          "roomTypeLabel": "Superior",
+          "price": 1030000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-22-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Minibar",
+            "TV màn hình phẳng",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Superior Hướng biển rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Góc yên tĩnh",
+          "roomTypeLabel": "Twin",
+          "price": 860000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-22-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn",
+            "View thành phố",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Twin Góc yên tĩnh rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng phố",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1700000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-22-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "Bàn làm việc",
+            "Minibar",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "View thành phố",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng phố rộng 44 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Biển Nha Trang",
+      "address": "38 Trần Phú, Nha Trang, Khánh Hoà",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-23/640/420",
+      "latitude": "12.247649",
+      "longitude": "109.192459",
+      "provinceName": "Khánh Hoà",
+      "wardName": "Nha Trang",
+      "rooms": [
+        {
+          "name": "Standard Tầng cao",
+          "roomTypeLabel": "Standard",
+          "price": 830000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-23-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "Máy pha cà phê",
+            "View biển"
+          ],
+          "description": "Phòng Standard Tầng cao rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Ban công riêng",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1710000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-23-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Minibar",
+            "Máy pha cà phê",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Phòng Gia đình Ban công riêng rộng 50 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Ban công riêng",
+          "roomTypeLabel": "Standard",
+          "price": 620000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-23-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "View thành phố",
+            "Minibar"
+          ],
+          "description": "Phòng Standard Ban công riêng rộng 21 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Gần hồ bơi",
+          "roomTypeLabel": "Standard",
+          "price": 610000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-23-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "View thành phố"
+          ],
+          "description": "Phòng Standard Gần hồ bơi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khu nghỉ dưỡng Vịnh Cam Ranh",
+      "address": "177 Nguyễn Tất Thành, Cam Ranh, Khánh Hoà",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-24/640/420",
+      "latitude": "12.000277",
+      "longitude": "109.200878",
+      "provinceName": "Khánh Hoà",
+      "wardName": "Cam Ranh",
+      "rooms": [
+        {
+          "name": "Standard Hướng biển",
+          "roomTypeLabel": "Standard",
+          "price": 630000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-24-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Két an toàn",
+            "TV màn hình phẳng",
+            "Dịch vụ phòng 24/7",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Minibar"
+          ],
+          "description": "Phòng Standard Hướng biển rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng vườn",
+          "roomTypeLabel": "Superior",
+          "price": 950000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-24-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Két an toàn",
+            "View thành phố"
+          ],
+          "description": "Phòng Superior Hướng vườn rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Tầng cao",
+          "roomTypeLabel": "Standard",
+          "price": 520000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-24-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Minibar",
+            "Ban công riêng",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Standard Tầng cao rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 970000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-24-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Bồn tắm",
+            "Minibar",
+            "Dịch vụ phòng 24/7",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng biển",
+          "roomTypeLabel": "Suite",
+          "price": 3590000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-24-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Máy pha cà phê",
+            "Két an toàn",
+            "Không hút thuốc",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Suite Hướng biển rộng 54 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Đảo Ngọc Phú Quốc",
+      "address": "117 Trần Hưng Đạo, Phú Quốc, An Giang",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-25/640/420",
+      "latitude": "10.036602",
+      "longitude": "104.017240",
+      "provinceName": "An Giang",
+      "wardName": "Phú Quốc",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng phố",
+          "roomTypeLabel": "Deluxe",
+          "price": 2030000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-25-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Máy pha cà phê",
+            "Ban công riêng",
+            "Dịch vụ phòng 24/7",
+            "Két an toàn"
+          ],
+          "description": "Phòng Deluxe Hướng phố rộng 40 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Tầng cao",
+          "roomTypeLabel": "Deluxe",
+          "price": 1570000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-25-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Không hút thuốc",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Deluxe Tầng cao rộng 33 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Tầng cao",
+          "roomTypeLabel": "Superior",
+          "price": 820000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-25-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Minibar",
+            "Máy pha cà phê",
+            "View thành phố",
+            "Két an toàn"
+          ],
+          "description": "Phòng Superior Tầng cao rộng 29 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Minibar, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Ban công riêng",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2270000,
+          "capacity": 6,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-25-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7",
+            "Minibar",
+            "Vòi sen đứng",
+            "View biển",
+            "Bồn tắm"
+          ],
+          "description": "Phòng Phòng Gia đình Ban công riêng rộng 53 m², phù hợp cho tối đa 6 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Homestay Rừng Tràm Phú Quốc",
+      "address": "27 Cửa Lấp, Phú Quốc, An Giang",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-26/640/420",
+      "latitude": "10.035383",
+      "longitude": "104.015139",
+      "provinceName": "An Giang",
+      "wardName": "Phú Quốc",
+      "rooms": [
+        {
+          "name": "Phòng Gia đình Hướng phố",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1850000,
+          "capacity": 6,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Ban công riêng",
+            "Két an toàn",
+            "Bồn tắm",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng phố rộng 45 m², phù hợp cho tối đa 6 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng phố",
+          "roomTypeLabel": "Deluxe",
+          "price": 1930000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "TV màn hình phẳng",
+            "Dịch vụ phòng 24/7",
+            "Bàn làm việc",
+            "Két an toàn"
+          ],
+          "description": "Phòng Deluxe Hướng phố rộng 35 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Ban công riêng",
+          "roomTypeLabel": "Suite",
+          "price": 4730000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Két an toàn",
+            "View biển",
+            "Ban công riêng",
+            "TV màn hình phẳng",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Suite Ban công riêng rộng 59 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Góc yên tĩnh",
+          "roomTypeLabel": "Superior",
+          "price": 1050000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Két an toàn",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Superior Góc yên tĩnh rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Két an toàn cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng phố",
+          "roomTypeLabel": "Superior",
+          "price": 1000000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "TV màn hình phẳng",
+            "Minibar",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Superior Hướng phố rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Gần hồ bơi",
+          "roomTypeLabel": "Suite",
+          "price": 4230000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Máy pha cà phê",
+            "TV màn hình phẳng",
+            "View biển"
+          ],
+          "description": "Phòng Suite Gần hồ bơi rộng 50 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Máy pha cà phê cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Tầng cao",
+          "roomTypeLabel": "Superior",
+          "price": 1040000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-26-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Điều hòa nhiệt độ",
+            "Dịch vụ phòng 24/7",
+            "Không hút thuốc",
+            "Bồn tắm",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Superior Tầng cao rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Điều hòa nhiệt độ, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Mũi Né Đồi Cát",
+      "address": "113 Nguyễn Đình Chiểu, Mũi Né, Lâm Đồng",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-27/640/420",
+      "latitude": "11.934374",
+      "longitude": "108.446498",
+      "provinceName": "Lâm Đồng",
+      "wardName": "Mũi Né",
+      "rooms": [
+        {
+          "name": "Deluxe Hướng biển",
+          "roomTypeLabel": "Deluxe",
+          "price": 1880000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-27-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "TV màn hình phẳng",
+            "Bàn làm việc",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Minibar"
+          ],
+          "description": "Phòng Deluxe Hướng biển rộng 39 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Ban công riêng",
+          "roomTypeLabel": "Deluxe",
+          "price": 1620000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-27-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Minibar",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Deluxe Ban công riêng rộng 39 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng vườn",
+          "roomTypeLabel": "Twin",
+          "price": 990000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-27-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ",
+            "View biển",
+            "Vòi sen đứng",
+            "Minibar"
+          ],
+          "description": "Phòng Twin Hướng vườn rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Góc yên tĩnh",
+          "roomTypeLabel": "Deluxe",
+          "price": 1450000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-27-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "View thành phố",
+            "Máy pha cà phê",
+            "Minibar"
+          ],
+          "description": "Phòng Deluxe Góc yên tĩnh rộng 36 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng núi",
+          "roomTypeLabel": "Standard",
+          "price": 670000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-27-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ",
+            "Vòi sen đứng",
+            "View thành phố",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Standard Hướng núi rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Cố Đô Huế",
+      "address": "146 Lê Lợi, Phú Xuân, Huế",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-28/640/420",
+      "latitude": "16.463579",
+      "longitude": "107.584106",
+      "provinceName": "Huế",
+      "wardName": "Phú Xuân",
+      "rooms": [
+        {
+          "name": "Deluxe Tầng cao",
+          "roomTypeLabel": "Deluxe",
+          "price": 2130000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-28-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Bồn tắm",
+            "Không hút thuốc",
+            "Minibar",
+            "Điều hòa nhiệt độ",
+            "TV màn hình phẳng"
+          ],
+          "description": "Phòng Deluxe Tầng cao rộng 35 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng vườn",
+          "roomTypeLabel": "Standard",
+          "price": 520000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-28-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Ban công riêng",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Standard Hướng vườn rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Góc yên tĩnh",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 2280000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-28-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "TV màn hình phẳng",
+            "Vòi sen đứng",
+            "Két an toàn"
+          ],
+          "description": "Phòng Phòng Gia đình Góc yên tĩnh rộng 50 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Tầng cao",
+          "roomTypeLabel": "Twin",
+          "price": 990000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-28-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Ban công riêng",
+            "Không hút thuốc",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Twin Tầng cao rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Nhà vườn Kim Long",
+      "address": "19 Kim Long, Kim Long, Huế",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-29/640/420",
+      "latitude": "16.465293",
+      "longitude": "107.593592",
+      "provinceName": "Huế",
+      "wardName": "Kim Long",
+      "rooms": [
+        {
+          "name": "Standard Hướng núi",
+          "roomTypeLabel": "Standard",
+          "price": 800000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-29-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ",
+            "Minibar",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Standard Hướng núi rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng vườn",
+          "roomTypeLabel": "Superior",
+          "price": 940000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-29-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Dịch vụ phòng 24/7",
+            "Bàn làm việc",
+            "Điều hòa nhiệt độ",
+            "Không hút thuốc",
+            "View biển",
+            "Két an toàn"
+          ],
+          "description": "Phòng Superior Hướng vườn rộng 25 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Dịch vụ phòng 24/7, Bàn làm việc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Ban công riêng",
+          "roomTypeLabel": "Deluxe",
+          "price": 1450000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-29-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Minibar",
+            "Không hút thuốc",
+            "Bồn tắm",
+            "Bàn làm việc",
+            "Két an toàn"
+          ],
+          "description": "Phòng Deluxe Ban công riêng rộng 34 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Standard Hướng biển",
+          "roomTypeLabel": "Standard",
+          "price": 790000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-29-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Vòi sen đứng",
+            "Bồn tắm",
+            "Minibar",
+            "View thành phố"
+          ],
+          "description": "Phòng Standard Hướng biển rộng 22 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Vòi sen đứng, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Chợ Nổi Cái Răng",
+      "address": "155 Võ Tánh, Cái Răng, Cần Thơ",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-30/640/420",
+      "latitude": "10.017613",
+      "longitude": "105.780488",
+      "provinceName": "Cần Thơ",
+      "wardName": "Cái Răng",
+      "rooms": [
+        {
+          "name": "Deluxe Gần hồ bơi",
+          "roomTypeLabel": "Deluxe",
+          "price": 2170000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-30-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "TV màn hình phẳng",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Deluxe Gần hồ bơi rộng 35 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, TV màn hình phẳng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng biển",
+          "roomTypeLabel": "Twin",
+          "price": 880000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-30-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Không hút thuốc",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Ban công riêng",
+            "View thành phố"
+          ],
+          "description": "Phòng Twin Hướng biển rộng 24 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Gần hồ bơi",
+          "roomTypeLabel": "Superior",
+          "price": 980000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-30-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "View biển",
+            "Vòi sen đứng",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Superior Gần hồ bơi rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Gần hồ bơi",
+          "roomTypeLabel": "Deluxe",
+          "price": 2070000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-30-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Dịch vụ phòng 24/7",
+            "View biển",
+            "Điều hòa nhiệt độ"
+          ],
+          "description": "Phòng Deluxe Gần hồ bơi rộng 34 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng phố",
+          "roomTypeLabel": "Superior",
+          "price": 850000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-30-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "Két an toàn",
+            "Điều hòa nhiệt độ",
+            "View biển"
+          ],
+          "description": "Phòng Superior Hướng phố rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bồn tắm, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng vườn",
+          "roomTypeLabel": "Suite",
+          "price": 3370000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-30-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "View biển",
+            "Không hút thuốc",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Suite Hướng vườn rộng 59 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Ban công riêng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Homestay Bản Lác Mai Châu",
+      "address": "123 Bản Lác, Mai Châu, Phú Thọ",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-31/640/420",
+      "latitude": "20.666493",
+      "longitude": "105.063623",
+      "provinceName": "Phú Thọ",
+      "wardName": "Mai Châu",
+      "rooms": [
+        {
+          "name": "Twin Góc yên tĩnh",
+          "roomTypeLabel": "Twin",
+          "price": 1080000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Twin Góc yên tĩnh rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Hướng phố",
+          "roomTypeLabel": "Suite",
+          "price": 3860000,
+          "capacity": 4,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Vòi sen đứng",
+            "Điều hòa nhiệt độ",
+            "Bồn tắm",
+            "Bàn làm việc",
+            "Ban công riêng"
+          ],
+          "description": "Phòng Suite Hướng phố rộng 71 m², phù hợp cho tối đa 4 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Gần hồ bơi",
+          "roomTypeLabel": "Twin",
+          "price": 940000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Không hút thuốc",
+            "Minibar",
+            "View biển",
+            "Bồn tắm",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Twin Gần hồ bơi rộng 28 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Không hút thuốc, Minibar cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Hướng phố",
+          "roomTypeLabel": "Twin",
+          "price": 920000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Ban công riêng",
+            "TV màn hình phẳng",
+            "Két an toàn",
+            "Bàn làm việc"
+          ],
+          "description": "Phòng Twin Hướng phố rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Ban công riêng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Hướng biển",
+          "roomTypeLabel": "Superior",
+          "price": 930000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Máy pha cà phê",
+            "Không hút thuốc",
+            "Ban công riêng",
+            "Dịch vụ phòng 24/7",
+            "Minibar",
+            "View thành phố",
+            "Két an toàn"
+          ],
+          "description": "Phòng Superior Hướng biển rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Máy pha cà phê, Không hút thuốc cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng vườn",
+          "roomTypeLabel": "Deluxe",
+          "price": 1880000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Bồn tắm",
+            "Vòi sen đứng",
+            "TV màn hình phẳng",
+            "Minibar",
+            "Dịch vụ phòng 24/7",
+            "Máy pha cà phê"
+          ],
+          "description": "Phòng Deluxe Hướng vườn rộng 40 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng phố",
+          "roomTypeLabel": "Deluxe",
+          "price": 1230000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-31-6/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "TV màn hình phẳng",
+            "Điều hòa nhiệt độ",
+            "Ban công riêng",
+            "View thành phố"
+          ],
+          "description": "Phòng Deluxe Hướng phố rộng 33 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, TV màn hình phẳng, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    },
+    {
+      "name": "Khách sạn Sương Mù Sa Pa",
+      "address": "190 Thác Bạc, Lào Cai, Lào Cai",
+      "image": "https://picsum.photos/seed/wengo-vi-hotel-32/640/420",
+      "latitude": "22.333495",
+      "longitude": "103.837153",
+      "provinceName": "Lào Cai",
+      "wardName": "Lào Cai",
+      "rooms": [
+        {
+          "name": "Superior Tầng cao",
+          "roomTypeLabel": "Superior",
+          "price": 990000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-32-0/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "Không hút thuốc",
+            "Máy pha cà phê",
+            "Dịch vụ phòng 24/7"
+          ],
+          "description": "Phòng Superior Tầng cao rộng 27 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Két an toàn, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Superior Gần hồ bơi",
+          "roomTypeLabel": "Superior",
+          "price": 1230000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-32-1/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "View biển",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Superior Gần hồ bơi rộng 26 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, View biển cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Twin Ban công riêng",
+          "roomTypeLabel": "Twin",
+          "price": 850000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-32-2/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "Bàn làm việc",
+            "Bồn tắm",
+            "Điều hòa nhiệt độ",
+            "Vòi sen đứng"
+          ],
+          "description": "Phòng Twin Ban công riêng rộng 30 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, Bàn làm việc, Bồn tắm cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Phòng Gia đình Hướng vườn",
+          "roomTypeLabel": "Phòng Gia đình",
+          "price": 1740000,
+          "capacity": 5,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-32-3/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Điều hòa nhiệt độ",
+            "Vòi sen đứng",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Phòng Gia đình Hướng vườn rộng 48 m², phù hợp cho tối đa 5 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Điều hòa nhiệt độ cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Suite Ban công riêng",
+          "roomTypeLabel": "Suite",
+          "price": 4430000,
+          "capacity": 2,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-32-4/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View biển",
+            "Dịch vụ phòng 24/7",
+            "Ban công riêng",
+            "Điều hòa nhiệt độ",
+            "Bàn làm việc",
+            "Két an toàn",
+            "Vòi sen đứng",
+            "View thành phố"
+          ],
+          "description": "Phòng Suite Ban công riêng rộng 55 m², phù hợp cho tối đa 2 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View biển, Dịch vụ phòng 24/7 cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        },
+        {
+          "name": "Deluxe Hướng núi",
+          "roomTypeLabel": "Deluxe",
+          "price": 1620000,
+          "capacity": 3,
+          "thumbnail": "https://picsum.photos/seed/wengo-vi-room-32-5/640/420",
+          "amenities": [
+            "Wifi miễn phí",
+            "View thành phố",
+            "Vòi sen đứng",
+            "Không hút thuốc"
+          ],
+          "description": "Phòng Deluxe Hướng núi rộng 39 m², phù hợp cho tối đa 3 khách. Không gian được thiết kế hiện đại, đầy đủ tiện nghi với Wifi miễn phí, View thành phố, Vòi sen đứng cùng nhiều tiện ích khác đi kèm.",
+          "allowSmoking": false,
+          "allowPets": false,
+          "cancellationPolicy": true
+        }
+      ]
+    }
+  ]
+}

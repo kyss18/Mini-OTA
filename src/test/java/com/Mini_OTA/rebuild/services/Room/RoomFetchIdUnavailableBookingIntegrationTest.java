@@ -1,12 +1,18 @@
 package com.Mini_OTA.rebuild.services.Room;
 
+import org.junit.jupiter.api.Tag;
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.BookingRoom;
+import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResUnavailableRange;
 import com.Mini_OTA.rebuild.repository.BookingRepository;
+import com.Mini_OTA.rebuild.repository.HotelRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.service.RoomCalendarService;
 import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
@@ -14,7 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -27,9 +35,12 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 // Real DB + real JPQL — the Mockito-based RoomFetchIdUnavailableBookingLocalTest
-// stubs findOverlappingByRoom, so it never exercises the actual
-// "checkIn < :maxDate AND checkOut > :minDate" overlap predicate. This test
-// does, against real Room/Booking rows in a rolled-back transaction.
+// stubs RoomCalendarService.findActive. This test seeds real Room/Booking rows
+// and their room_calendar rows (RoomCalendarService.hold, as BookingService does;
+// docs/modules/Booking/RoomCalendar.md) in a rolled-back transaction, and checks
+// the window [minDate, maxDate) and the merging of consecutive nights.
+// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
+@Tag("mysql")
 @SpringBootTest
 @Transactional
 public class RoomFetchIdUnavailableBookingIntegrationTest {
@@ -39,34 +50,61 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
     private BookingRepository bookingRepository;
     @Autowired
     private RoomService roomService;
+    @Autowired
+    private HotelRepository hotelRepository;
+    @Autowired
+    private RoomTypeRepository roomTypeRepository;
+    @Autowired
+    private RoomCalendarService roomCalendarService;
+
+    // Elasticsearch is not used here; mocked so the context starts without :9200.
+    @MockitoBean
+    private com.Mini_OTA.rebuild.search.repository.HotelSearchRepository hotelSearchRepository;
+    @MockitoBean(name = "checkElasticsearch")
+    private CommandLineRunner checkElasticsearch;
 
     // The booking window RoomService.fetch_id will compute for this run.
     private final LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
     private final LocalDate maxDate = LocalDate.now().plusMonths(2);
 
+    // Room cần hotel + roomType (NOT NULL); giá/đêm nằm ở Room.
     private Room newRoom() {
+        Hotel hotel = new Hotel();
+        hotel.setName("IT Hotel " + UUID.randomUUID());
+        hotel = hotelRepository.save(hotel);
+
+        RoomType type = new RoomType();
+        type.setName("IT Type " + UUID.randomUUID());
+        type.setCapacity(2);
+        type.setThumbnail("https://example.com/it-room.jpg");
+        type.setDescription("integration test room type");
+        type.setCancellationPolicy(true);
+        type.setHotel(hotel);
+        type = roomTypeRepository.save(type);
+
         Room room = new Room();
-        room.setName("IT Room " + UUID.randomUUID());
+        room.setRoomNumber("IT" + UUID.randomUUID().toString().substring(0, 8));
+        room.setHotel(hotel);
+        room.setRoomType(type);
         room.setPrice(new BigDecimal("1000000"));
-        room.setCapacity(2);
-        room.setThumbnail("https://example.com/it-room.jpg");
-        room.setDescription("integration test room");
-        room.setAllowSmoking(false);
-        room.setAllowPets(false);
-        room.setCancellationPolicy(true);
-        // hotel left null — fetch_id never dereferences room.getHotel(); Room.hotel
-        // is nullable in the schema (Database.md).
         return roomRepository.save(room);
     }
 
     private Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut) {
+        return newBooking(room, checkIn, checkOut, PaymentStatus.Pending, LocalDateTime.now().plusHours(1));
+    }
+
+    // Booking + its calendar rows: only statuses that hold the room get rows
+    // (Pending -> expires_at = expirationTime, PROCESSING / Completed -> NULL).
+    private Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut,
+                               PaymentStatus status, LocalDateTime expirationTime) {
         Booking booking = new Booking();
         booking.setCheckIn(checkIn);
         booking.setCheckOut(checkOut);
         booking.setAmount(new BigDecimal("1000000"));
         booking.setBookingDate(LocalDateTime.now());
-        booking.setExpirationTime(LocalDateTime.now().plusHours(1));
-        booking.setPaymentStatus(PaymentStatus.Pending);
+        booking.setExpirationTime(expirationTime);
+        booking.setPaymentStatus(status);
 
         BookingRoom bookingRoom = new BookingRoom();
         bookingRoom.setBooking(booking);
@@ -74,7 +112,11 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         bookingRoom.setPricePerNight(room.getPrice());
         booking.setBookingRooms(List.of(bookingRoom));
 
-        return bookingRepository.save(booking);
+        Booking saved = bookingRepository.saveAndFlush(booking);
+        if (status == PaymentStatus.Pending || status == PaymentStatus.PROCESSING || status == PaymentStatus.Completed) {
+            roomCalendarService.hold(saved);
+        }
+        return saved;
     }
 
     @Test
@@ -93,7 +135,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
 
             assertEquals(minDate, dto.getMinDate());
             assertEquals(maxDate, dto.getMaxDate());
@@ -102,7 +144,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
             List<ResUnavailableRange> ranges = dto.getUnavailableRanges();
             assertEquals(3, ranges.size(), "booking fully before the window must be excluded");
 
-            // ordered by checkIn
+            // ordered by start date
             assertEquals(minDate, ranges.get(0).getStartDate());
             assertEquals(minDate.plusDays(1), ranges.get(0).getEndDate());
             assertEquals(minDate.plusDays(5), ranges.get(1).getStartDate());
@@ -121,7 +163,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
 
             assertTrue(dto.getUnavailableRanges().isEmpty());
         }
@@ -135,21 +177,13 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDTo dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
 
             assertTrue(dto.getUnavailableRanges().isEmpty());
         }
     }
 
     // ---- Chỉ booking còn giữ phòng mới chặn ngày (cancelbooking.md) ----
-
-    private Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut,
-                               PaymentStatus status, LocalDateTime expirationTime) {
-        Booking booking = newBooking(room, checkIn, checkOut);
-        booking.setPaymentStatus(status);
-        booking.setExpirationTime(expirationTime);
-        return bookingRepository.save(booking);
-    }
 
     @Test
     void only_bookings_still_holding_the_room_block_dates() throws Exception {
@@ -187,10 +221,30 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
             assertEquals(1, roomService.fetch_id(room.getId()).getUnavailableRanges().size());
 
+            // Every cancel path releases the calendar (RoomCalendar.md mục 4).
             booking.setPaymentStatus(PaymentStatus.Cancelled);
             bookingRepository.save(booking);
+            roomCalendarService.release(booking);
 
             assertTrue(roomService.fetch_id(room.getId()).getUnavailableRanges().isEmpty());
+        }
+    }
+
+    // Hai booking liền nhau (2->4, 4->6) gộp thành 1 khoảng (RoomCalendar.md mục 5).
+    @Test
+    void adjacent_bookings_are_merged_into_one_range() throws Exception {
+        Room room = newRoom();
+        newBooking(room, minDate.plusDays(2), minDate.plusDays(4));
+        newBooking(room, minDate.plusDays(4), minDate.plusDays(6), PaymentStatus.Completed, LocalDateTime.now().minusHours(1));
+
+        try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
+            jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
+
+            List<ResUnavailableRange> ranges = roomService.fetch_id(room.getId()).getUnavailableRanges();
+
+            assertEquals(1, ranges.size(), ranges.toString());
+            assertEquals(minDate.plusDays(2), ranges.get(0).getStartDate());
+            assertEquals(minDate.plusDays(6), ranges.get(0).getEndDate());
         }
     }
 }

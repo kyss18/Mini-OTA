@@ -15,6 +15,7 @@ import com.Mini_OTA.rebuild.service.BookingCancellationService;
 import com.Mini_OTA.rebuild.service.CaptureTransactionService;
 import com.Mini_OTA.rebuild.service.StripePaymentService;
 import com.Mini_OTA.rebuild.util.AuthorizeUtil;
+import com.Mini_OTA.rebuild.util.CurrentUserHotel;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.stripe.exception.ApiConnectionException;
@@ -67,6 +68,8 @@ public class BookingCancellationServiceTest {
     private StripePaymentService stripePaymentService;
     @Mock
     private CaptureTransactionService captureTransactionService;
+    @Mock
+    private CurrentUserHotel currentUserHotel;
     @InjectMocks
     private BookingCancellationService bookingCancellationService;
 
@@ -280,5 +283,70 @@ public class BookingCancellationServiceTest {
         when(authorizeUtil.check_role_all("BOOKING_CANCEL_ROOM")).thenReturn(true);
 
         assertThrows(Forbidden.class, () -> bookingCancellationService.cancel(1L));
+    }
+
+    // ---------- PATCH /api/v1/manager/bookings/{id}/cancel ----------
+
+    @Test
+    void managerCancel_ownHotelViaBookingHotel_cancels() {
+        Booking booking = booking(PaymentStatus.Pending, null);
+        booking.setHotel(hotel(5L));
+        when(currentUserHotel.currentUserHotelId()).thenReturn(5L);
+        when(captureTransactionService.cancelIfEligible(1L, null)).thenReturn(true);
+
+        assertDoesNotThrow(() -> bookingCancellationService.cancelForManagedHotel(1L));
+        verify(captureTransactionService).cancelIfEligible(1L, null);
+    }
+
+    @Test
+    void managerCancel_legacyBookingWithoutHotel_usesRoomHotel() {
+        booking(PaymentStatus.Pending, null); // room hotel = 1, Booking.hotel null
+        when(currentUserHotel.currentUserHotelId()).thenReturn(1L);
+        when(captureTransactionService.cancelIfEligible(1L, null)).thenReturn(true);
+
+        assertDoesNotThrow(() -> bookingCancellationService.cancelForManagedHotel(1L));
+    }
+
+    @Test
+    void managerCancel_otherHotel_404WithoutCancelling() {
+        Booking booking = booking(PaymentStatus.Pending, null);
+        booking.setHotel(hotel(5L));
+        when(currentUserHotel.currentUserHotelId()).thenReturn(9L);
+
+        assertThrows(NotFound.class, () -> bookingCancellationService.cancelForManagedHotel(1L));
+        verifyNoInteractions(captureTransactionService, stripePaymentService);
+    }
+
+    @Test
+    void managerCancel_noHotel_403() {
+        booking(PaymentStatus.Pending, null);
+        when(currentUserHotel.currentUserHotelId()).thenThrow(new Forbidden("You do not manage any hotel"));
+
+        assertThrows(Forbidden.class, () -> bookingCancellationService.cancelForManagedHotel(1L));
+        verifyNoInteractions(captureTransactionService, stripePaymentService);
+    }
+
+    @Test
+    void managerCancel_alreadyPaid_409() {
+        Booking booking = booking(PaymentStatus.Completed, null);
+        booking.setHotel(hotel(5L));
+        when(currentUserHotel.currentUserHotelId()).thenReturn(5L);
+
+        assertThrows(Confict.class, () -> bookingCancellationService.cancelForManagedHotel(1L));
+        verifyNoInteractions(captureTransactionService, stripePaymentService);
+    }
+
+    @Test
+    void managerCancel_withIntent_cancelsStripeThenBooking() throws Exception {
+        Booking booking = booking(PaymentStatus.Pending, PI);
+        booking.setHotel(hotel(5L));
+        when(currentUserHotel.currentUserHotelId()).thenReturn(5L);
+        when(captureTransactionService.claimCancel(1L, PI)).thenReturn(true);
+        when(stripePaymentService.cancel(PI, 1L)).thenReturn(intent("canceled"));
+        when(captureTransactionService.cancelIfEligible(1L, PI)).thenReturn(true);
+
+        assertDoesNotThrow(() -> bookingCancellationService.cancelForManagedHotel(1L));
+        verify(stripePaymentService).cancel(PI, 1L);
+        verify(captureTransactionService).cancelIfEligible(1L, PI);
     }
 }

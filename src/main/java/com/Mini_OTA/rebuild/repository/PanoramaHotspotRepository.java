@@ -27,8 +27,9 @@ public interface PanoramaHotspotRepository extends JpaRepository<PanoramaHotspot
     // biến mất cùng nhau. Dùng để báo trước khi xoá phòng. Trả về dòng phẳng, CỐ Ý
     // không nạp entity: DB sắp cascade xoá các scene này, entity còn nằm trong
     // persistence context sẽ gây lỗi lúc flush (xem PanoramaSceneRepository.findIdByMediaId).
-    @Query("select s.nameVi as sceneName, r.name as scopeName, h.nameVi as hotspotName "
-            + "from PanoramaHotspot h join h.scene s left join s.room r join h.targetScene t "
+    // Room không còn field name: tên phòng = "<loại phòng> - <số phòng>" (như Room.displayName).
+    @Query("select s.nameVi as sceneName, concat(rt.name, ' - ', r.roomNumber) as scopeName, h.nameVi as hotspotName "
+            + "from PanoramaHotspot h join h.scene s left join s.room r left join r.roomType rt join h.targetScene t "
             + "where t.room.id = :roomId and (s.room is null or s.room.id <> :roomId) "
             + "order by s.sortOrder asc, h.sortOrder asc")
     List<IncomingLink> findIncomingToRoom(@Param("roomId") Long roomId);

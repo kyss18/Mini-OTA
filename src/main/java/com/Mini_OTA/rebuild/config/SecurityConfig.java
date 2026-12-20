@@ -1,8 +1,8 @@
 package com.Mini_OTA.rebuild.config;
 
+import com.Mini_OTA.rebuild.cache.AuthCacheService;
 import com.Mini_OTA.rebuild.component.OAuth2FailureHandler;
 import com.Mini_OTA.rebuild.component.OAuth2SuccessHandler;
-import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.util.Base64;
 import org.springframework.web.cors.CorsConfiguration;
@@ -53,6 +53,12 @@ import static com.Mini_OTA.rebuild.util.JwtUtils.JWT_ALGORITHM;
 public class SecurityConfig {
     private final TestFilter TestFilter;
     private static final String[] PUBLIC_ENDPOINTS = {
+            // Dev-only hotel endpoints (HotelDevController, @Profile("dev")),
+            // any method — outside the dev profile the controller doesn't exist.
+            "/api/v1/dev/**",
+            // Spring forwards unhandled exceptions here; if it needs a token,
+            // every server error turns into a misleading 401 "Token incorrect".
+            "/error",
             "/api/v1/users",
             "/api/v1/users/**",
             "/api/v1/auth/login-google",
@@ -82,6 +88,11 @@ public class SecurityConfig {
             // login...) bị chặn lần 2 ở /error -> 401 "Access Denied", che mất
             // lỗi thật (500 + message gốc).
             "/error",
+            // Swagger UI + OpenAPI spec (only enabled in the dev profile, see application-dev.properties).
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/v3/api-docs",
+            "/v3/api-docs/**",
     };
 
     // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
@@ -98,7 +109,10 @@ public class SecurityConfig {
             "/api/v1/rooms/*",
             "/api/v1/amenity",
             "/api/v1/view",
-            "/api/v1/roomtype/*",
+            // Loại phòng công khai: danh sách theo hotel (kèm availableRooms khi
+            // có checkIn/checkOut) + chi tiết 1 loại phòng (RoomTypeController).
+            "/api/v1/hotels/*/room-types",
+            "/api/v1/room-types/*",
             "/api/v1/hotels/*/reviews",
             "/api/v1/rooms/*/reviews",
             "/api/v1/hotel/*/rooms",
@@ -130,9 +144,6 @@ public class SecurityConfig {
             // Guests have no JWT yet — this OTP is how they prove mailbox control.
             "/api/v1/auth/guest/send-otp",
             "/api/v1/auth/guest/verify-otp",
-
-
-
     };
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;
@@ -175,13 +186,19 @@ public class SecurityConfig {
             }
         };
     }
+    // From app.cors.allowed-origins (FRONTEND_ORIGIN in .env, default http://localhost:3000).
+    // Comma-separated list; Spring converts it to a List.
+    @Value("${app.cors.allowed-origins}")
+    private List<String> corsAllowedOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173"
-        ));
+        configuration.setAllowedOrigins(corsAllowedOrigins.stream()
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList());
 
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
@@ -205,13 +222,19 @@ public class SecurityConfig {
                                            CustomJwtAuthenticationConverter jwtAuthenticationConverter,
                                            OAuth2SuccessHandler oAuth2SuccessHandler,
                                            OAuth2FailureHandler oAuth2FailureHandler,
-                                           UserRepository userRepository,
+                                           AuthCacheService authCacheService,
                                            ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(
                         authz -> authz
+                                // Must come before PUBLIC_GET_ENDPOINTS: "/api/v1/rooms/*" also matches it.
+                                .requestMatchers(HttpMethod.GET, "/api/v1/rooms/me").authenticated()
+                                // API quản lý của manager (loại phòng, phòng, tiện nghi hotel) — luôn
+                                // cần đăng nhập; quyền chi tiết do @PreAuthorize trên từng method,
+                                // hotel lấy từ user đăng nhập (CurrentUserHotel).
+                                .requestMatchers("/api/manager/**").authenticated()
                                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
                                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll().anyRequest()
@@ -225,7 +248,7 @@ public class SecurityConfig {
                 .authenticationEntryPoint(customAuthenticationEntryPoint))
                 .addFilterAfter(TestFilter, WebAsyncManagerIntegrationFilter.class)
                 // Admin-forced password change: blocks flagged users once their JWT is verified.
-                .addFilterAfter(new PasswordChangeRequiredFilter(userRepository, objectMapper), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new PasswordChangeRequiredFilter(authCacheService, objectMapper), BearerTokenAuthenticationFilter.class)
                 // exceptions -> exceptions
                 // .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()) //401
                 // .accessDeniedHandler(new BearerTokenAccessDeniedHandler())) //403

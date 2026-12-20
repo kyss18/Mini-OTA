@@ -37,6 +37,8 @@ public class UserUpdateAllLocalTest {
     private UserRepository userRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private com.Mini_OTA.rebuild.cache.AuthCacheService authCacheService;
     @InjectMocks
     private UserService userService;
 
@@ -54,6 +56,7 @@ public class UserUpdateAllLocalTest {
         role.setLevel(level);
         User user = new User();
         user.setId(id);
+        // User -> Role is a single ManyToOne (roleEntity); level is read from it.
         user.setRoleEntity(role);
         return user;
     }

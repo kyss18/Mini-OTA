@@ -2,7 +2,7 @@ package com.Mini_OTA.rebuild.services.Room;
 
 import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.Room;
-import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTo;
+import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoomRepository;
@@ -91,7 +91,7 @@ public class RoomGetAllFromHotelLocalTest {
 
             ResRoomPaginate res = roomService.get_rooms_from_hotel(1L, pageable);
 
-            List<ResRoomDTo> rooms = res.getResult();
+            List<ResRoomDetailDTO> rooms = res.getResult();
             assertEquals(10L, rooms.get(0).getId());
             assertTrue(rooms.get(0).getWishlisted());
             assertEquals(20L, rooms.get(1).getId());

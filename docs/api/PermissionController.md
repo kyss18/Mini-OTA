@@ -1,7 +1,7 @@
 # PermissionController
 
 Base path: `/api/v1/permissions`
-Source: [PermissionController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/Role/PermissionController.java)
+Source: [PermissionController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/PermissionController.java)
 
 Read-only access to the permission catalog seeded at startup (see [StartupRunner](../../src/main/java/com/Mini_OTA/rebuild/component/StartupRunner.java)) — the full list of `MODULE_ACTION` strings usable in `permissionIds` when creating/editing a [Role](RoleController.md).
 

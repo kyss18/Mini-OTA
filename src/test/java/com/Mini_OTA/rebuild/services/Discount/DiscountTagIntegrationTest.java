@@ -177,9 +177,16 @@ class DiscountTagIntegrationTest extends DiscountFixture {
                     () -> assertEquals(D.toString(), t.get("startDate").asText()),
                     () -> assertEquals(D.plusDays(1).toString(), t.get("endDate").asText()));
         }
+        // Giá nằm ở phòng: GET /rooms/{id} -> price; rooms[] của GET /hotels/{id}
+        // cũng có price; GET /room-types/{id} -> minPrice (giá thấp nhất của loại).
         Resp detail = get("/api/v1/rooms/" + a1.getId(), null);
         assertMoney("1000000", detail.data().get("price"), "room price");
         Resp hotel = get("/api/v1/hotels/" + hotelA.getId(), null);
-        assertMoney("1000000", findRoom(hotel.data().get("rooms"), a1).get("price"), "room price in hotel");
+        JsonNode inHotel = findRoom(hotel.data().get("rooms"), a1);
+        assertMoney("1000000", inHotel.get("price"), "room price in hotel detail");
+        long typeId = inHotel.get("roomType").get("id").asLong();
+        Resp type = get("/api/v1/room-types/" + typeId, null);
+        assertEquals(200, type.status(), type.toString());
+        assertMoney("1000000", type.data().get("minPrice"), "room type minPrice of the room in hotel");
     }
 }

@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.domain.response.Booking;
 
 import com.Mini_OTA.rebuild.domain.Booking;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import lombok.Data;
@@ -63,8 +64,10 @@ public class ResMyBookingDTO {
             item.setPricePerNight(br.getPricePerNight());
             RoomItem room = new RoomItem();
             room.setId(br.getRoom().getId());
-            room.setName(br.getRoom().getName());
-            room.setThumbnail(br.getRoom().getThumbnail());
+            // Room không còn name/thumbnail: tên = "<loại phòng> - <số phòng>",
+            // ảnh = thumbnail của loại phòng.
+            room.setName(Room.displayName(br.getRoom()));
+            room.setThumbnail(br.getRoom().getRoomType() == null ? null : br.getRoom().getRoomType().getThumbnail());
             item.setRoom(room);
             return item;
         }).toList());

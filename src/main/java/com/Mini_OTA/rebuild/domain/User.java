@@ -4,6 +4,7 @@ import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -48,8 +49,19 @@ public class User {
 
     // Set by an admin (UserService.require_password_change); PasswordChangeRequiredFilter blocks
     // every protected API until the user completes the forced password change.
+    // Boxed so a legacy NULL row (before JwtVersion.sql ran) still loads; read it via
+    // isRequirePasswordChange(), which treats NULL as false.
     @Column(nullable = false, columnDefinition = "boolean default false")
-    private boolean requirePasswordChange = false;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private Boolean requirePasswordChange = false;
+
+    // JWT revocation: copied into every access/refresh token as the "tokenVersion" claim.
+    // Bumped (+1) on password change, forced change, logout, role/hotel change, role permission edit;
+    // a token whose claim differs from this value is rejected (PasswordChangeRequiredFilter, /auth/refresh).
+    @JsonIgnore
+    @Column(name = "token_version", nullable = false, columnDefinition = "int default 0")
+    private int tokenVersion = 0;
 
     @OneToMany(mappedBy = "user",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
 
@@ -82,6 +94,18 @@ public class User {
     public void updateDate(){
         this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
         this.updatedAt=Instant.now();
+    }
+
+    public boolean isRequirePasswordChange() {
+        return Boolean.TRUE.equals(requirePasswordChange);
+    }
+
+    public void setRequirePasswordChange(boolean requirePasswordChange) {
+        this.requirePasswordChange = requirePasswordChange;
+    }
+
+    public void incrementTokenVersion() {
+        this.tokenVersion++;
     }
 
     // Admin is decided by the real Role (role_id), not by a separate column.

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.CaptureStatus;
 import com.Mini_OTA.rebuild.util.constant.PaymentProvider;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
@@ -19,7 +20,8 @@ import java.util.List;
                 @Index(
                         name = "idx_payment_status_expires",
                         columnList = "PaymentStatus,ExpirationTime"
-                )
+                ),
+                @Index(name = "idx_booking_hotel", columnList = "hotel_id")
         }
 )
 @Data
@@ -48,6 +50,16 @@ public class Booking {
 
     @Column(name = "GuestPhone")
     private String guestPhone;
+
+    // Hotel (1) — Booking (n). Mọi phòng trong 1 booking luôn cùng 1 hotel
+    // (ràng buộc ở BookingService.create) nên lưu thẳng hotel ở đây — manager
+    // lọc booking theo hotel không cần join qua booking_rooms -> rooms.
+    // Nullable ở mức JPA vì ddl-auto=update không thêm NOT NULL cho dòng cũ;
+    // booking cũ được điền bởi BookingBackfill lúc khởi động.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "hotel_id")
+    @JsonIgnore
+    private Hotel hotel;
 
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BookingRoom> bookingRooms;
@@ -115,6 +127,42 @@ public class Booking {
     @Column(name = "guest_access_token_hash", length = 64)
     @JsonIgnore
     private String guestAccessTokenHash;
+
+    // Audit: ai tạo / sửa booking lần cuối và lúc nào. Người gọi có JWT ->
+    // email của họ (khách, owner, staff, admin); không có JWT -> "System"
+    // (cron hết hạn, webhook Stripe/SePay, job reconcile). Riêng lúc tạo,
+    // khách vãng lai (không JWT) ghi guestEmail. Gán tự động ở
+    // @PrePersist/@PreUpdate — mọi thay đổi Booking đều đi qua save() của
+    // JPA nên luôn chạy (bulk/native UPDATE thì không, hiện không có).
+    public static final String SYSTEM_ACTOR = "System";
+
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_by")
+    private String updatedBy;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    public void prePersist() {
+        String actor = JwtUtils.getCurrentUserLogin().filter(e -> !e.isBlank()).orElse(null);
+        if (actor == null) {
+            actor = guestEmail != null && !guestEmail.isBlank() ? guestEmail : SYSTEM_ACTOR;
+        }
+        this.createdBy = actor;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        this.updatedBy = JwtUtils.getCurrentUserLogin().filter(e -> !e.isBlank()).orElse(SYSTEM_ACTOR);
+        this.updatedAt = LocalDateTime.now();
+    }
 
     // Số tiền khách phải trả — DÙNG CHUNG cho Stripe, SePay (QR + webhook) và
     // response booking. Booking mới: payableAmount đã snapshot lúc tạo.
