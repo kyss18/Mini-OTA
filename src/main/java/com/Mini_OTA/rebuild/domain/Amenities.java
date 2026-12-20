@@ -19,8 +19,7 @@ public class Amenities {
     @Column(nullable = false)
     private String icon;
 
-    // Loại phòng đang dùng tiện nghi này (tiện nghi gắn theo loại phòng, không theo từng phòng).
     @ManyToMany(mappedBy = "amenities")
     @JsonIgnore
-    private List<RoomType> roomTypes;
+    private List<Room> rooms;
 }

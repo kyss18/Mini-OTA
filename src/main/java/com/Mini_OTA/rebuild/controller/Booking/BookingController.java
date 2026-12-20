@@ -2,6 +2,7 @@ package com.Mini_OTA.rebuild.controller.Booking;
 
 import com.Mini_OTA.rebuild.domain.Booking;
 import com.Mini_OTA.rebuild.domain.request.Booking.ReqCreateBookingDTO;
+import com.Mini_OTA.rebuild.domain.request.Booking.ReqREADHOTELDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResBookingDTO;
 import com.Mini_OTA.rebuild.domain.response.Booking.ResMyBookingDTO;
 import com.Mini_OTA.rebuild.service.BookingCancellationService;
@@ -67,8 +68,8 @@ public class BookingController {
     @GetMapping("/owner/bookings")
     @PreAuthorize("hasAuthority('BOOKING_READ_HOTEL')")
     @ApiMessage("Get bookings of owner's hotel")
-    public List<ResBookingDTO> getAllByOwner(@RequestParam(value = "roomId", required = false) Long roomId) {
-        return this.bookingService.getAllByOwner(roomId);
+    public List<Booking> getAllByOwner(@Valid @RequestBody ReqREADHOTELDTO readhoteldto) throws Exception {
+        return this.bookingService.getAllByOwner(readhoteldto.getRoomId());
     }
 
     @PatchMapping("/bookings/{id}/cancel")

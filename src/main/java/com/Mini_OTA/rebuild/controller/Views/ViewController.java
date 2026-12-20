@@ -1,6 +1,6 @@
 package com.Mini_OTA.rebuild.controller.Views;
 
-import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.View;
 import com.Mini_OTA.rebuild.domain.request.View.ReqCreateViewDTO;
 import com.Mini_OTA.rebuild.domain.request.View.ReqUpdateViewDTO;
@@ -33,7 +33,7 @@ public class ViewController {
     @PreAuthorize("hasAuthority('VIEW_DELETE')")
     @ResponseBody
     @ApiMessage("Delete view")
-    public ResponseEntity<List<RoomType>> delete(@PathVariable("id") Long id) throws Exception {
+    public ResponseEntity<List<Room>> delete(@PathVariable("id") Long id) throws Exception {
 
         return ResponseEntity.ok(this.viewService.delete(id));
     }

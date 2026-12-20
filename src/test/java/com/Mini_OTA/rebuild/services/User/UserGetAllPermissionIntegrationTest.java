@@ -57,7 +57,7 @@ public class UserGetAllPermissionIntegrationTest {
         User user = new User();
         user.setEmail("it." + UUID.randomUUID() + "@miniota.com");
         user.setPassword(passwordEncoder.encode("123456"));
-
+        user.setRoleEntity(role);
         return userRepository.save(user);
     }
 
@@ -92,23 +92,14 @@ public class UserGetAllPermissionIntegrationTest {
     }
 
     @Test
-    void get_all_permission_uses_min_level_and_does_not_duplicate_multi_role_user() {
-        // Caller holds two roles (600, 605) -> effective level is the min, 600.
-        Role callerHighRole = newRole(600);
-        Role callerLowRole = newRole(605);
-        User caller = newUser(callerHighRole);
-        // Hibernate merges an already-persisted entity's collection in place
-        // (clear + addAll), so it must be a mutable Set here, not Set.of().
-        //caller.setRoles(new HashSet<>(Set.of(callerHighRole, callerLowRole)));
-        caller = userRepository.save(caller);
+    void get_all_permission_returns_each_lower_level_user_exactly_once() {
+        // User↔Role is now ManyToOne (User.roleEntity): one role per user.
+        // The join fetch on roleEntity must not duplicate rows.
+        Role callerRole = newRole(600);
+        User caller = newUser(callerRole);
 
-        // Target holds two roles (601, 602), both > caller's effective level 600
-        // -> must still appear exactly once, not duplicated by the ManyToMany join.
-        Role targetRoleA = newRole(601);
-        Role targetRoleB = newRole(602);
-        User target = newUser(targetRoleA);
-        //target.setRoles(new HashSet<>(Set.of(targetRoleA, targetRoleB)));
-        target = userRepository.save(target);
+        Role targetRole = newRole(601);
+        User target = newUser(targetRole);
 
         Pageable pageable = PageRequest.of(0, 50);
         Long callerId = caller.getId();

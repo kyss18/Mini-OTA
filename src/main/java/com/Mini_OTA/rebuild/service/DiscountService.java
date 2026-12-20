@@ -38,7 +38,6 @@ public class DiscountService {
 
     private final DiscountRepository discountRepository;
     private final RoomRepository roomRepository;
-    private final HotelRepository hotelRepository;
     private final UserRepository userRepository;
     private final HotelRepository hotelRepository;
 
@@ -46,7 +45,6 @@ public class DiscountService {
                            UserRepository userRepository, HotelRepository hotelRepository) {
         this.discountRepository = discountRepository;
         this.roomRepository = roomRepository;
-        this.hotelRepository = hotelRepository;
         this.userRepository = userRepository;
         this.hotelRepository = hotelRepository;
     }

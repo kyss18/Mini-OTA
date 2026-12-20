@@ -2,7 +2,7 @@ package com.Mini_OTA.rebuild.service;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
 import com.Mini_OTA.rebuild.domain.ExceptMessage;
-import com.Mini_OTA.rebuild.domain.RoomType;
+import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqCreateAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqUpdateAmenityDTO;
 import com.Mini_OTA.rebuild.repository.AmenityRepository;
@@ -52,16 +52,15 @@ public class AmenityService {
         });
         return listAmenities;
     }
-    // Trả về các loại phòng vừa bị gỡ tiện nghi này.
-    public List<RoomType> delete(Long id) throws ExceptMessage {
+    public List<Room> delete(Long id) throws ExceptMessage {
         Amenities amenities = this.amenityRepository
                 .findDetail(id)
                 .orElseThrow(() -> new ExceptMessage("Amenity not exist"));
-        List<RoomType> isDeleteded=new ArrayList<>();
-        List<RoomType> listRoomType=amenities.getRoomTypes();
-        listRoomType.forEach(roomType -> {
-            roomType.getAmenities().remove(amenities);
-            isDeleteded.add(roomType);
+        List<Room> isDeleteded=new ArrayList<>();
+        List<Room> listRoom=amenities.getRooms();
+        listRoom.forEach(room -> {
+            room.getAmenities().remove(amenities);
+            isDeleteded.add(room);
         });
         this.amenityRepository.delete(amenities);
             return isDeleteded;

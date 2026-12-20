@@ -51,16 +51,6 @@ public class HotelController {
 //    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
 //        return this.hotelService.getImg(id);
 //    }
-    // Cổng /partner: hotel của owner/staff đang đăng nhập. Khai báo trước /hotels/{id}
-    // cho dễ đọc — Spring vốn ưu tiên đường dẫn cố định hơn biến đường dẫn.
-    @GetMapping("/hotels/me")
-    @PreAuthorize("hasAuthority('HOTEL_READ')")
-    @ResponseBody
-    @ApiMessage("Get my hotel")
-    public ResponseEntity<ResHotelDTo> getMine() throws ExceptMessage {
-        return ResponseEntity.ok(this.hotelService.getMine());
-    }
-
     // Public — khách chưa đăng nhập vẫn xem được khách sạn (chỉ chặn ở
     // SecurityConfig.PUBLIC_GET_ENDPOINTS theo GET, không phải mở toang
     // @PreAuthorize kiểu path chung, POST/PUT/DELETE /hotels vẫn giữ nguyên).

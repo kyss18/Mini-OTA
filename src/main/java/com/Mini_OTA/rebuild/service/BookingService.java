@@ -407,10 +407,6 @@ public class BookingService {
         res.setPaymentProvider(booking.getPaymentProvider());
         res.setStripePaymentIntentId(booking.getStripePaymentId());
         res.setExpirationTime(booking.getExpirationTime());
-<<<<<<< HEAD
-        res.setBookingDate(booking.getBookingDate());
-        res.setTotalAmount(booking.getAmount());
-=======
         // totalAmount = số tiền khách thực trả (đã trừ giảm giá) = payableAmount.
         res.setTotalAmount(booking.resolvePayableAmount());
         // 3 tổng tiền (docs/modules/Discount/DISCOUNT_API.md mục 5). Booking cũ
@@ -423,7 +419,6 @@ public class BookingService {
                 ? ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut())
                 : 0;
         res.setNights(nights);
->>>>>>> b260791365c09739cc6f3f5b90620c97feedc9ab
         List<ResBookingRoomDTO> roomsRes = new ArrayList<>();
         for (BookingRoom bookingRoom : booking.getBookingRooms()) {
             ResBookingRoomDTO roomRes = new ResBookingRoomDTO();
@@ -527,11 +522,7 @@ public class BookingService {
     // tuyệt đối); khớp SePay chỉ dựa vào chuỗi trong nội dung chuyển khoản —
     // dễ bị khớp nhầm/giả mạo nếu ai đó cố tình ghi "DH<id>" vào nội dung
     // chuyển 1 khoản tiền khác. Vì vậy bắt buộc so thêm đúng SỐ TIỀN thật
-<<<<<<< HEAD
-    // (Booking.amount, đã nhân số đêm lúc tạo) trước khi đánh dấu đã trả.
-=======
     // (= payableAmount — xem SePayPayment) trước khi đánh dấu đã trả.
->>>>>>> b260791365c09739cc6f3f5b90620c97feedc9ab
     public SePayWebhookResult markPaidIfAmountMatches(Long id, BigDecimal transferredAmount) {
         Optional<Booking> optionalBooking = this.bookingRepository.findById(id);
         if (optionalBooking.isEmpty()) {
@@ -552,15 +543,6 @@ public class BookingService {
                     ? SePayWebhookResult.ALREADY_PAID
                     : SePayWebhookResult.NOT_PENDING;
         }
-<<<<<<< HEAD
-        // amount đã là tổng tiền (đã nhân số đêm lúc tạo booking) — phải khớp
-        // đúng số SePayPayment in lên QR.
-        BigDecimal expected = booking.getAmount();
-        if (transferredAmount == null || transferredAmount.compareTo(expected) < 0) {
-            // Chuyển thiếu tiền (hoặc không đọc được số tiền) -> KHÔNG đánh dấu
-            // đã trả, dù đúng mã tham chiếu. Chuyển THỪA thì vẫn chấp nhận (ít
-            // nhất đủ tiền), không hoàn lại phần dư ở đây.
-=======
         // Số tiền phải trả sau giảm giá (snapshot lúc tạo booking) — cùng số
         // với QR SePay (SePayPayment). Không còn nhân số đêm ở đây.
         BigDecimal expected = booking.resolvePayableAmount();
@@ -568,7 +550,6 @@ public class BookingService {
             // Phải khớp ĐÚNG số tiền (docs/modules/Discount/DiscountTest.md
             // PAY-04): thiếu, thừa, hay chuyển theo giá gốc chưa giảm đều KHÔNG
             // đánh dấu đã trả, dù đúng mã tham chiếu.
->>>>>>> b260791365c09739cc6f3f5b90620c97feedc9ab
             return SePayWebhookResult.AMOUNT_MISMATCH;
         }
         booking.setPaymentStatus(PaymentStatus.Completed);
@@ -630,16 +611,12 @@ public class BookingService {
         return bookingList;
 
     }
-    // Đơn của hotel người gọi (owner/staff — lọc theo User.hotel trong query), mới nhất trước.
-    public List<ResBookingDTO> getAllByOwner(Long roomId){
+    public List<Booking> getAllByOwner(Long roomId){
         Long userId= JwtUtils.getIdUserLogin();
-        List<Booking> bookings = roomId == null
-                ? this.bookingRepository.findAllByOwnerId(userId)
-                : this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
-        return bookings.stream()
-                .sorted(Comparator.comparing(Booking::getBookingDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(this::toDTO)
-                .toList();
+        if (roomId==null){
+            return this.bookingRepository.findAllByOwnerId(userId);
+        }
+        return this.bookingRepository.findAllByOwnerIdAndRoomId(userId,roomId);
     }
     public List<Booking> getAllExpiredPending(){
         return bookingRepository.findByPaymentStatusAndExpirationTimeBefore(PaymentStatus.Pending, LocalDateTime.now());

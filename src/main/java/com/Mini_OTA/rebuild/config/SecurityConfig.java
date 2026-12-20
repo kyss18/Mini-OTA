@@ -77,6 +77,11 @@ public class SecurityConfig {
             "/login/oauth2/**",
             "/api/v1/payment/**",
             "/api/v1/auth/guest/verify-otp",
+            // Spring Boot forward mọi exception không có @ExceptionHandler sang
+            // /error. Không permitAll thì request chưa đăng nhập (register,
+            // login...) bị chặn lần 2 ở /error -> 401 "Access Denied", che mất
+            // lỗi thật (500 + message gốc).
+            "/error",
     };
 
     // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
@@ -93,9 +98,7 @@ public class SecurityConfig {
             "/api/v1/rooms/*",
             "/api/v1/amenity",
             "/api/v1/view",
-            // Loại phòng (theo khách sạn) — trang khách sạn lọc theo loại, form phòng chọn loại.
-            "/api/v1/room-types/*",
-            "/api/v1/hotels/*/room-types",
+            "/api/v1/roomtype/*",
             "/api/v1/hotels/*/reviews",
             "/api/v1/rooms/*/reviews",
             "/api/v1/hotel/*/rooms",
@@ -108,9 +111,6 @@ public class SecurityConfig {
             // GET duy nhất (POST/PUT/DELETE /media/** vẫn cần quyền, xem
             // MediaController).
             "/api/v1/media",
-            // Tour 360° của khách sạn (viewer công khai). GET duy nhất: POST /sync và PUT
-            // scene/hotspot vẫn cần quyền, xem TourController.
-            "/api/v1/tours/hotels/*",
             "/api/v1/payment/*"
 
     };

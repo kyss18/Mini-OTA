@@ -54,7 +54,7 @@ public class UserUpdateAllLocalTest {
         role.setLevel(level);
         User user = new User();
         user.setId(id);
-        //user.setRoles(Set.of(role));
+        user.setRoleEntity(role);
         return user;
     }
 

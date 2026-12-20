@@ -40,11 +40,6 @@ public class Hotel {
 
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     private List<Room> rooms;
-    // Khai báo SAU rooms: xoá hotel thì Hibernate cascade theo thứ tự field —
-    // phòng (đang trỏ tới loại phòng) phải xoá trước loại phòng.
-    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-    @JsonIgnore
-    private List<RoomType> roomTypes;
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     List<Review> reviews;
@@ -52,11 +47,6 @@ public class Hotel {
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     private List<User> users;
-
-    // discounts.hotel_id bắt buộc — xoá hotel thì xoá luôn khuyến mãi của nó.
-    @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-    @JsonIgnore
-    private List<Discounts> discounts;
 
     // Đã bỏ hẳn @OneToOne user_id ở đây — 1 hotel có thể có NHIỀU
     // owner/staff (Manager/Staff/Reception), 1 nhân viên chỉ thuộc đúng 1

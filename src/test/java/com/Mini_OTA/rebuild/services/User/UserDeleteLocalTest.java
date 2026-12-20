@@ -12,12 +12,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,28 +32,28 @@ public class UserDeleteLocalTest {
 
     @Test
     void missing_user_throws_ExceptMessage_and_never_deletes() {
-        when(userRepository.updateUserALL(99L)).thenReturn(Optional.empty());
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ExceptMessage.class, () -> userService.delete(99L));
 
+        verify(userRepository, never()).deleteById(anyLong());
         verify(userRepository, never()).delete(any(User.class));
     }
 
     @Test
-    void deleting_a_user_clears_the_user_roles_link_before_delete() {
+    void existing_user_with_role_is_deleted_by_id() {
+        // User↔Role is ManyToOne (users.role_id) — no user_roles join table
+        // to clear any more; deleting the users row is enough.
         Role role = new Role();
         role.setId(1L);
         User user = new User();
         user.setId(5L);
-        Set<Role> roles = new HashSet<>();
-        roles.add(role);
-       // user.setRoles(roles);
+        user.setRoleEntity(role);
 
-        when(userRepository.updateUserALL(5L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
 
         assertDoesNotThrow(() -> userService.delete(5L));
 
-        //assertTrue(user.getRoles().isEmpty(), "user_roles link must be cleared before the users row is deleted");
-        verify(userRepository).delete(user);
+        verify(userRepository).deleteById(5L);
     }
 }

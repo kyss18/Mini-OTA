@@ -25,6 +25,10 @@ public class ResRoomDTo {
     private String name;
     private BigDecimal price;
     private String thumbnail;
+    private Integer capacity;
+    private Boolean allowSmoking;
+    private Boolean allowPets;
+    private Boolean cancellationPolicy;
     private String description;
 
     // Giữ nguyên định dạng ngày như entity để response không đổi shape.
@@ -35,8 +39,8 @@ public class ResRoomDTo {
     private String createdBy;
     private String updatedBy;
 
-    // Sức chứa, chính sách, tiện nghi, hướng nhìn nằm trong roomType.
     private RoomType roomType;
+    private List<Amenities> amenities;
     private List<RoomImage> images;
     // Tag khuyến mãi đang hiệu lực/sắp tới của phòng (docs/modules/Discount/
     // DISCOUNT_API.md mục 4). Không có thì [] (không null).

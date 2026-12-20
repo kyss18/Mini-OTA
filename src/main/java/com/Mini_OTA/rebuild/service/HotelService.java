@@ -166,8 +166,28 @@ public class HotelService {
         // bắt buộc phải trỏ vào 1 hàng có thật.
         Specification<Hotel> excludeSystemHotel = (root, query, cb) -> cb.notEqual(root.get("id"), 0L);
         Specification<Hotel> finalSpec = Specification.where(spec).and(excludeSystemHotel);
-        // Danh sách công khai: không lọc theo người gọi. Owner/staff xem hotel của mình
-        // qua GET /hotels/me (cổng /partner), không qua endpoint này.
+
+        // Bug thật vừa vấp: endpoint này công khai (khách chưa đăng nhập vẫn
+        // gọi được, xem SecurityConfig) nên KHÔNG có @PreAuthorize để chặn
+        // theo permission — nhưng đây cũng chính là API trang "Khách sạn" của
+        // admin panel dùng để liệt kê. Owner/staff (hotelId != 0, != null)
+        // trước đây thấy TOÀN BỘ hotel trong danh sách quản lý, dù
+        // update_hotel/delete_hotel bên dưới đã chặn đúng (chỉ sửa/xoá được
+        // hotel của mình) — thấy được nhưng không thao tác được vẫn là rò rỉ
+        // dữ liệu (tên/địa chỉ hotel khác) + trải nghiệm sai (owner tưởng
+        // mình quản lý được hotel không phải của mình). Chỉ lọc khi caller
+        // THẬT SỰ là owner/staff (có hotel, khác hotel "Hệ thống" id=0) —
+        // admin (hotelId=0) và khách/ẩn danh (hotelId=null hoặc chưa đăng
+        // nhập) vẫn thấy đầy đủ, đúng hành vi tìm kiếm công khai.
+        Optional<String> callerEmail = JwtUtils.getCurrentUserLogin();
+        if (callerEmail.isPresent()) {
+            Optional<User> caller = this.userRepository.findByEmail(callerEmail.get());
+            if (caller.isPresent() && caller.get().getHotel() != null && !caller.get().getHotel().getId().equals(0L)) {
+                Long ownHotelId = caller.get().getHotel().getId();
+                Specification<Hotel> ownHotelOnly = (root, query, cb) -> cb.equal(root.get("id"), ownHotelId);
+                finalSpec = Specification.where(finalSpec).and(ownHotelOnly);
+            }
+        }
         Page<Hotel> page = this.hotelRepository.findAll(finalSpec, pageable);
         attachDiscountTags(page.getContent());
         ResHotelPaginate resUserPagniate=new ResHotelPaginate();

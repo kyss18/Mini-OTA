@@ -29,14 +29,6 @@ Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/contro
 - **Auth:** `BOOKING_VIEW_OWN`
 - **Response** — `data`: array of the current authenticated user's own `Booking`s.
 
-## `GET /api/v1/owner/bookings`
-
-- **Auth:** `BOOKING_READ_HOTEL` (owner and staff)
-- **Query:** `roomId` (optional) — only bookings containing that room.
-- **Purpose:** every booking of the caller's hotel (`User.hotel`) — used by the `/partner` portal. Not paginated.
-- **Response** — `data`: array of `ResBookingDTO`, newest `bookingDate` first: `bookingId`, `checkIn`, `checkOut`, `paymentStatus`, `paymentProvider`, `expirationTime`, `bookingDate`, `totalAmount` (price of **one** night for the whole booking), `rooms[{ roomId, roomName, pricePerNight }]`, `hotelName`, `hotelAddress`, `guestFullName`, `guestEmail`, `guestPhone`.
-- Changed: used to read `roomId` from a JSON body on a GET (browsers cannot send that) and returned raw `Booking` entities.
-
 ## `PATCH /api/v1/bookings/{id}/cancel`
 
 - **Auth:** `BOOKING_CANCEL`
