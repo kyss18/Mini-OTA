@@ -17,7 +17,7 @@ import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPaginate;
 import com.Mini_OTA.rebuild.service.PasswordResetService;
 import com.Mini_OTA.rebuild.service.PermissionService;
-import com.Mini_OTA.rebuild.service.UserService;
+import com.Mini_OTA.rebuild.service.crud.UserCrud;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.mail.MessagingException;
@@ -35,10 +35,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1")
 public class UserController {
-    private final UserService userService;
+    private final UserCrud userService;
     private final PasswordResetService passwordResetService;
     private final PermissionService permissionService;
-    public UserController(UserService userService, PasswordResetService passwordResetService, PermissionService permissionService) {
+    public UserController(UserCrud userService, PasswordResetService passwordResetService, PermissionService permissionService) {
         this.userService = userService;
         this.passwordResetService = passwordResetService;
         this.permissionService = permissionService;
@@ -48,7 +48,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("Create user")
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
+        return ResponseEntity.ok(this.userService.create(reqCreateUserDTO));
     }
    
     @GetMapping("/users/me")
@@ -57,7 +57,7 @@ public class UserController {
     @ApiMessage("Get my profile")
     public ResponseEntity<ResUser> getMe() throws ExceptMessage {
         Long id = JwtUtils.getIdUserLogin();
-        return ResponseEntity.ok(this.userService.fetch_id(id));
+        return ResponseEntity.ok(this.userService.findById(id));
     }
 
     // /api/v1/users/** is public in SecurityConfig, so isAuthenticated() is what
@@ -96,7 +96,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("update a user")
     public ResponseEntity<ResUser> updateOauth(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO.getId(), reqUpdateUserDTO));
     }
 
     @PutMapping("/users/me/password")
@@ -104,7 +104,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("update a user password")
     public ResponseEntity<ResUser> updatePassword(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO.getId(), reqUpdateUserDTO));
     }
 
     @PostMapping("/users/me/password-change-request")

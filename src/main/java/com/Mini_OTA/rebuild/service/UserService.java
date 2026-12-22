@@ -12,7 +12,9 @@ import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.specification.UserSpecification;
 import com.Mini_OTA.rebuild.util.HashUtils;
 import com.Mini_OTA.rebuild.util.JwtUtils;
-import jakarta.transaction.Transactional;
+import com.Mini_OTA.rebuild.service.base.BaseCrudService;
+import com.Mini_OTA.rebuild.service.crud.UserCrud;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -26,7 +28,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class UserService {
+public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, ReqUpdateUserDTO, ResUser, ResUser>
+        implements UserCrud {
     @Autowired
     private PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
@@ -35,28 +38,46 @@ public class UserService {
     private final AuthCacheService authCacheService;
     public UserService(UserRepository userRepository, RoleRepository roleRepository, HotelRepository hotelRepository,
                        AuthCacheService authCacheService) {
+        super(userRepository);
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.hotelRepository = hotelRepository;
         this.authCacheService = authCacheService;
     }
-    @Transactional
-    public ResUser create_user(ReqCreateUserDTO req) throws ExceptMessage{
-        Optional<User> optionalUser=this.userRepository.findByEmail(req.getEmail());
-        if (optionalUser.isPresent()){
+
+    // ===================== BaseCrudService hooks =====================
+    // POST   /users                          -> create   (inherited; public sign-up)
+    // PUT    /users/me/oauth, /me/password   -> update(req.getId(), req) (OVERRIDDEN)
+    // GET    /users/me                       -> findById (inherited)
+    // DELETE /admin/users/{id}               -> delete   (OVERRIDDEN: deleteById)
+
+    // Not found -> 400 "Id isn't exist" (legacy ExceptMessage status kept).
+    @Override
+    protected User getEntity(Long id) {
+        return this.userRepository.findById(id).orElseThrow(() -> new ExceptMessage("Id isn't exist"));
+    }
+
+    @Override
+    protected void validateCreate(ReqCreateUserDTO req) {
+        if (this.userRepository.findByEmail(req.getEmail()).isPresent()) {
             throw new ExceptMessage("Email already exists");
         }
+    }
+
+    // Order kept from the original create_user: default role (lock) first, then the hotel checks.
+    @Override
+    protected User toEntity(ReqCreateUserDTO req) {
         // Role is always the current default, chosen on the server — the
         // request has no role field. Locked (FOR UPDATE) so a concurrent
         // set-default / delete-role cannot change it under us. No default ->
         // fail before anything is written.
-        Role defaultRole=this.find_default_role_for_update();
-        User user=new User();
+        Role defaultRole = this.find_default_role_for_update();
+        User user = new User();
         user.setEmail(req.getEmail());
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setFullName(req.getFullName());
         user.setPhone(req.getPhone());
-    user.setUserName(req.getUsername());
+        user.setUserName(req.getUsername());
         user.setRoleEntity(defaultRole);
         if (req.getHotelId() != null) {
             // POST /users is public (sign-up), so anyone could send hotelId and
@@ -72,26 +93,115 @@ public class UserService {
                     .orElseThrow(() -> new ExceptMessage("Hotel not found"));
             user.setHotel(hotel);
         }
-        User save_user= this.userRepository.save(user);
-        ResUser resUserCreate=new ResUser();
-        // Bug thật vừa vấp: thiếu dòng này — resUserCreate.setId() chưa từng
-        // được gọi ở đây, nên response tạo user luôn trả id: null dù DB đã
-        // lưu đúng. FE cần id thật ngay sau khi tạo (vd. để gán role tiếp
-        // theo mà không phải load lại danh sách).
-        resUserCreate.setId(save_user.getId());
-        resUserCreate.setEmail(save_user.getEmail());
-        resUserCreate.setFullName(save_user.getFullName());
-        resUserCreate.setPhone(save_user.getPhone());
-        resUserCreate.setUsername(save_user.getUserName());
-        resUserCreate.setCreatedAt(save_user.getCreatedAt());
-        resUserCreate.setUpdatedAt(save_user.getUpdatedAt());
-        resUserCreate.setCreatedBy(save_user.getCreatedBy());
-        resUserCreate.setUpdatedBy(save_user.getUpdatedBy());
-        resUserCreate.setHotelId(save_user.getHotel() != null ? save_user.getHotel().getId() : null);
-        resUserCreate.setRoleId(save_user.getRoleEntity() != null ? save_user.getRoleEntity().getId() : null);
-        resUserCreate.setRoleName(save_user.getRoleEntity() != null ? save_user.getRoleEntity().getRoleName() : null);
-        return resUserCreate;
+        return user;
     }
+
+    // Own profile (id from the JWT, never trusted from the body) or USER_UPDATE_ALL; else 403.
+    @Override
+    protected void validateUpdate(User user, ReqUpdateUserDTO req) {
+        Long callerId = JwtUtils.getIdUserLogin();
+        boolean isSelf = callerId != null && callerId.equals(user.getId());
+        boolean hasUpdateAuthority = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                .stream().anyMatch(a -> a.getAuthority().equals("USER_UPDATE_ALL"));
+        if (!isSelf && !hasUpdateAuthority) {
+            throw new Forbidden("Bạn không có quyền sửa hồ sơ người dùng này");
+        }
+    }
+
+    @Override
+    protected void updateEntity(User user, ReqUpdateUserDTO req) {
+        applyUpdate(user, req);
+    }
+
+    // Applies the PUT body; returns true when the password really changed. Blank password =
+    // keep the old one; the same password re-sent is not a change (no revocation). A real
+    // change re-hashes and bumps tokenVersion (event #5: every existing token is revoked).
+    private boolean applyUpdate(User user, ReqUpdateUserDTO req) {
+        user.setEmail(req.getEmail());
+        boolean passwordChanged = false;
+        if (req.getPassword() != null && !req.getPassword().isBlank()) {
+            passwordChanged = user.getPassword() == null || !passwordEncoder.matches(req.getPassword(), user.getPassword());
+            if (passwordChanged) {
+                user.setPassword(passwordEncoder.encode(req.getPassword()));
+                user.incrementTokenVersion();
+            }
+        }
+        user.setFullName(req.getFullName());
+        user.setPhone(req.getPhone());
+        user.setUserName(req.getUsername());
+        return passwordChanged;
+    }
+
+    // OVERRIDES the template: the auth cache is evicted only when the password really changed
+    // (hooks cannot see the "before" state), and the response has no hotelId/roleId/roleName.
+    @Override
+    @Transactional
+    public ResUser update(Long id, ReqUpdateUserDTO req) {
+        User user = getEntity(id);
+        validateUpdate(user, req);
+        boolean passwordChanged = applyUpdate(user, req);
+        User saved = this.userRepository.save(user);
+        if (passwordChanged) {
+            this.authCacheService.evictUser(saved.getId());
+        }
+        return toUpdateResponse(saved);
+    }
+
+    // OVERRIDES the template only to keep deleteById(id) (same SQL as repository.delete(entity)).
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        User user = getEntity(id);
+        validateDelete(user);
+        this.userRepository.deleteById(user.getId());
+        afterDelete(user);
+    }
+
+    @Override
+    protected void afterDelete(User user) {
+        this.authCacheService.evictUser(user.getId());
+    }
+
+    @Override
+    protected ResUser toWriteResponse(User user) {
+        return toResUser(user);
+    }
+
+    @Override
+    protected ResUser toReadResponse(User user) {
+        return toResUser(user);
+    }
+
+    // Would list every user regardless of the caller's level — use fetch_all()/searchUsers().
+    @Override
+    public Page<ResUser> findAll(Pageable pageable) {
+        throw new UnsupportedOperationException("UserService.findAll(Pageable) is not supported; use fetch_all() or searchUsers()");
+    }
+
+    // Full ResUser (create, read, lists, admin update): profile + audit + hotelId/roleId/roleName.
+    private static ResUser toResUser(User user) {
+        ResUser res = toUpdateResponse(user);
+        res.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
+        res.setRoleId(user.getRoleEntity() != null ? user.getRoleEntity().getId() : null);
+        res.setRoleName(user.getRoleEntity() != null ? user.getRoleEntity().getRoleName() : null);
+        return res;
+    }
+
+    // PUT /users/me/oauth|password response: profile + audit only (no hotelId/roleId/roleName).
+    private static ResUser toUpdateResponse(User user) {
+        ResUser res = new ResUser();
+        res.setId(user.getId());
+        res.setEmail(user.getEmail());
+        res.setFullName(user.getFullName());
+        res.setPhone(user.getPhone());
+        res.setUsername(user.getUserName());
+        res.setCreatedAt(user.getCreatedAt());
+        res.setUpdatedAt(user.getUpdatedAt());
+        res.setCreatedBy(user.getCreatedBy());
+        res.setUpdatedBy(user.getUpdatedBy());
+        return res;
+    }
+
     // Refresh token is stored as its SHA-256 hash (see AuthService.save_ref)
     // — hash the incoming token the same way before querying.
     public User findByRefreshTokenAndEmail(String ref, String email) {
@@ -101,7 +211,7 @@ public class UserService {
     }
     // Event #7 (POST /auth/logout): clear the stored refresh token and bump token_version, which revokes
     // every access/refresh token of this user on every device.
-    @Transactional(rollbackOn = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
     public void logout(String email) throws ExceptMessage {
         User user = email == null ? null : this.userRepository.findByEmail(email).orElse(null);
         if (user == null) {
@@ -162,124 +272,22 @@ public class UserService {
         return this.userRepository.findByEmailGetPermission(email);
     }
     
-    public ResUser fetch_id(Long id) throws ExceptMessage{
-        Optional<User> optionalUser=this.userRepository.findById(id);
-        if (optionalUser.isPresent()){
-
-            ResUser resUserCreate=new ResUser();
-            resUserCreate.setId(optionalUser.get().getId());
-            resUserCreate.setEmail(optionalUser.get().getEmail());
-            resUserCreate.setFullName(optionalUser.get().getFullName());
-            resUserCreate.setPhone(optionalUser.get().getPhone());
-            resUserCreate.setUsername(optionalUser.get().getUserName());
-            resUserCreate.setCreatedAt(optionalUser.get().getCreatedAt());
-            resUserCreate.setUpdatedAt(optionalUser.get().getUpdatedAt());
-            resUserCreate.setCreatedBy(optionalUser.get().getCreatedBy());
-            resUserCreate.setUpdatedBy(optionalUser.get().getUpdatedBy());
-            Hotel hotel = optionalUser.get().getHotel();
-            resUserCreate.setHotelId(hotel != null ? hotel.getId() : null);
-            Role role = optionalUser.get().getRoleEntity();
-            resUserCreate.setRoleId(role != null ? role.getId() : null);
-            resUserCreate.setRoleName(role != null ? role.getRoleName() : null);
-            return resUserCreate;
-        }
-        throw new ExceptMessage("Id isn't exist");
-    }
+    // GET /admin/users/{id} returns the raw entity.
+    @Override
     public User fetch_id_all(Long id) throws ExceptMessage{
-        Optional<User> optionalUser=this.userRepository.findById(id);
-        if (optionalUser.isPresent()){
-
-
-            return optionalUser.get();
-        }
-        throw new ExceptMessage("Id isn't exist");
+        return getEntity(id);
     }
 
     // Admin filter dropdown: distinct, lowercased, trimmed email domains sorted A-Z.
+    @Override
     public List<String> getEmailDomains() {
         return this.userRepository.findDistinctEmailDomains();
     }
 
 
 
-    @Transactional
-    public void delete(Long id) throws ExceptMessage{
-        Optional<User> optionalUser=this.userRepository.findById(id);
-        if (optionalUser.isPresent()){
-
-            this.userRepository.deleteById(id);
-            this.authCacheService.evictUser(id);
-        }
-        else {
-            throw new ExceptMessage("Id isn't exist");
-        }
-    }
-
-    // PUT /users/me/oauth and PUT /users/me/password. A real password change (event #5) bumps
-    // token_version: every existing token of this user is revoked. Name/phone/email edits do not.
-    @Transactional(rollbackOn = Exception.class)
-    public ResUser update(ReqUpdateUserDTO req) throws ExceptMessage{
-        Optional<User> optionalUser= this.userRepository.findById(req.getId());
-        if (optionalUser.isPresent()){
-            User user=optionalUser.get();
-
-            // Tự sửa hồ sơ mình (khách thường, không có quyền USER_UPDATE_ALL)
-            // hay admin/staff có quyền USER_UPDATE_ALL sửa user bất kỳ — xem
-            // UserController.update. Không tin req.getId() nữa mà đối chiếu id
-            // thật lấy từ JWT của người đang gọi, tránh 1 khách gửi id người
-            // khác rồi tự nhận là "sửa hồ sơ mình".
-            //
-            // Bug thật vừa vấp (cùng gốc với UserController.addRole): permission
-            // check ở đây so với chuỗi "USER_UPDATE" — permission này KHÔNG TỒN
-            // TẠI trong catalog thật (chỉ có USER_UPDATE_OWN/USER_UPDATE_ALL),
-            // nên hasUpdateAuthority luôn false, kể cả với admin@gmail.com —
-            // nhánh "admin sửa user khác" qua endpoint legacy này (updateOauth/
-            // updatePassword) không bao giờ hoạt động được. Đổi sang đúng tên
-            // permission thật, khớp UserService.update_All.
-            Long callerId = JwtUtils.getIdUserLogin();
-            boolean isSelf = callerId != null && callerId.equals(user.getId());
-            boolean hasUpdateAuthority = SecurityContextHolder.getContext().getAuthentication().getAuthorities()
-                    .stream().anyMatch(a -> a.getAuthority().equals("USER_UPDATE_ALL"));
-            if (!isSelf && !hasUpdateAuthority){
-                throw new Forbidden("Bạn không có quyền sửa hồ sơ người dùng này");
-            }
-
-            user.setEmail(req.getEmail());
-            // Bug thật đã xác nhận: trước đây ghi thẳng req.getPassword() không
-            // hash lại — nếu FE lỡ gửi rỗng thì mật khẩu bị GHI ĐÈ bằng chuỗi
-            // rỗng, tài khoản không đăng nhập lại được nữa. Giờ: trống/null thì
-            // GIỮ NGUYÊN mật khẩu cũ, có nhập thì hash đúng chuẩn rồi mới lưu.
-            boolean passwordChanged = false;
-            if (req.getPassword() != null && !req.getPassword().isBlank()) {
-                // Same password re-sent -> not a change: keep the stored hash, no revocation.
-                passwordChanged = user.getPassword() == null || !passwordEncoder.matches(req.getPassword(), user.getPassword());
-                if (passwordChanged) {
-                    user.setPassword(passwordEncoder.encode(req.getPassword()));
-                    user.incrementTokenVersion();
-                }
-            }
-            user.setFullName(req.getFullName());
-            user.setPhone(req.getPhone());
-            user.setUserName(req.getUsername());
-            User save_user= this.userRepository.save(user);
-            if (passwordChanged) {
-                this.authCacheService.evictUser(save_user.getId());
-            }
-            ResUser resUserUpdate=new ResUser();
-            resUserUpdate.setCreatedAt(save_user.getCreatedAt());
-            resUserUpdate.setUpdatedAt(save_user.getUpdatedAt());
-            resUserUpdate.setCreatedBy(save_user.getCreatedBy());
-            resUserUpdate.setUpdatedBy(save_user.getUpdatedBy());
-            resUserUpdate.setId(save_user.getId());
-            resUserUpdate.setEmail(save_user.getEmail());
-            resUserUpdate.setFullName(save_user.getFullName());
-            resUserUpdate.setPhone(save_user.getPhone());
-            resUserUpdate.setUsername(save_user.getUserName());
-            return resUserUpdate;
-        }
-        throw new ExceptMessage("Id isn't exist");
-    }
     //@Cacheable(value = "users_paginate", key = "#id")
+    @Override
     public ResUserPaginate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
         int pageSize = pageable.getPageSize();
@@ -291,28 +299,7 @@ public class UserService {
         metaGet.setTotal(page.getTotalElements());
         metaGet.setTotalPages(page.getTotalPages());
         List<ResUser> resUserList= new ArrayList<>();
-        page.getContent().stream().forEach(t -> {
-            ResUser resUser=new ResUser();
-            resUser.setEmail(t.getEmail());
-            resUser.setId(t.getId());
-            resUser.setFullName(t.getFullName());
-            resUser.setPhone(t.getPhone());
-            resUser.setUsername(t.getUserName());
-            resUser.setCreatedAt(t.getCreatedAt());
-            resUser.setUpdatedAt(t.getUpdatedAt());
-            resUser.setCreatedBy(t.getCreatedBy());
-            resUser.setUpdatedBy(t.getUpdatedBy());
-            // Thiếu field này thì admin lưu hotelId xong (create_user/update_All)
-            // quay lại trang danh sách vẫn thấy cột "Khách sạn" trống — tưởng
-            // chưa lưu được dù DB đã đúng. User.hotel là FetchType.LAZY nhưng
-            // fetch_all chạy trong request HTTP bình thường (có Hibernate
-            // session mở sẵn, khác StartupRunner) nên load lazy ở đây an toàn.
-            resUser.setHotelId(t.getHotel() != null ? t.getHotel().getId() : null);
-            // Vai trò THẬT — cho trang Quản lý user hiển thị cột "Vai trò" theo yêu cầu.
-            resUser.setRoleId(t.getRoleEntity() != null ? t.getRoleEntity().getId() : null);
-            resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
-            resUserList.add(resUser);
-        });
+        page.getContent().forEach(t -> resUserList.add(toResUser(t)));
         resUserPaginate.setMeta(metaGet);
         resUserPaginate.setResult(resUserList);
 
@@ -323,6 +310,7 @@ public class UserService {
     // users hidden) with the optional emailName/emailDomain/roleId filters
     // AND-ed on top (UserSpecification.search). Filtering happens in the
     // query, before pagination/sorting.
+    @Override
     public ResUserPaginate searchUsers(UserSearchRequest req, Pageable pageable) {
         Long callerId = JwtUtils.getIdUserLogin();
         User caller = this.userRepository.updateUserALL(callerId)
@@ -355,28 +343,14 @@ public class UserService {
         metaGet.setTotalPages(page.getTotalPages());
 
         List<ResUser> resUserList = new ArrayList<>();
-        page.getContent().forEach(t -> {
-            ResUser resUser = new ResUser();
-            resUser.setId(t.getId());
-            resUser.setEmail(t.getEmail());
-            resUser.setFullName(t.getFullName());
-            resUser.setPhone(t.getPhone());
-            resUser.setUsername(t.getUserName());
-            resUser.setCreatedAt(t.getCreatedAt());
-            resUser.setUpdatedAt(t.getUpdatedAt());
-            resUser.setCreatedBy(t.getCreatedBy());
-            resUser.setUpdatedBy(t.getUpdatedBy());
-            resUser.setHotelId(t.getHotel() != null ? t.getHotel().getId() : null);
-            resUser.setRoleId(t.getRoleEntity() != null ? t.getRoleEntity().getId() : null);
-            resUser.setRoleName(t.getRoleEntity() != null ? t.getRoleEntity().getRoleName() : null);
-            resUserList.add(resUser);
-        });
+        page.getContent().forEach(t -> resUserList.add(toResUser(t)));
         resUserPaginate.setMeta(metaGet);
         resUserPaginate.setResult(resUserList);
 
         return resUserPaginate;
     }
     //User update own
+    @Override
     public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
         Long id= JwtUtils.getIdUserLogin();
         String password=reqUpdateMeLocal.getPassword();
@@ -436,7 +410,8 @@ public class UserService {
     // request must actually change something, 4) apply only the fields sent.
     // Bumps token_version (revokes the target's tokens) when the password, hotel (event #10) or role
     // (event #8) really changes; email/phone/name edits alone do not.
-    @Transactional(rollbackOn = Exception.class)
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
         // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
         // u.roles) for both — same query searchUsers already uses —
@@ -555,24 +530,12 @@ public class UserService {
             // gets the new permissions and rejects the old tokens.
             this.authCacheService.evictUser(saved.getId());
         }
-        ResUser resUser = new ResUser();
-        resUser.setId(saved.getId());
-        resUser.setEmail(saved.getEmail());
-        resUser.setFullName(saved.getFullName());
-        resUser.setPhone(saved.getPhone());
-        resUser.setUsername(saved.getUserName());
-        resUser.setCreatedAt(saved.getCreatedAt());
-        resUser.setUpdatedAt(saved.getUpdatedAt());
-        resUser.setCreatedBy(saved.getCreatedBy());
-        resUser.setUpdatedBy(saved.getUpdatedBy());
-        resUser.setHotelId(saved.getHotel() != null ? saved.getHotel().getId() : null);
-        resUser.setRoleId(saved.getRoleEntity() != null ? saved.getRoleEntity().getId() : null);
-        resUser.setRoleName(saved.getRoleEntity() != null ? saved.getRoleEntity().getRoleName() : null);
-        return resUser;
+        return toResUser(saved);
     }
 
     // Admin forces one or more users to change their password — UserController.requirePasswordChange.
     // All-or-nothing: every id must exist and rank strictly below the caller, otherwise nothing is updated.
+    @Override
     @Transactional
     public void require_password_change(ReqPasswordChangeRequirementDTO req) throws NotFound, Forbidden {
         Set<Long> userIds = new HashSet<>(req.getUserIds());

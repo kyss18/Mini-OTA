@@ -17,7 +17,7 @@ public class ReqUpdateHotelDTO {
     private String latitude;
     @NotBlank(message = "Hotel longitude is required")
     private String longitude;
-    @NotBlank(message = "Hotel image is required")
+    // Optional: null keeps the current image (HotelService.updateEntity).
     private String image;
     // wardId giờ là mã hành chính VN thật (String) — xem ghi chú ở
     // ReqCreateHotelDTO.

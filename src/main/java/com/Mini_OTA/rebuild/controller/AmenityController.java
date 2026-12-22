@@ -6,7 +6,7 @@ import com.Mini_OTA.rebuild.domain.request.Amenity.ReqCreateAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Amenity.ReqUpdateAmenityDTO;
 import com.Mini_OTA.rebuild.domain.request.Hotels.ReqHotelAmenitiesDTO;
 import com.Mini_OTA.rebuild.domain.response.Amenity.ResAmenityDTO;
-import com.Mini_OTA.rebuild.service.AmenityService;
+import com.Mini_OTA.rebuild.service.crud.AmenityCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
 import jakarta.validation.Valid;
@@ -24,9 +24,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class AmenityController {
-    private final AmenityService amenityService;
+    private final AmenityCrud amenityService;
 
-    public AmenityController(AmenityService amenityService) {
+    public AmenityController(AmenityCrud amenityService) {
         this.amenityService = amenityService;
     }
     @PostMapping("/v1/amenity")
@@ -48,19 +48,21 @@ public class AmenityController {
     @PreAuthorize("hasAuthority('AMENITY_UPDATE')")
     @ApiMessage("Update a amenity")
     public ResponseEntity<Amenities> update(@Valid @RequestBody ReqUpdateAmenityDTO reqUpdateAmenityDTO) throws ExceptMessage{
-        return ResponseEntity.ok(this.amenityService.update(reqUpdateAmenityDTO));
+        return ResponseEntity.ok(this.amenityService.update(reqUpdateAmenityDTO.getId(), reqUpdateAmenityDTO));
     }
     // Trả về id các loại phòng / hotel vừa bị gỡ tiện nghi này.
     @DeleteMapping("/v1/amenity/{id}")
     @PreAuthorize("hasAuthority('AMENITY_DELETE')")
     @ApiMessage("Delete a amenity")
     public ResponseEntity<Map<String, List<Long>>> delete(@PathVariable("id") Long id) throws ExceptMessage{
-        return ResponseEntity.ok(this.amenityService.delete(id));
+        return ResponseEntity.ok(this.amenityService.deleteAndDetach(id));
     }
+    // No @Valid on purpose: blank / duplicate / existing items are skipped by the
+    // service (AmenityService.create(List)), not rejected with 400.
     @PostMapping("/v1/amenity_list")
     @PreAuthorize("hasAuthority('AMENITY_CREATE')")
     @ApiMessage("Create a amenity")
-    public ResponseEntity<List<Amenities>> create_list(@Valid @RequestBody List<ReqCreateAmenityDTO> reqCreateAmenityDTO) throws ExceptMessage{
+    public ResponseEntity<List<Amenities>> create_list(@RequestBody List<ReqCreateAmenityDTO> reqCreateAmenityDTO) throws ExceptMessage{
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(this.amenityService.create(reqCreateAmenityDTO));
     }

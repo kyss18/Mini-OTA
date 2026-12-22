@@ -343,7 +343,7 @@ public class AuthService {
         createUserDTO.setPassword(req.getPassword());
         createUserDTO.setPhone(req.getPhone());
 
-        this.userService.create_user(createUserDTO);
+        this.userService.create(createUserDTO);
         redisTemplate.delete(key);
 
         User user = this.userService.getUser_by_email(req.getEmail());

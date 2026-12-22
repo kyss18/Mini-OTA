@@ -3,7 +3,7 @@ package com.Mini_OTA.rebuild.controller;
 import com.Mini_OTA.rebuild.domain.View;
 import com.Mini_OTA.rebuild.domain.request.View.ReqCreateViewDTO;
 import com.Mini_OTA.rebuild.domain.request.View.ReqUpdateViewDTO;
-import com.Mini_OTA.rebuild.service.ViewService;
+import com.Mini_OTA.rebuild.service.crud.ViewCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,9 +16,9 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1")
 public class ViewController {
-    private final ViewService viewService;
+    private final ViewCrud viewService;
 
-    public ViewController(ViewService viewService) {
+    public ViewController(ViewCrud viewService) {
         this.viewService = viewService;
     }
     @PostMapping("/view")
@@ -34,7 +34,7 @@ public class ViewController {
     @ApiMessage("Delete view")
     public ResponseEntity<List<Long>> delete(@PathVariable("id") Long id) throws Exception {
 
-        return ResponseEntity.ok(this.viewService.delete(id));
+        return ResponseEntity.ok(this.viewService.deleteAndDetach(id));
     }
     @PutMapping("/view")
     @PreAuthorize("hasAuthority('VIEW_UPDATE')")
@@ -42,7 +42,7 @@ public class ViewController {
     @ApiMessage("Update a view")
     public ResponseEntity<View> update(@Valid @RequestBody ReqUpdateViewDTO reqUpdateViewDTO) throws Exception {
 
-        return ResponseEntity.ok(this.viewService.update(reqUpdateViewDTO));
+        return ResponseEntity.ok(this.viewService.update(reqUpdateViewDTO.getId(), reqUpdateViewDTO));
     }
     // Public — cùng lý do ở AmenityController.get
     @GetMapping("/view")

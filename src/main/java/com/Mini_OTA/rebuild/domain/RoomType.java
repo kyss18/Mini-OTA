@@ -1,14 +1,13 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
-import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,7 +26,7 @@ import java.util.Set;
 @Getter
 @Setter
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-public class RoomType {
+public class RoomType extends BaseAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -51,10 +50,6 @@ public class RoomType {
     @Column(length = 500)
     private String thumbnail;
 
-    private String createdBy;
-    private Instant createdAt;
-    private String updatedBy;
-    private Instant updatedAt;
 
     // hotel_id NOT NULL — mỗi hotel tự định nghĩa loại phòng của mình. Không
     // bao giờ lấy từ request: service gán theo hotel của manager đang đăng nhập.
@@ -84,15 +79,5 @@ public class RoomType {
     @Transient
     private List<ResDiscountTagDTO> discounts = new ArrayList<>();
 
-    @PrePersist
-    public void prePersist() {
-        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.createdAt = Instant.now();
-    }
 
-    @PreUpdate
-    public void updateDate() {
-        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt = Instant.now();
-    }
 }

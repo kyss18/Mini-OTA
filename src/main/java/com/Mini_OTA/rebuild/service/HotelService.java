@@ -25,13 +25,19 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.Mini_OTA.rebuild.error.exception.BadRequestException;
+import com.Mini_OTA.rebuild.error.exception.ForbiddenException;
+import com.Mini_OTA.rebuild.error.exception.ResourceNotFoundException;
+import com.Mini_OTA.rebuild.service.base.BaseCrudService;
+import com.Mini_OTA.rebuild.service.crud.HotelCrud;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.*;
 
 @Service
-public class HotelService {
+public class HotelService extends BaseCrudService<Hotel, Long, ReqCreateHotelDTO, ReqUpdateHotelDTO, Hotel, ResHotelDTo>
+        implements HotelCrud {
     private static final double NEARBY_MAX_RADIUS_KM = 100;
 
     private final HotelRepository hotelRepository;
@@ -49,6 +55,7 @@ public class HotelService {
                         HotelStorage hotelStorage, WardRepository wardRepository, UserRepository userRepository, AuthorizeUtil authorizeUtil,
                         RoomRepository roomRepository, RoomTypeRepository roomTypeRepository, RoomService roomService, MediaService mediaService,
                         ApplicationEventPublisher eventPublisher) {
+        super(hotelRepository);
         this.eventPublisher = eventPublisher;
         this.hotelRepository = hotelRepository;
         this.wardRepository = wardRepository;
@@ -62,74 +69,187 @@ public class HotelService {
 
     }
 
-    // Access = HOTEL_CREATE (HotelController; admin only — owners no longer
-    // hold it, see StartupRunner.removeHotelCreateFromOwner). Nobody is linked
-    // to the new hotel here (not even the caller): users join it through
-    // POST /users or PUT /admin/users/{id} with hotelId.
-    // Transactional so the ES sync event below fires only after commit.
-    @Transactional(rollbackFor = Exception.class)
-    public Hotel create(ReqCreateHotelDTO hotelDto) throws ExceptMessage,Confict, IOException {
-        Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
-        if (ward.isEmpty()){
-            throw new ExceptMessage("Ward not found");
-        }
-        Province province=ward.get().getProvince();
-            Hotel hotel=new Hotel();
-            hotel.setName(hotelDto.getName());
-            hotel.setAddress(hotelDto.getAddress()+", "+ward.get().getName()+", "+province.getName());
-        hotel.setLatitude(hotelDto.getLatitude());
-        hotel.setLongitude(hotelDto.getLongitude());
-        hotel.setImage(hotelDto.getImage());
-            hotel.setWard(ward.get());
-        //System.out.println("new hotel id = " + hotel.getId());
-        Hotel created= hotelRepository.save(hotel);
+    // ===================== BaseCrudService hooks =====================
+    // POST   /hotels      -> create   (inherited; HOTEL_CREATE = admin only)
+    // PUT    /hotels      -> update(req.getId(), req) (OVERRIDDEN: hotel + ward errors in one 404)
+    // GET    /hotels/{id} -> findById (OVERRIDDEN: not found is 400, not 404)
+    // DELETE /hotels/{id} -> delete   (inherited)
+    // Every write publishes an ES sync event; the listener runs only after commit.
 
-        //this.fileService.upload_HotelImg(multipartFile,created.getId());
-
-        // Index in Elasticsearch after commit (dropped on rollback). Before this,
-        // hotels created here never reached search until edited or reindexed.
-        this.eventPublisher.publishEvent(HotelsDocuments.from(created));
-        return created;
+    // Used by delete: not found -> 404 "Hotel not exist".
+    @Override
+    protected Hotel getEntity(Long id) {
+        return this.hotelRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Hotel not exist"));
     }
-//    public void update(Long id,MultipartFile multipartFile) throws ExceptMessage, IOException {
-//        Optional<Hotel> hotel=this.hotelRepository.findById(id);
-//        if (hotel.isEmpty()){
-//            throw new ExceptMessage("Hotel not found");
-//        }
-////        this.fileService.delete_HotelImg(id);
-////        this.fileService.upload_HotelImg(multipartFile,hotel.get().getId());
-//    }
-//    public ResponseEntity<Resource> getImg(Long id) throws ExceptMessage {
-//        Optional<Hotel> hotel=this.hotelRepository.findById(id);
-//        if (hotel.isEmpty()){
-//            throw new ExceptMessage("Hotel not found");
-//        }
-//        return this.fileService.get_HotelImg(id);
-//    }
-    @Transactional(readOnly = true)
-    public ResHotelDTo getById(Long id) throws ExceptMessage{
-        Optional<Hotel> hotel=this.hotelRepository.findById(id);
-        if (hotel.isEmpty()){
-            throw new ExceptMessage("Hotel not found");
+
+    @Override
+    protected void validateCreate(ReqCreateHotelDTO req) {
+        if (this.wardRepository.findById(req.getWardId()).isEmpty()) {
+            throw new BadRequestException("Ward not found");
         }
-        ResHotelDTo resHotelDTo=new ResHotelDTo();
-        resHotelDTo.setId(hotel.get().getId());
-        resHotelDTo.setName(hotel.get().getName());
-        resHotelDTo.setAddress(hotel.get().getAddress());
-        resHotelDTo.setLatitude(hotel.get().getLatitude());
-        resHotelDTo.setLongitude(hotel.get().getLongitude());
-        resHotelDTo.setWard(hotel.get().getWard());
-        resHotelDTo.setImage(hotel.get().getImage());
-        resHotelDTo.setRooms(this.roomService.toPublicRoomDTOs(hotel.get().getRooms()));
-        resHotelDTo.setAveragePrice(hotel.get().getAveragePrice());
-        resHotelDTo.setAmenities(hotel.get().getAmenities().stream()
+    }
+
+    // Nobody is linked to the new hotel here (not even the caller): users join it through
+    // POST /users or PUT /admin/users/{id} with hotelId.
+    @Override
+    protected Hotel toEntity(ReqCreateHotelDTO req) {
+        Ward ward = this.wardRepository.findById(req.getWardId())
+                .orElseThrow(() -> new BadRequestException("Ward not found"));
+        Province province = ward.getProvince();
+        Hotel hotel = new Hotel();
+        hotel.setName(req.getName());
+        hotel.setAddress(req.getAddress() + ", " + ward.getName() + ", " + province.getName());
+        hotel.setLatitude(req.getLatitude());
+        hotel.setLongitude(req.getLongitude());
+        hotel.setImage(req.getImage());
+        hotel.setWard(ward);
+        return hotel;
+    }
+
+    // Index in Elasticsearch after commit (dropped on rollback).
+    @Override
+    protected void afterCreate(Hotel hotel) {
+        this.eventPublisher.publishEvent(HotelsDocuments.from(hotel));
+    }
+
+    // OVERRIDES the template: a missing hotel and a missing ward are reported together in one
+    // 404 (the inherited getEntity would report the hotel alone first).
+    @Override
+    @Transactional
+    public Hotel update(Long id, ReqUpdateHotelDTO req) {
+        Optional<Hotel> hotel = this.hotelRepository.findById(id);
+        Optional<Ward> ward = this.wardRepository.findById(req.getWardId());
+        List<String> error = new ArrayList<>();
+        if (hotel.isEmpty()) {
+            error.add("Hotel not exist");
+        }
+        if (ward.isEmpty()) {
+            error.add("Ward not exist");
+        }
+        if (!error.isEmpty()) {
+            throw new ResourceNotFoundException(error);
+        }
+        Hotel entity = hotel.get();
+        validateUpdate(entity, req);
+        updateEntity(entity, req);
+        Hotel saved = this.hotelRepository.save(entity);
+        afterUpdate(saved);
+        return toWriteResponse(saved);
+    }
+
+    @Override
+    protected void validateUpdate(Hotel hotel, ReqUpdateHotelDTO req) {
+        requireOwnHotel(hotel, "HOTEL_UPDATE_ALL");
+    }
+
+    // image null = keep the current image. The ward was checked by update().
+    @Override
+    protected void updateEntity(Hotel hotel, ReqUpdateHotelDTO req) {
+        if (req.getImage() != null) {
+            hotel.setImage(req.getImage());
+        }
+        hotel.setName(req.getName());
+        hotel.setAddress(req.getAddress());
+        hotel.setLatitude(req.getLatitude());
+        hotel.setLongitude(req.getLongitude());
+        hotel.setWard(this.wardRepository.findById(req.getWardId())
+                .orElseThrow(() -> new ResourceNotFoundException("Ward not exist")));
+    }
+
+    // Re-index in Elasticsearch after commit (same _id -> overwrite).
+    @Override
+    protected void afterUpdate(Hotel hotel) {
+        this.eventPublisher.publishEvent(HotelsDocuments.from(hotel));
+    }
+
+    // Room.bookingRooms không còn cascade REMOVE (không xoá lịch sử booking)
+    // -> hotel còn booking thì chặn 409 thay vì để lỗi khoá ngoại 500.
+    @Override
+    protected void validateDelete(Hotel hotel) {
+        requireOwnHotel(hotel, "HOTEL_DELETE_ALL");
+        if (this.roomRepository.countBookingsByHotelId(hotel.getId()) > 0) {
+            throw new Confict("Hotel has bookings and cannot be deleted");
+        }
+    }
+
+    // Xoá khách sạn kéo theo TOÀN BỘ ảnh của nó và của mọi phòng (thumbnail + panorama;
+    // file R2 xoá sau khi commit) cùng tour 360° (khoá ngoại ON DELETE CASCADE), tất cả
+    // trong một transaction — lỗi thì rollback hết. Không cần cảnh báo hotspot như xoá
+    // phòng: hotspot chỉ nối trong cùng khách sạn nên không còn gì tham chiếu ở ngoài.
+    @Override
+    protected void beforeDelete(Hotel hotel) {
+        Long id = hotel.getId();
+        for (Room room : this.roomRepository.findByHotel_Id(id)) {
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
+        }
+        for (RoomType roomType : this.roomTypeRepository.findByHotelIdOrderByIdAsc(id)) {
+            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
+        }
+        this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
+        // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
+        this.roomService.deleteRoomsOfHotel(id);
+    }
+
+    // Remove from Elasticsearch after commit (dropped on rollback).
+    @Override
+    protected void afterDelete(Hotel hotel) {
+        this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(hotel.getId())));
+    }
+
+    // Without the *_ALL permission the caller must belong to this hotel (User.hotel) -> else 403.
+    private void requireOwnHotel(Hotel hotel, String allAuthority) {
+        if (!this.authorizeUtil.check_role_all(allAuthority)) {
+            User caller = this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
+            if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.getId())) {
+                throw new ForbiddenException("You are not authorized to update this hotel");
+            }
+        }
+    }
+
+    // OVERRIDES the template: a missing hotel is 400 "Hotel not found" here (404 on delete).
+    @Override
+    @Transactional(readOnly = true)
+    public ResHotelDTo findById(Long id) {
+        Hotel hotel = this.hotelRepository.findById(id)
+                .orElseThrow(() -> new BadRequestException("Hotel not found"));
+        validateRead(hotel);
+        return toReadResponse(hotel);
+    }
+
+    @Override
+    protected Hotel toWriteResponse(Hotel hotel) {
+        return hotel;
+    }
+
+    // Detail: public rooms, amenities sorted by id, averagePrice.
+    @Override
+    protected ResHotelDTo toReadResponse(Hotel hotel) {
+        ResHotelDTo resHotelDTo = new ResHotelDTo();
+        resHotelDTo.setId(hotel.getId());
+        resHotelDTo.setName(hotel.getName());
+        resHotelDTo.setAddress(hotel.getAddress());
+        resHotelDTo.setLatitude(hotel.getLatitude());
+        resHotelDTo.setLongitude(hotel.getLongitude());
+        resHotelDTo.setWard(hotel.getWard());
+        resHotelDTo.setImage(hotel.getImage());
+        resHotelDTo.setRooms(this.roomService.toPublicRoomDTOs(hotel.getRooms()));
+        resHotelDTo.setAveragePrice(hotel.getAveragePrice());
+        resHotelDTo.setAmenities(hotel.getAmenities().stream()
                 .sorted(Comparator.comparing(Amenities::getId))
                 .map(ResAmenityDTO::from)
                 .toList());
         return resHotelDTo;
     }
+
+    // Must hide the system hotel (id 0) and scope owners/staff — use getAll().
+    @Override
+    public Page<ResHotelDTo> findAll(Pageable pageable) {
+        throw new UnsupportedOperationException("HotelService.findAll(Pageable) is not supported; use getAll()");
+    }
+
     // Khách sạn trong bán kính quanh (lat, lng), gần nhất trước — không phân trang vì bán
     // kính đã giới hạn số kết quả (tối đa NEARBY_MAX_RADIUS_KM).
+    @Override
     @Transactional(readOnly = true)
     public List<ResHotelDTo> getNearby(double lat, double lng, double radiusKm, String query) throws ExceptMessage {
         if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) {
@@ -178,6 +298,7 @@ public class HotelService {
         return dto;
     }
 
+    @Override
     @Transactional(readOnly = true)
     public ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
@@ -234,84 +355,5 @@ public class HotelService {
 
         return resUserPagniate;
 
-    }
-    // Xoá khách sạn kéo theo TOÀN BỘ ảnh của nó và của mọi phòng (thumbnail + panorama;
-    // file R2 xoá sau khi commit) cùng tour 360° (khoá ngoại ON DELETE CASCADE), tất cả
-    // trong một transaction — lỗi thì rollback hết. Không cần cảnh báo hotspot như xoá
-    // phòng: hotspot chỉ nối trong cùng khách sạn nên không còn gì tham chiếu ở ngoài.
-    @Transactional(rollbackFor = Exception.class)
-    public void delete_hotel(Long id) throws IOException,NotFound,Forbidden{
-        //this.fileService.delete_HotelImg(id);
-        Long user_id= JwtUtils.getIdUserLogin();
-        Optional<Hotel> hotel=this.hotelRepository.findById(id);
-        if (hotel.isEmpty()){
-            throw new NotFound("Hotel not exist");
-        }
-        if (!this.authorizeUtil.check_role_all("HOTEL_DELETE_ALL")){
-            // "user này có thuộc hotel đang xoá không" giờ tra qua
-            // User.hotel (đúng chiều 1-nhiều thật), không còn Hotel.user.
-            User caller = this.userRepository.getReferenceById(user_id);
-            if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.get().getId())){
-                throw new Forbidden("You are not authorized to update this hotel");
-            }
-        }
-        // Room.bookingRooms không còn cascade REMOVE (không xoá lịch sử booking)
-        // -> hotel còn booking thì chặn 409 thay vì để lỗi khoá ngoại 500.
-        if (this.roomRepository.countBookingsByHotelId(id) > 0) {
-            throw new Confict("Hotel has bookings and cannot be deleted");
-        }
-        for (Room room : this.roomRepository.findByHotel_Id(id)) {
-            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
-        }
-        for (RoomType roomType : this.roomTypeRepository.findByHotelIdOrderByIdAsc(id)) {
-            this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
-        }
-        this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
-        // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
-        this.roomService.deleteRoomsOfHotel(id);
-        this.hotelRepository.deleteById(hotel.get().getId());
-        //this.fileService.delete_hotel(id);
-        // Remove from Elasticsearch after commit (dropped on rollback).
-        this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(id)));
-    }
-
-    // Transactional so the ES sync event below fires only after commit.
-    @Transactional(rollbackFor = Exception.class)
-    public Hotel update_hotel(ReqUpdateHotelDTO hotelDto) throws NotFound,Forbidden, IOException {
-        Long user_id= JwtUtils.getIdUserLogin();
-        Optional<Hotel> hotel=this.hotelRepository.findById(hotelDto.getId());
-        Optional<Ward> ward=this.wardRepository.findById(hotelDto.getWardId());
-        List<String> error=new ArrayList<>();
-        if (hotel.isEmpty()){
-            error.add("Hotel not exist");
-        }
-        if (ward.isEmpty()){
-            error.add("Ward not exist");
-        }
-        if (!error.isEmpty()){
-            throw new NotFound(error);
-        }
-        if (!this.authorizeUtil.check_role_all("HOTEL_UPDATE_ALL")){
-            User caller = this.userRepository.getReferenceById(user_id);
-            if (caller.getHotel() == null || !caller.getHotel().getId().equals(hotel.get().getId())){
-                throw new Forbidden("You are not authorized to update this hotel");
-            }
-        }
-
-        Hotel updated=hotel.get();
-        if (hotelDto.getImage()!=null){
-            updated.setImage(hotelDto.getImage());
-        }
-        updated.setName(hotelDto.getName());
-        updated.setAddress(hotelDto.getAddress());
-        updated.setLatitude(hotelDto.getLatitude());
-        updated.setLongitude(hotelDto.getLongitude());
-        updated.setWard(ward.get());
-//        this.fileService.delete_HotelImg(hotel.get().getId());
-//        this.fileService.upload_HotelImg(hotelDto.getThumbnail(),hotel.get().getId());
-        Hotel saved = this.hotelRepository.save(updated);
-        // Re-index in Elasticsearch after commit (same _id -> overwrite).
-        this.eventPublisher.publishEvent(HotelsDocuments.from(saved));
-        return saved;
     }
 }

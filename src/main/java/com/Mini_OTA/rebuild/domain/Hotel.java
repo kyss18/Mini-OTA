@@ -1,6 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
-import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -8,7 +8,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,7 +16,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name="hotels")
-public class Hotel {
+public class Hotel extends BaseAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -31,10 +30,6 @@ public class Hotel {
     // (RoomService.recalculateAveragePrice). null nếu hotel chưa có phòng nào
     // — FE tự ẩn badge giá khi null, không hiện "0 ₫".
     private BigDecimal averagePrice;
-    private String createdBy;
-    private Instant createdAt;
-    private String updatedBy;
-    private Instant updatedAt;
     @ManyToOne
     @JoinColumn(name = "ward_id")
     private Ward ward;
@@ -78,15 +73,4 @@ public class Hotel {
     // owner/staff (Manager/Staff/Reception), 1 nhân viên chỉ thuộc đúng 1
     // hotel, nên khoá ngoại đúng ra phải nằm ở bên "nhiều" (User.hotel),
     // không phải ở đây. Xem User.hotel.
-    @PrePersist
-    public void prePersist(){
-        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
-
-        this.createdAt = Instant.now();
-    }
-    @PreUpdate
-    public void updateDate(){
-        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt=Instant.now();
-    }
 }

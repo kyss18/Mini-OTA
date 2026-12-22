@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -14,7 +15,7 @@ import java.util.Set;
 @Table(name="views")
 @Getter
 @Setter
-public class View {
+public class View extends BaseAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

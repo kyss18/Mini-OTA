@@ -57,7 +57,7 @@ public class RoleDefaultRollbackIntegrationTest extends RoleDefaultFixture {
                 .when(roleRepositorySpy).delete(argThat((Role r) -> r != null && editorId.equals(r.getId())));
 
         loginAs(adminUser);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> roleService.delete_role(editorId));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> roleService.delete(editorId));
         assertEquals("injected failure: delete role", ex.getMessage());
 
         // the bulk reassignment did run before the failing delete

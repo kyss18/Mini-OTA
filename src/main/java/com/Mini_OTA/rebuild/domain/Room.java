@@ -1,7 +1,7 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountTagDTO;
-import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.RoomStatus;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -27,7 +27,7 @@ import java.util.Set;
 @Getter
 @Setter
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
-public class Room {
+public class Room extends BaseAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -52,12 +52,6 @@ public class Room {
     @Column(nullable = false, length = 20)
     private RoomStatus status = RoomStatus.AVAILABLE;
 
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "America/Los_Angeles")
-    private Instant createdAt;
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "UTC")
-    private Instant updatedAt;
-    private String createdBy;
-    private String updatedBy;
 
     // Giữ lại room.hotel_id (phi chuẩn hoá) để lọc nhanh theo hotel; chỉ
     // service gán, luôn = roomType.hotel.
@@ -112,18 +106,25 @@ public class Room {
         return typeName == null ? room.getRoomNumber() : typeName + " - " + room.getRoomNumber();
     }
 
-    @PrePersist
-    public void prePersist() {
-        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.createdAt = Instant.now();
+    // Không gắn lại @PrePersist: callback của BaseCreatedEntity gọi tới đây.
+    @Override
+    protected void onCreate() {
+        super.onCreate();
         if (this.status == null) {
             this.status = RoomStatus.AVAILABLE;
         }
     }
 
-    @PreUpdate
-    public void updateDate() {
-        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt = Instant.now();
+    // Giữ nguyên format JSON cũ của createdAt/updatedAt.
+    @Override
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "America/Los_Angeles")
+    public Instant getCreatedAt() {
+        return super.getCreatedAt();
+    }
+
+    @Override
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "UTC")
+    public Instant getUpdatedAt() {
+        return super.getUpdatedAt();
     }
 }

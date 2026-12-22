@@ -1,6 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
-import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -9,7 +9,6 @@ import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
@@ -26,7 +25,7 @@ import java.util.Set;
 @Table(name = "discounts")
 @Getter
 @Setter
-public class Discounts {
+public class Discounts extends BaseAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "DiscountID")
@@ -65,21 +64,6 @@ public class Discounts {
     @JsonIgnore
     private Set<Room> rooms = new HashSet<>();
 
-    private Instant createdAt;
-    private Instant updatedAt;
-    private String createdBy;
-    private String updatedBy;
 
-    @PrePersist
-    public void prePersist() {
-        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
-    }
 
-    @PreUpdate
-    public void updateDate() {
-        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt = Instant.now();
-    }
 }

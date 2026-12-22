@@ -1,0 +1,940 @@
+<mxfile host="65bd71144e">
+    <diagram id="REaPgDkFrbEvs0m7daCZ" name="Page-1">
+        <mxGraphModel dx="1713" dy="2029" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1850" pageHeight="1300" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="t4EFA6ngm2S-w_htjUxz-1" parent="1" style="html=1;whiteSpace=wrap;" value="«interface»&lt;br&gt;CrudService&amp;lt;ID, C, U, W, R&amp;gt;" vertex="1">
+                    <mxGeometry height="70" width="190" x="260" y="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-title-1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" value="&lt;b&gt;PART 2 — Entity Auditing (JPA lifecycle callbacks)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="30" width="700" x="40" y="340" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-2" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;" value="«utility»&lt;br&gt;JwtUtils" vertex="1">
+                    <mxGeometry height="100" width="330" x="40" y="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-3" parent="audit-cls-2" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="330" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-4" parent="audit-cls-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;u&gt;+ getCurrentUserLogin(): Optional&amp;lt;String&amp;gt;&lt;/u&gt;" vertex="1">
+                    <mxGeometry height="26" width="330" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-5" parent="audit-cls-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;u&gt;+ getIdUserLogin(): Long&lt;/u&gt;" vertex="1">
+                    <mxGeometry height="26" width="330" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-6" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«abstract» «@MappedSuperclass»&lt;br&gt;&lt;i&gt;BaseCreatedEntity&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="126" width="360" x="760" y="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-7" parent="audit-cls-6" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- createdAt: Instant {updatable=false, nullable=false}" vertex="1">
+                    <mxGeometry height="26" width="360" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-8" parent="audit-cls-6" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- createdBy: String {updatable=false, nullable=false}" vertex="1">
+                    <mxGeometry height="26" width="360" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-9" parent="audit-cls-6" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="360" y="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-10" parent="audit-cls-6" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# «@PrePersist» onCreate(): void" vertex="1">
+                    <mxGeometry height="26" width="360" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-11" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«abstract» «@MappedSuperclass»&lt;br&gt;&lt;i&gt;BaseAuditEntity&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="152" width="360" x="330" y="640" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-12" parent="audit-cls-11" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- updatedAt: Instant {nullable=false}" vertex="1">
+                    <mxGeometry height="26" width="360" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-13" parent="audit-cls-11" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- updatedBy: String {nullable=false}" vertex="1">
+                    <mxGeometry height="26" width="360" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-14" parent="audit-cls-11" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="360" y="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-15" parent="audit-cls-11" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# «@PrePersist» onCreate(): void {override}" vertex="1">
+                    <mxGeometry height="26" width="360" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-16" parent="audit-cls-11" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# «@PreUpdate» onUpdate(): void" vertex="1">
+                    <mxGeometry height="26" width="360" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-17" edge="1" parent="1" source="audit-cls-11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-6" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-18" edge="1" parent="1" source="audit-cls-6" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;dashed=1;rounded=0;fontSize=11;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.35;entryDx=0;entryDy=0;" target="audit-cls-2" value="«use» getCurrentUserLogin().orElse(&quot;SYSTEM&quot;)">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-19" edge="1" parent="1" source="audit-cls-11" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;dashed=1;rounded=0;fontSize=11;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-2" value="«use»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-20" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=13;" value="Creation-only — extends BaseCreatedEntity (createdAt, createdBy)" vertex="1">
+                    <mxGeometry height="24" width="600" x="860" y="722" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-21" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;" value="«@Entity»&lt;br&gt;Wishlist" vertex="1">
+                    <mxGeometry height="66" width="165" x="860" y="650" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-22" parent="audit-cls-21" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="165" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-23" edge="1" parent="1" source="audit-cls-21" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-6" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-24" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;" value="«@Entity»&lt;br&gt;RoomImage (if immutable)" vertex="1">
+                    <mxGeometry height="66" width="165" x="1040" y="650" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-25" parent="audit-cls-24" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="165" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-26" edge="1" parent="1" source="audit-cls-24" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-6" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-27" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" value="«future»&lt;br&gt;BookingHistory" vertex="1">
+                    <mxGeometry height="66" width="165" x="1220" y="650" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-28" parent="audit-cls-27" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="165" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-29" edge="1" parent="1" source="audit-cls-27" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-6" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-30" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;dashed=1;" value="«future»&lt;br&gt;PaymentHistory" vertex="1">
+                    <mxGeometry height="66" width="165" x="1400" y="650" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-31" parent="audit-cls-30" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="165" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-32" edge="1" parent="1" source="audit-cls-30" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-6" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-33" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=13;" value="Full audit — extends BaseAuditEntity (createdAt, createdBy, updatedAt, updatedBy)" vertex="1">
+                    <mxGeometry height="24" width="800" x="40" y="992" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-34" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;User" vertex="1">
+                    <mxGeometry height="66" width="130" x="40" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-35" parent="audit-cls-34" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-36" edge="1" parent="1" source="audit-cls-34" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-37" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Hotel" vertex="1">
+                    <mxGeometry height="66" width="130" x="185" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-38" parent="audit-cls-37" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-39" edge="1" parent="1" source="audit-cls-37" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-40" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Room" vertex="1">
+                    <mxGeometry height="66" width="130" x="330" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-41" parent="audit-cls-40" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-42" edge="1" parent="1" source="audit-cls-40" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-43" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;RoomType" vertex="1">
+                    <mxGeometry height="66" width="130" x="475" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-44" parent="audit-cls-43" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-45" edge="1" parent="1" source="audit-cls-43" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-46" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Booking" vertex="1">
+                    <mxGeometry height="66" width="130" x="620" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-47" parent="audit-cls-46" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-48" edge="1" parent="1" source="audit-cls-46" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-49" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Discounts" vertex="1">
+                    <mxGeometry height="66" width="130" x="765" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-50" parent="audit-cls-49" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-51" edge="1" parent="1" source="audit-cls-49" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-52" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Review" vertex="1">
+                    <mxGeometry height="66" width="130" x="910" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-53" parent="audit-cls-52" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-54" edge="1" parent="1" source="audit-cls-52" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-55" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Amenities" vertex="1">
+                    <mxGeometry height="66" width="130" x="1055" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-56" parent="audit-cls-55" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-57" edge="1" parent="1" source="audit-cls-55" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-58" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;View" vertex="1">
+                    <mxGeometry height="66" width="130" x="1200" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-59" parent="audit-cls-58" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-60" edge="1" parent="1" source="audit-cls-58" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-61" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;Role" vertex="1">
+                    <mxGeometry height="66" width="130" x="1345" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-62" parent="audit-cls-61" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-63" edge="1" parent="1" source="audit-cls-61" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-64" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@Entity»&lt;br&gt;MediaAsset" vertex="1">
+                    <mxGeometry height="66" width="130" x="1490" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-65" parent="audit-cls-64" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- id: Long" vertex="1">
+                    <mxGeometry height="26" width="130" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-66" edge="1" parent="1" source="audit-cls-64" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-11" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-grp-67" parent="1" style="swimlane;html=1;whiteSpace=wrap;startSize=26;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;" value="No audit inheritance (reference / seeded / join / calendar data)" vertex="1">
+                    <mxGeometry height="120" width="640" x="40" y="1030" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-na-68" parent="audit-grp-67" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" value="«@Entity»&lt;br&gt;&lt;b&gt;Province&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="115" x="15" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-na-69" parent="audit-grp-67" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" value="«@Entity»&lt;br&gt;&lt;b&gt;Ward&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="115" x="140" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-na-70" parent="audit-grp-67" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" value="«@Entity»&lt;br&gt;&lt;b&gt;RoomCalendar&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="115" x="265" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-na-71" parent="audit-grp-67" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" value="«@Entity»&lt;br&gt;&lt;b&gt;BookingRoomNight&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="115" x="390" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-na-72" parent="audit-grp-67" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" value="«@Entity»&lt;br&gt;&lt;b&gt;Permission (seeded)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="115" x="515" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-na-73" parent="audit-grp-67" style="text;html=1;align=left;fontStyle=2;fontSize=11;" value="+ join tables (room amenities, room views, hotel amenities, …)" vertex="1">
+                    <mxGeometry height="22" width="600" x="15" y="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-74" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Design notes&lt;/b&gt;&lt;br&gt;1. No @EnableJpaAuditing / AuditorAware / @EntityListeners — JPA lifecycle callbacks only.&lt;br&gt;2. Multilevel inheritance: Entity → BaseAuditEntity → BaseCreatedEntity. BaseAuditEntity.onCreate() calls super.onCreate(), then copies createdAt/createdBy into updatedAt/updatedBy.&lt;br&gt;3. Migration: remove the per-entity @PrePersist/@PreUpdate audit code in Hotel, Room, RoomType, Booking, Discounts, User, MediaAsset, RoomImage (avoid duplicate callbacks).&lt;br&gt;4. Review currently has createdAt/createdBy/updatedBy but no updatedAt → DB migration needed for column updated_at.&lt;br&gt;5. Native SQL and bulk JPQL updates bypass @PrePersist/@PreUpdate — set audit columns manually there.&lt;br&gt;6. Audit fields have only getters; never mapped from request DTOs or mapper updates.&lt;br&gt;7. Booking/payment audit fields are not a replacement for immutable history tables (BookingHistory / PaymentHistory)." vertex="1">
+                    <mxGeometry height="200" width="1050" x="720" y="1040" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="crud-generic-page" name="CRUD Service (Generic)">
+        <mxGraphModel dx="770" dy="912" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1900" pageHeight="1700" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="audit-title-75" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" value="&lt;b&gt;PART 1 — Generic CRUD Service (Template Method + Hooks)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="30" width="800" x="40" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-76" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#e1d5e7;strokeColor=#9673a6;" value="«interface»&lt;br&gt;&lt;i&gt;CrudService&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="178" width="380" x="60" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-77" parent="audit-cls-76" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="380" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-78" parent="audit-cls-76" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ create(request: C): W" vertex="1">
+                    <mxGeometry height="26" width="380" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-79" parent="audit-cls-76" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ update(id: ID, request: U): W" vertex="1">
+                    <mxGeometry height="26" width="380" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-80" parent="audit-cls-76" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ delete(id: ID): void" vertex="1">
+                    <mxGeometry height="26" width="380" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-81" parent="audit-cls-76" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findById(id: ID): R" vertex="1">
+                    <mxGeometry height="26" width="380" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-82" parent="audit-cls-76" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findAll(pageable: Pageable): Page&amp;lt;R&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="380" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-tpl-83" parent="1" style="rounded=0;dashed=1;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=2;fontSize=12;" value="ID, C, U, W, R" vertex="1">
+                    <mxGeometry height="26" width="146" x="314" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-84" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;" value="«interface» (Spring Data JPA)&lt;br&gt;&lt;i&gt;JpaRepository&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="152" width="360" x="1000" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-85" parent="audit-cls-84" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="360" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-86" parent="audit-cls-84" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ save(entity: E): E" vertex="1">
+                    <mxGeometry height="26" width="360" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-87" parent="audit-cls-84" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findById(id: ID): Optional&amp;lt;E&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="360" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-88" parent="audit-cls-84" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findAll(pageable: Pageable): Page&amp;lt;E&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="360" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-89" parent="audit-cls-84" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ delete(entity: E): void" vertex="1">
+                    <mxGeometry height="26" width="360" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-tpl-90" parent="1" style="rounded=0;dashed=1;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=2;fontSize=12;" value="E, ID" vertex="1">
+                    <mxGeometry height="26" width="110" x="1270" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-91" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«abstract»&lt;br&gt;&lt;i&gt;BaseCrudService&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="646" width="560" x="60" y="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-92" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# repository: JpaRepository&amp;lt;E, ID&amp;gt; {readOnly}" vertex="1">
+                    <mxGeometry height="26" width="560" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-93" parent="audit-cls-91" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="560" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-94" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# BaseCrudService(repository: JpaRepository&amp;lt;E, ID&amp;gt;)" vertex="1">
+                    <mxGeometry height="26" width="560" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-95" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— template methods (public, @Transactional, not final) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-96" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@Transactional» create(request: C): W" vertex="1">
+                    <mxGeometry height="26" width="560" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-97" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@Transactional» update(id: ID, request: U): W" vertex="1">
+                    <mxGeometry height="26" width="560" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-98" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@Transactional» delete(id: ID): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-99" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@Transactional(readOnly)» findById(id: ID): R" vertex="1">
+                    <mxGeometry height="26" width="560" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-100" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@Transactional(readOnly)» findAll(pageable: Pageable): Page&amp;lt;R&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-101" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# getEntity(id: ID): E  {throws ResourceNotFoundException}" vertex="1">
+                    <mxGeometry height="26" width="560" y="256" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-102" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— optional validation hooks (default: no-op) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="282" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-103" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateCreate(request: C): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="308" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-104" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateUpdate(entity: E, request: U): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="334" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-105" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateDelete(entity: E): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-106" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateRead(entity: E): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="386" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-107" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— optional business hooks (run before commit) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="412" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-108" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterCreate(entity: E): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="438" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-109" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterUpdate(entity: E): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="464" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-110" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterDelete(entity: E): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="490" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-111" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— required mapping methods (abstract) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="516" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-112" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# toEntity(request: C): E&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="542" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-113" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# updateEntity(entity: E, request: U): void&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="568" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-114" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# toWriteResponse(entity: E): W&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="594" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-115" parent="audit-cls-91" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# toReadResponse(entity: E): R&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="620" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-tpl-116" parent="1" style="rounded=0;dashed=1;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=2;fontSize=12;" value="E, ID, C, U, W, R" vertex="1">
+                    <mxGeometry height="26" width="173" x="467" y="364" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-117" edge="1" parent="1" source="audit-cls-91" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;dashed=1;rounded=0;fontSize=11;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-76" value="«implements»&lt;br&gt;CrudService&amp;lt;ID, C, U, W, R&amp;gt;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-118" edge="1" parent="1" source="audit-cls-91" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;rounded=0;fontSize=11;exitX=1;exitY=0.05;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-84" value="# repository&lt;br&gt;1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-119" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;" value="«@Service»&lt;br&gt;AmenityService" vertex="1">
+                    <mxGeometry height="412" width="560" x="60" y="1200" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-120" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- amenityRepository: AmenityRepository" vertex="1">
+                    <mxGeometry height="26" width="560" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-121" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- hotelRepository: HotelRepository" vertex="1">
+                    <mxGeometry height="26" width="560" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-122" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- currentUserHotel: CurrentUserHotel" vertex="1">
+                    <mxGeometry height="26" width="560" y="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-123" parent="audit-cls-119" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="560" y="118" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-124" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateCreate(request: ReqCreateAmenityDTO): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-125" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateUpdate(entity: Amenities, request: ReqUpdateAmenityDTO): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-126" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toEntity(request: ReqCreateAmenityDTO): Amenities" vertex="1">
+                    <mxGeometry height="26" width="560" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-127" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# updateEntity(entity: Amenities, request: ReqUpdateAmenityDTO): void" vertex="1">
+                    <mxGeometry height="26" width="560" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-128" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toWriteResponse(entity: Amenities): ResAmenityDTO" vertex="1">
+                    <mxGeometry height="26" width="560" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-129" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toReadResponse(entity: Amenities): ResAmenityDTO" vertex="1">
+                    <mxGeometry height="26" width="560" y="256" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-130" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— specialized methods kept (API unchanged) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="282" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-131" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ getAll(scope: AmenityScope): List&amp;lt;ResAmenityDTO&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="308" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-132" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ createList(list: List&amp;lt;ReqCreateAmenityDTO&amp;gt;): List&amp;lt;ResAmenityDTO&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="334" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-133" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ deleteAndDetach(id: Long): Map&amp;lt;String, List&amp;lt;Long&amp;gt;&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-134" parent="audit-cls-119" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ setHotelAmenities(req: ReqHotelAmenitiesDTO): List&amp;lt;ResAmenityDTO&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="386" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-135" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;" value="«@Service»&lt;br&gt;ViewService" vertex="1">
+                    <mxGeometry height="282" width="520" x="700" y="1200" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-136" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- viewRepository: ViewRepository" vertex="1">
+                    <mxGeometry height="26" width="520" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-137" parent="audit-cls-135" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="520" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-138" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateCreate(request: ReqCreateViewDTO): void" vertex="1">
+                    <mxGeometry height="26" width="520" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-139" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toEntity(request: ReqCreateViewDTO): View" vertex="1">
+                    <mxGeometry height="26" width="520" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-140" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# updateEntity(entity: View, request: ReqUpdateViewDTO): void" vertex="1">
+                    <mxGeometry height="26" width="520" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-141" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toWriteResponse(entity: View): ResViewDTO" vertex="1">
+                    <mxGeometry height="26" width="520" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-142" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toReadResponse(entity: View): ResViewDTO" vertex="1">
+                    <mxGeometry height="26" width="520" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-143" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— specialized methods kept (API unchanged) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="520" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-144" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ createList(list: List&amp;lt;ReqCreateViewDTO&amp;gt;): List&amp;lt;ResViewDTO&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="520" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-145" parent="audit-cls-135" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ deleteAndDetach(id: Long): List&amp;lt;Long&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="520" y="256" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-146" edge="1" parent="1" source="audit-cls-119" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;fontSize=11;align=left;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.3;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-91" value="«bind» &amp;lt;E → Amenities, ID → Long,&lt;br&gt;C → ReqCreateAmenityDTO, U → ReqUpdateAmenityDTO,&lt;br&gt;W → ResAmenityDTO, R → ResAmenityDTO&amp;gt;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-147" edge="1" parent="1" source="audit-cls-135" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;fontSize=11;align=left;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.8;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-91" value="«bind» &amp;lt;E → View, ID → Long,&lt;br&gt;C → ReqCreateViewDTO, U → ReqUpdateViewDTO,&lt;br&gt;W → ResViewDTO, R → ResViewDTO&amp;gt;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-grp-148" parent="1" style="swimlane;html=1;whiteSpace=wrap;startSize=26;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" value="Independent — do NOT extend BaseCrudService (specialized workflows)" vertex="1">
+                    <mxGeometry height="110" width="560" x="1300" y="1200" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-ind-149" parent="audit-grp-148" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;" value="«@Service»&lt;br&gt;&lt;b&gt;BookingService&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="165" x="15" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-ind-150" parent="audit-grp-148" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;" value="«@Service»&lt;br&gt;&lt;b&gt;StripePaymentService&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="165" x="195" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-ind-151" parent="audit-grp-148" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;" value="«@Service»&lt;br&gt;&lt;b&gt;AuthService&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="50" width="165" x="375" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-152" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Generic type parameters&lt;/b&gt;&lt;br&gt;&lt;b&gt;E&lt;/b&gt; — Entity (e.g. Amenities, View, Hotel)&lt;br&gt;&lt;b&gt;ID&lt;/b&gt; — Primary key type (Long)&lt;br&gt;&lt;b&gt;C&lt;/b&gt; — Create request DTO&lt;br&gt;&lt;b&gt;U&lt;/b&gt; — Update request DTO&lt;br&gt;&lt;b&gt;W&lt;/b&gt; — Write response DTO (create / update)&lt;br&gt;&lt;b&gt;R&lt;/b&gt; — Read response DTO (findById / findAll)&lt;br&gt;&lt;i&gt;CrudService omits E: callers never see the entity.&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="200" width="440" x="480" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-153" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Template Method — create() workflow&lt;/b&gt;&lt;br&gt;validateCreate(req) → toEntity(req) → repository.save() → afterCreate(saved) → toWriteResponse(saved)&lt;br&gt;update(): getEntity → validateUpdate → updateEntity → save → afterUpdate → toWriteResponse&lt;br&gt;delete(): getEntity → validateDelete → repository.delete → afterDelete&lt;br&gt;&lt;br&gt;&lt;b&gt;Rules&lt;/b&gt;&lt;br&gt;1. Hooks are resolved by runtime polymorphism: the parent calls the child&#39;s override.&lt;br&gt;2. A hook throwing an unchecked AppException stops the workflow → transaction rollback.&lt;br&gt;3. Template methods are not final (Spring CGLIB proxies must override them for @Transactional).&lt;br&gt;4. after*() hooks run before commit → no irreversible external calls there (use outbox).&lt;br&gt;5. Override findAll() when ownership / filtering / projection is required — never leak data.&lt;br&gt;6. Override a whole CRUD method when hooks cannot express the workflow.&lt;br&gt;7. delete() returns void, so services whose delete returns detached ids keep a specialized method; the controller endpoint and response stay the same.&lt;br&gt;8. Audit fields are never set in toEntity() / updateEntity()." vertex="1">
+                    <mxGeometry height="380" width="700" x="700" y="470" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="exception-page" name="Exception">
+        <mxGraphModel dx="2795" dy="3311" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2950" pageHeight="1150" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="audit-title-154" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" value="&lt;b&gt;PART 1b — Custom unchecked exceptions + Global_exception&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="30" width="900" x="40" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-155" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;" value="«java.lang»&lt;br&gt;RuntimeException" vertex="1">
+                    <mxGeometry height="74" width="260" x="560" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-156" parent="audit-cls-155" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="260" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-157" parent="audit-cls-155" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ getMessage(): String" vertex="1">
+                    <mxGeometry height="26" width="260" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-158" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#e1d5e7;strokeColor=#9673a6;" value="«abstract»&lt;br&gt;&lt;i&gt;AppException&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="204" width="400" x="490" y="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-159" parent="audit-cls-158" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- status: HttpStatus {readOnly}" vertex="1">
+                    <mxGeometry height="26" width="400" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-160" parent="audit-cls-158" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- errors: List&amp;lt;String&amp;gt; {readOnly}" vertex="1">
+                    <mxGeometry height="26" width="400" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-161" parent="audit-cls-158" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="400" y="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-162" parent="audit-cls-158" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ AppException(status: HttpStatus, message: String)" vertex="1">
+                    <mxGeometry height="26" width="400" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-163" parent="audit-cls-158" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ AppException(status: HttpStatus, errors: List&amp;lt;String&amp;gt;)" vertex="1">
+                    <mxGeometry height="26" width="400" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-164" parent="audit-cls-158" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ getStatus(): HttpStatus" vertex="1">
+                    <mxGeometry height="26" width="400" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-165" parent="audit-cls-158" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ getErrors(): List&amp;lt;String&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="400" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-166" edge="1" parent="1" source="audit-cls-158" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-155" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-167" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 400 BAD_REQUEST&lt;br&gt;BadRequestException" vertex="1">
+                    <mxGeometry height="100" width="300" x="40" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-168" parent="audit-cls-167" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-169" parent="audit-cls-167" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ BadRequestException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-170" parent="audit-cls-167" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ BadRequestException(errors: List&amp;lt;String&amp;gt;)" vertex="1">
+                    <mxGeometry height="26" width="300" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-171" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay ExceptMessage / ExceptionMessageArrayList&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="40" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-172" edge="1" parent="1" source="audit-cls-167" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-173" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 404 NOT_FOUND&lt;br&gt;ResourceNotFoundException" vertex="1">
+                    <mxGeometry height="100" width="300" x="360" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-174" parent="audit-cls-173" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-175" parent="audit-cls-173" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ ResourceNotFoundException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-176" parent="audit-cls-173" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ ResourceNotFoundException(errors: List&amp;lt;String&amp;gt;)" vertex="1">
+                    <mxGeometry height="26" width="300" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-177" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay NotFound&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="360" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-178" edge="1" parent="1" source="audit-cls-173" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-179" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 409 CONFLICT&lt;br&gt;ConflictException" vertex="1">
+                    <mxGeometry height="100" width="300" x="680" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-180" parent="audit-cls-179" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-181" parent="audit-cls-179" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ ConflictException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-182" parent="audit-cls-179" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ ConflictException(errors: List&amp;lt;String&amp;gt;)" vertex="1">
+                    <mxGeometry height="26" width="300" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-183" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay Confict&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="680" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-184" edge="1" parent="1" source="audit-cls-179" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-185" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 403 FORBIDDEN&lt;br&gt;ForbiddenException" vertex="1">
+                    <mxGeometry height="74" width="300" x="1000" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-186" parent="audit-cls-185" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-187" parent="audit-cls-185" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ ForbiddenException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-188" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay Forbidden&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="1000" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-189" edge="1" parent="1" source="audit-cls-185" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-190" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 401 UNAUTHORIZED&lt;br&gt;UnauthorizedException" vertex="1">
+                    <mxGeometry height="100" width="300" x="1320" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-191" parent="audit-cls-190" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- code: String" vertex="1">
+                    <mxGeometry height="26" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-192" parent="audit-cls-190" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-193" parent="audit-cls-190" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ UnauthorizedException(code: String, message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-194" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay Unauthorized&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="1320" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-195" edge="1" parent="1" source="audit-cls-190" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-196" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 429 TOO_MANY_REQUESTS&lt;br&gt;TooManyRequestException" vertex="1">
+                    <mxGeometry height="100" width="300" x="1640" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-197" parent="audit-cls-196" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- retryAfter: long" vertex="1">
+                    <mxGeometry height="26" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-198" parent="audit-cls-196" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-199" parent="audit-cls-196" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ TooManyRequestException(message: String, retryAfter: long)" vertex="1">
+                    <mxGeometry height="26" width="300" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-200" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay TooManyRequest&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="1640" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-201" edge="1" parent="1" source="audit-cls-196" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-202" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 410 GONE&lt;br&gt;GoneException" vertex="1">
+                    <mxGeometry height="74" width="300" x="1960" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-203" parent="audit-cls-202" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-204" parent="audit-cls-202" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ GoneException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-205" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay Gone&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="1960" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-206" edge="1" parent="1" source="audit-cls-202" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-207" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 422 UNPROCESSABLE_ENTITY&lt;br&gt;UnprocessableEntityException" vertex="1">
+                    <mxGeometry height="74" width="300" x="2280" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-208" parent="audit-cls-207" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-209" parent="audit-cls-207" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ UnprocessableEntityException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-210" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay UnprocessableEntity&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="2280" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-211" edge="1" parent="1" source="audit-cls-207" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-212" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f8cecc;strokeColor=#b85450;" value="«exception» 503 SERVICE_UNAVAILABLE&lt;br&gt;ServiceUnavailableException" vertex="1">
+                    <mxGeometry height="74" width="300" x="2600" y="560" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-213" parent="audit-cls-212" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="300" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-214" parent="audit-cls-212" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ ServiceUnavailableException(message: String)" vertex="1">
+                    <mxGeometry height="26" width="300" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-lbl-215" parent="1" style="text;html=1;align=center;fontSize=11;fontColor=#666666;" value="&lt;i&gt;thay ServiceUnavailable&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="30" width="300" x="2600" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-216" edge="1" parent="1" source="audit-cls-212" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-158" value="">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-217" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«@RestControllerAdvice»&lt;br&gt;Global_exception" vertex="1">
+                    <mxGeometry height="230" width="800" x="1100" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-218" parent="audit-cls-217" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="800" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-219" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@ExceptionHandler(AppException)» handleAppException(ex: AppException): ResponseEntity&amp;lt;RestResponse&amp;lt;Object&amp;gt;&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="800" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-220" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— giữ nguyên các handler của Spring —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="800" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-221" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ handleValidation(ex: MethodArgumentNotValidException)" vertex="1">
+                    <mxGeometry height="26" width="800" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-222" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ handleBind(ex: BindException)" vertex="1">
+                    <mxGeometry height="26" width="800" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-223" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ handleTypeMismatch(ex: MethodArgumentTypeMismatchException)" vertex="1">
+                    <mxGeometry height="26" width="800" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-224" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ handleNotReadable(ex: HttpMessageNotReadableException)" vertex="1">
+                    <mxGeometry height="26" width="800" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-225" parent="audit-cls-217" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ handleAccessDenied(ex: AuthorizationDeniedException)" vertex="1">
+                    <mxGeometry height="26" width="800" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-226" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;" value="RestResponse&amp;lt;T&amp;gt;" vertex="1">
+                    <mxGeometry height="134" width="260" x="2020" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-227" parent="audit-cls-226" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- statuscode: int" vertex="1">
+                    <mxGeometry height="26" width="260" y="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-228" parent="audit-cls-226" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- error: Object" vertex="1">
+                    <mxGeometry height="26" width="260" y="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-229" parent="audit-cls-226" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- message: String" vertex="1">
+                    <mxGeometry height="26" width="260" y="82" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-230" parent="audit-cls-226" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- data: T" vertex="1">
+                    <mxGeometry height="26" width="260" y="108" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-231" edge="1" parent="1" source="audit-cls-217" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;dashed=1;rounded=0;fontSize=11;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" target="audit-cls-158" value="«handles»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-232" edge="1" parent="1" source="audit-cls-217" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;dashed=1;rounded=0;fontSize=11;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="audit-cls-226" value="«creates»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-233" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«abstract»&lt;br&gt;&lt;i&gt;BaseCrudService&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="100" width="360" x="40" y="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-234" parent="audit-cls-233" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="360" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-235" parent="audit-cls-233" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# getEntity(id: ID): E" vertex="1">
+                    <mxGeometry height="26" width="360" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-236" parent="audit-cls-233" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateCreate / validateUpdate / validateDelete / validateRead" vertex="1">
+                    <mxGeometry height="26" width="360" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-237" edge="1" parent="1" source="audit-cls-233" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;dashed=1;rounded=0;fontSize=11;exitX=1;exitY=0.6;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="audit-cls-158" value="«throws» (unchecked,&lt;br&gt;không cần khai báo throws)">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-238" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;fontFamily=Courier New;fontSize=11;" value="&lt;b&gt;Ví dụ sử dụng trong hook&lt;/b&gt;&lt;br&gt;throw new ConflictException(&quot;Amenity already exists&quot;);          // 409&lt;br&gt;throw new ResourceNotFoundException(&quot;Room type not found&quot;);    // 404&lt;br&gt;throw new ForbiddenException(&quot;You cannot delete this hotel&quot;);  // 403&lt;br&gt;throw new BadRequestException(List.of(&quot;Name is required&quot;, &quot;Percent must be 1-100&quot;)); // 400, nhiều lỗi" vertex="1">
+                    <mxGeometry height="130" width="900" x="40" y="900" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-239" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Quy tắc&lt;/b&gt;&lt;br&gt;1. Tất cả kế thừa RuntimeException → không cần throws ở interface, abstract class, service con.&lt;br&gt;2. Exception unchecked thoát khỏi method @Transactional → Spring tự rollback (mặc định).&lt;br&gt;   (ExceptMessage hiện là checked → các method chỉ có @Transactional KHÔNG rollback; đổi sang runtime sửa luôn lỗi này.)&lt;br&gt;3. Global_exception có 1 handler cho AppException thay khoảng 9 handler riêng; handler của Spring (validation, JSON...) giữ nguyên.&lt;br&gt;4. Giữ đúng format RestResponse cũ: error = chuỗi nếu 1 lỗi, mảng nếu nhiều lỗi; Unauthorized trả error = code.&lt;br&gt;5. Confict và ExceptionMessageArrayList hiện trả message &quot;Call API success&quot;; muốn đổi thì báo FE trước.&lt;br&gt;6. Có thể giữ tên cũ (Confict, NotFound...) bằng cách cho chúng extends AppException, để code throw cũ không phải sửa." vertex="1">
+                    <mxGeometry height="190" width="1000" x="980" y="900" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="service-usage-page" name="Service Usage">
+        <mxGraphModel dx="3917" dy="2330" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1950" pageHeight="1500" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="audit-title-240" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" value="&lt;b&gt;Cách dùng: Service extends BaseCrudService — Controller chỉ biết Interface&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="30" width="1100" x="40" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-241" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;" value="«@RestController»&lt;br&gt;RoomTypeController" vertex="1">
+                    <mxGeometry height="178" width="540" x="40" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-242" parent="audit-cls-241" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- roomTypeService: CrudService&amp;lt;Long, ReqRoomTypeDTO, …, ResRoomTypeDTO&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="540" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-243" parent="audit-cls-241" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="540" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-244" parent="audit-cls-241" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@PostMapping» create(req: ReqRoomTypeDTO): ResponseEntity" vertex="1">
+                    <mxGeometry height="26" width="540" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-245" parent="audit-cls-241" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@PutMapping» update(id: Long, req: ReqRoomTypeDTO): ResponseEntity" vertex="1">
+                    <mxGeometry height="26" width="540" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-246" parent="audit-cls-241" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@DeleteMapping» delete(id: Long): ResponseEntity" vertex="1">
+                    <mxGeometry height="26" width="540" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-247" parent="audit-cls-241" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ «@GetMapping» getById(id: Long): ResponseEntity" vertex="1">
+                    <mxGeometry height="26" width="540" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-248" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#e1d5e7;strokeColor=#9673a6;" value="«interface»&lt;br&gt;&lt;i&gt;CrudService&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="178" width="380" x="680" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-249" parent="audit-cls-248" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="380" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-250" parent="audit-cls-248" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ create(request: C): W" vertex="1">
+                    <mxGeometry height="26" width="380" y="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-251" parent="audit-cls-248" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ update(id: ID, request: U): W" vertex="1">
+                    <mxGeometry height="26" width="380" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-252" parent="audit-cls-248" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ delete(id: ID): void" vertex="1">
+                    <mxGeometry height="26" width="380" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-253" parent="audit-cls-248" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findById(id: ID): R" vertex="1">
+                    <mxGeometry height="26" width="380" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-254" parent="audit-cls-248" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findAll(pageable: Pageable): Page&amp;lt;R&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="380" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-tpl-255" parent="1" style="rounded=0;dashed=1;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=2;fontSize=12;" value="ID, C, U, W, R" vertex="1">
+                    <mxGeometry height="26" width="146" x="934" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-256" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="«abstract»&lt;br&gt;&lt;i&gt;BaseCrudService&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="516" width="480" x="680" y="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-257" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# repository: JpaRepository&amp;lt;E, ID&amp;gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-258" parent="audit-cls-256" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="480" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-259" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ create(request: C): W  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{template}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="74" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-260" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ update(id: ID, request: U): W  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{template}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-261" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ delete(id: ID): void  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{template}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-262" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findById(id: ID): R  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{template}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-263" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="+ findAll(pageable: Pageable): Page&amp;lt;R&amp;gt;  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{template}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-264" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# getEntity(id: ID): E  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: findById → 404}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-265" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateCreate(request: C)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-266" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateUpdate(entity: E, request: U)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="256" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-267" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateDelete(entity: E)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="282" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-268" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateRead(entity: E)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="308" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-269" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterCreate(entity: E)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="334" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-270" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterUpdate(entity: E)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-271" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterDelete(entity: E)  &lt;span style=&quot;color:#2e7d32;&quot;&gt;&lt;i&gt;{default: no-op}&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="386" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-272" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# toEntity(request: C): E  {abstract}&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="412" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-273" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# updateEntity(entity: E, request: U)  {abstract}&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="438" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-274" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# toWriteResponse(entity: E): W  {abstract}&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="464" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-275" parent="audit-cls-256" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;i&gt;# toReadResponse(entity: E): R  {abstract}&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="26" width="480" y="490" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-tpl-276" parent="1" style="rounded=0;dashed=1;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=2;fontSize=12;" value="E, ID, C, U, W, R" vertex="1">
+                    <mxGeometry height="26" width="173" x="1007" y="364" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-cls-277" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#d5e8d4;strokeColor=#82b366;" value="«@Service» «@RequiredArgsConstructor»&lt;br&gt;RoomTypeService" vertex="1">
+                    <mxGeometry height="438" width="560" x="680" y="1060" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-278" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- roomTypeRepository: RoomTypeRepository" vertex="1">
+                    <mxGeometry height="26" width="560" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-279" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- roomRepository: RoomRepository" vertex="1">
+                    <mxGeometry height="26" width="560" y="66" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-280" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="- currentUserHotel: CurrentUserHotel" vertex="1">
+                    <mxGeometry height="26" width="560" y="92" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-sep-281" parent="audit-cls-277" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" value="" vertex="1">
+                    <mxGeometry height="8" width="560" y="118" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-282" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— override (chỉ những gì khác mặc định) —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="126" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-283" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# getEntity(id: Long): RoomType  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{override}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="152" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-284" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateCreate(req: ReqRoomTypeDTO)  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{override}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-285" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateUpdate(e: RoomType, req: ReqRoomTypeDTO)  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{override}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-286" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# validateDelete(e: RoomType)  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{override}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-287" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# afterDelete(e: RoomType)  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{override}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="256" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-288" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toEntity(req: ReqRoomTypeDTO): RoomType  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{implements}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="282" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-289" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# updateEntity(e: RoomType, req: ReqRoomTypeDTO)  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{implements}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="308" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-290" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toWriteResponse(e: RoomType): ResRoomTypeDTO  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{implements}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="334" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-291" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="# toReadResponse(e: RoomType): ResRoomTypeDTO  &lt;span style=&quot;color:#c62828;&quot;&gt;&lt;b&gt;{implements}&lt;/b&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-292" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;— không override → chạy mặc định của abstract —&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="386" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-row-293" parent="audit-cls-277" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;html=1;whiteSpace=wrap;" value="&lt;span style=&quot;color:#888888;&quot;&gt;&lt;i&gt;validateRead, afterCreate, afterUpdate  (no-op)&lt;/i&gt;&lt;/span&gt;" vertex="1">
+                    <mxGeometry height="26" width="560" y="412" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-294" edge="1" parent="1" source="audit-cls-241" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;rounded=0;fontSize=11;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="audit-cls-248" value="chỉ phụ thuộc interface&lt;br&gt;(1 roomTypeService)">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-295" edge="1" parent="1" source="audit-cls-256" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;dashed=1;rounded=0;fontSize=11;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-248" value="«implements»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-296" edge="1" parent="1" source="audit-cls-277" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;endSize=14;rounded=0;fontSize=11;align=left;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="audit-cls-256" value="«bind» &amp;lt;E → RoomType, ID → Long, C → ReqRoomTypeDTO,&lt;br&gt;U → ReqRoomTypeDTO, W → ResRoomTypeDTO, R → ResRoomTypeDTO&amp;gt;">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-edge-297" edge="1" parent="1" source="audit-cls-277" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;endSize=12;dashed=1;dashPattern=1 3;rounded=0;fontSize=11;fontColor=#666666;strokeColor=#999999;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="audit-cls-241" value="Spring inject bean lúc runtime&lt;br&gt;(khớp theo generic type)">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-298" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Controller nhìn thấy gì qua interface&lt;/b&gt;&lt;br&gt;✅ roomTypeService.create(req)&lt;br&gt;✅ roomTypeService.update(id, req)&lt;br&gt;✅ roomTypeService.delete(id)&lt;br&gt;✅ roomTypeService.findById(id)&lt;br&gt;✅ roomTypeService.findAll(pageable)&lt;br&gt;❌ roomTypeService.validateCreate(...)  → protected, không gọi được&lt;br&gt;❌ roomTypeService.toEntity(...)  → protected&lt;br&gt;❌ roomTypeService.getMine() / getByHotel()  → không có trong interface" vertex="1">
+                    <mxGeometry height="230" width="560" x="40" y="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-299" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Luồng khi controller gọi create(req)&lt;/b&gt;&lt;br&gt;1. Controller → CrudService.create(req)  (chỉ biết interface)&lt;br&gt;2. Runtime: object thật là RoomTypeService → chạy BaseCrudService.create (template)&lt;br&gt;3. → validateCreate(req)   &lt;b&gt;RoomTypeService&lt;/b&gt; (override)&lt;br&gt;4. → toEntity(req)          &lt;b&gt;RoomTypeService&lt;/b&gt; (implements)&lt;br&gt;5. → repository.save()      BaseCrudService&lt;br&gt;6. → afterCreate(saved)     &lt;i&gt;mặc định no-op&lt;/i&gt; (không override)&lt;br&gt;7. → toWriteResponse(saved) &lt;b&gt;RoomTypeService&lt;/b&gt; (implements)&lt;br&gt;8. commit → trả ResRoomTypeDTO về controller&lt;br&gt;Hook ném AppException → dừng luồng, rollback, Global_exception trả lỗi." vertex="1">
+                    <mxGeometry height="260" width="560" x="40" y="640" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-300" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Viết 1 service CRUD mới&lt;/b&gt;&lt;br&gt;1. extends BaseCrudService&amp;lt;E, ID, C, U, W, R&amp;gt;&lt;br&gt;2. Bắt buộc: 4 hàm map (toEntity, updateEntity, toWriteResponse, toReadResponse)&lt;br&gt;3. Tùy chọn: override hook nào khác mặc định (validate*, after*, getEntity)&lt;br&gt;4. Không override → chạy mặc định của abstract&lt;br&gt;5. Controller khai báo field kiểu CrudService&amp;lt;...&amp;gt;, không phải kiểu service cụ thể" vertex="1">
+                    <mxGeometry height="170" width="560" x="1300" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit-note-301" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=16;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="&lt;b&gt;Khi controller cần method riêng (getMine, getByHotel...)&lt;/b&gt;&lt;br&gt;Interface CrudService chỉ có 5 method → controller không gọi được method riêng.&lt;br&gt;Cách giải quyết: tạo interface riêng kế thừa CrudService:&lt;br&gt;&lt;br&gt;interface RoomTypeCrud extends CrudService&amp;lt;Long, ReqRoomTypeDTO,&lt;br&gt;        ReqRoomTypeDTO, ResRoomTypeDTO, ResRoomTypeDTO&amp;gt; {&lt;br&gt;    List&amp;lt;ResRoomTypeDTO&amp;gt; getMine();&lt;br&gt;    List&amp;lt;ResRoomTypeDTO&amp;gt; getByHotel(Long hotelId, LocalDate in, LocalDate out);&lt;br&gt;}&lt;br&gt;class RoomTypeService extends BaseCrudService&amp;lt;...&amp;gt; implements RoomTypeCrud&lt;br&gt;&lt;br&gt;→ Controller khai báo RoomTypeCrud: vẫn chỉ biết interface,&lt;br&gt;   nhưng thấy thêm đúng các method riêng được công bố." vertex="1">
+                    <mxGeometry height="300" width="620" x="1300" y="1060" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

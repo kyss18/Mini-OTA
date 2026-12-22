@@ -2,7 +2,7 @@ package com.Mini_OTA.rebuild.controller;
 
 import com.Mini_OTA.rebuild.domain.request.RoomType.ReqRoomTypeDTO;
 import com.Mini_OTA.rebuild.domain.response.RoomType.ResRoomTypeDTO;
-import com.Mini_OTA.rebuild.service.RoomTypeService;
+import com.Mini_OTA.rebuild.service.crud.RoomTypeCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,9 +23,9 @@ import java.util.List;
 @RestController
 @RequestMapping("/api")
 public class RoomTypeController {
-    private final RoomTypeService roomTypeService;
+    private final RoomTypeCrud roomTypeService;
 
-    public RoomTypeController(RoomTypeService roomTypeService) {
+    public RoomTypeController(RoomTypeCrud roomTypeService) {
         this.roomTypeService = roomTypeService;
     }
 
@@ -61,7 +61,7 @@ public class RoomTypeController {
     @GetMapping("/manager/room-types/{id}")
     @ApiMessage("Get a room type of my hotel")
     public ResponseEntity<ResRoomTypeDTO> getMineById(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(this.roomTypeService.getMineById(id));
+        return ResponseEntity.ok(this.roomTypeService.findById(id));
     }
 
     // Public — availableRooms chỉ có khi gửi đủ checkIn + checkOut (yyyy-MM-dd).

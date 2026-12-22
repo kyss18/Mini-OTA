@@ -12,7 +12,11 @@ import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
-import jakarta.transaction.Transactional;
+import com.Mini_OTA.rebuild.error.exception.ForbiddenException;
+import com.Mini_OTA.rebuild.error.exception.ResourceNotFoundException;
+import com.Mini_OTA.rebuild.service.base.BaseCrudService;
+import com.Mini_OTA.rebuild.service.crud.DiscountCrud;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,7 +25,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -32,7 +35,9 @@ import java.util.*;
 //     body bị bỏ qua (ép về hotel mình).
 // Hotel khác -> GET/{id} 404 (không lộ là có tồn tại), PUT/DELETE 403.
 @Service
-public class DiscountService {
+public class DiscountService
+        extends BaseCrudService<Discounts, Long, ReqCreateDiscountDTO, ReqUpdateDiscountDTO, ResDiscountDTO, ResDiscountDTO>
+        implements DiscountCrud {
     private static final long SYSTEM_HOTEL_ID = 0L;
     private static final int NAME_MAX_LENGTH = 50;
 
@@ -43,6 +48,7 @@ public class DiscountService {
 
     public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository,
                            UserRepository userRepository, HotelRepository hotelRepository) {
+        super(discountRepository);
         this.discountRepository = discountRepository;
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
@@ -52,9 +58,9 @@ public class DiscountService {
     // hotelId của người gọi: 0 = admin, khác 0 = owner/staff. Không thuộc hotel nào -> 403.
     private Long callerHotelId() {
         User caller = this.userRepository.findById(JwtUtils.getIdUserLogin())
-                .orElseThrow(() -> new Forbidden("You are not allowed to manage discounts"));
+                .orElseThrow(() -> new ForbiddenException("You are not allowed to manage discounts"));
         if (caller.getHotel() == null || caller.getHotel().getId() == null) {
-            throw new Forbidden("You are not allowed to manage discounts");
+            throw new ForbiddenException("You are not allowed to manage discounts");
         }
         return caller.getHotel().getId();
     }
@@ -67,6 +73,7 @@ public class DiscountService {
         return discount.getHotel() != null && Objects.equals(discount.getHotel().getId(), hotelId);
     }
 
+    @Override
     @Transactional
     public ResDiscountPaginate fetch_all(Specification<Discounts> spec, Pageable pageable, Long hotelIdFilter) {
         Long callerHotelId = callerHotelId();
@@ -98,19 +105,35 @@ public class DiscountService {
         return res;
     }
 
-    @Transactional
-    public ResDiscountDTO fetch_id(Long id) throws NotFound {
-        Long callerHotelId = callerHotelId();
-        Discounts discount = this.discountRepository.findById(id)
-                .orElseThrow(() -> new NotFound("This discount is not exist"));
-        if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
-            throw new NotFound("This discount is not exist");
-        }
-        return toDTO(discount);
+    // ===================== BaseCrudService hooks =====================
+    // GET    /discounts/{id} -> findById (inherited) — other hotel -> 404
+    // POST   /discounts      -> create   (inherited)
+    // PUT    /discounts/{id} -> update   (inherited) — other hotel -> 403
+    // DELETE /discounts/{id} -> delete   (inherited) — other hotel -> 403
+
+    // The caller is checked first (no hotel -> 403), then the id (404), as before.
+    @Override
+    protected Discounts getEntity(Long id) {
+        callerHotelId();
+        return this.discountRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("This discount is not exist"));
     }
 
-    @Transactional
-    public ResDiscountDTO create(ReqCreateDiscountDTO req) throws ExceptionMessageArrayList, Forbidden {
+    // Another hotel's discount reads as "not exist" (does not reveal that it exists).
+    @Override
+    protected void validateRead(Discounts discount) {
+        Long callerHotelId = callerHotelId();
+        if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
+            throw new ResourceNotFoundException("This discount is not exist");
+        }
+    }
+
+    // Hotel + rooms are resolved once, here, together with the field validation: every error
+    // is collected into one 400 whose "error" is always an array.
+    //  - admin (hotelId 0) must pick an existing hotel != 0;
+    //  - owner/staff: hotelId in the body is ignored, always their own hotel.
+    @Override
+    protected Discounts toEntity(ReqCreateDiscountDTO req) {
         Long callerHotelId = callerHotelId();
         List<String> error = new ArrayList<>();
 
@@ -125,7 +148,6 @@ public class DiscountService {
                 }
             }
         } else {
-            // Owner/staff: hotelId trong body bị bỏ qua, luôn tạo cho hotel mình.
             hotel = this.hotelRepository.getReferenceById(callerHotelId);
         }
 
@@ -145,19 +167,20 @@ public class DiscountService {
         discount.setEndDate(req.getEndDate());
         discount.setActive(req.getActive() == null ? Boolean.TRUE : req.getActive());
         discount.setRooms(rooms);
-        Discounts saved = this.discountRepository.save(discount);
-        return toDTO(saved);
+        return discount;
     }
 
-    @Transactional
-    public ResDiscountDTO update(Long id, ReqUpdateDiscountDTO req) throws ExceptionMessageArrayList, Forbidden, NotFound {
-        Long callerHotelId = callerHotelId();
-        Discounts discount = this.discountRepository.findById(id)
-                .orElseThrow(() -> new NotFound("This discount is not exist"));
-        if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
-            throw new Forbidden("You are not allowed to update this discount");
-        }
-        // hotelId trong body bị bỏ qua — discount không đổi hotel được.
+    @Override
+    protected void validateUpdate(Discounts discount, ReqUpdateDiscountDTO req) {
+        requireSameHotel(discount, "You are not allowed to update this discount");
+    }
+
+    // Field validation + room resolution happen here (rooms resolved once); same collected
+    // 400 array as create, but endDate may be in the past and active is required.
+    // hotelId in the body is ignored: a discount never changes hotel. A legacy row without
+    // hotel can only be deleted.
+    @Override
+    protected void updateEntity(Discounts discount, ReqUpdateDiscountDTO req) {
         List<String> error = new ArrayList<>();
         String name = validateFields(req.getName(), req.getDiscountValue(), req.getDiscountUnit(),
                 req.getStartDate(), req.getEndDate(), req.getRoomIds(), false, error);
@@ -168,7 +191,6 @@ public class DiscountService {
                 ? new HashSet<>()
                 : resolveRooms(req.getRoomIds(), discount.getHotel().getId(), error);
         if (discount.getHotel() == null) {
-            // Dòng dữ liệu cũ không có hotel (không còn sinh ra được) — không sửa được, chỉ xoá.
             error.add("Hotel is required");
         }
         if (!error.isEmpty()) {
@@ -183,27 +205,45 @@ public class DiscountService {
         discount.setActive(req.getActive());
         discount.getRooms().clear();
         discount.getRooms().addAll(rooms);
-        // @PreUpdate không chạy khi chỉ đổi danh sách phòng — set tay cho chắc.
-        discount.setUpdatedAt(Instant.now());
-        discount.setUpdatedBy(JwtUtils.getCurrentUserLogin().orElse(""));
-        Discounts saved = this.discountRepository.save(discount);
-        return toDTO(saved);
+        // @PreUpdate không chạy khi chỉ đổi danh sách phòng — bump tay.
+        discount.touch();
     }
 
-    // Booking cũ đã snapshot (tên/giá trị/đơn vị/số đêm/số tiền) nên chỉ gỡ
-    // khoá ngoại về null rồi xoá — cùng 1 transaction. Dòng discount_rooms do
-    // Hibernate tự dọn (Discounts là phía sở hữu ManyToMany).
-    @Transactional
-    public void delete(Long id) throws Forbidden, NotFound {
+    @Override
+    protected void validateDelete(Discounts discount) {
+        requireSameHotel(discount, "You are not allowed to delete this discount");
+    }
+
+    // Old bookings keep their snapshot: only null out the FKs before deleting (same
+    // transaction). discount_rooms rows are cleaned by Hibernate (owning side).
+    @Override
+    protected void beforeDelete(Discounts discount) {
+        this.discountRepository.detachFromBookingRooms(discount.getId());
+        this.discountRepository.detachFromBookingRoomDiscounts(discount.getId());
+    }
+
+    @Override
+    protected ResDiscountDTO toWriteResponse(Discounts discount) {
+        return toDTO(discount);
+    }
+
+    @Override
+    protected ResDiscountDTO toReadResponse(Discounts discount) {
+        return toDTO(discount);
+    }
+
+    // Owner/staff must be scoped to their hotel — use fetch_all().
+    @Override
+    public Page<ResDiscountDTO> findAll(Pageable pageable) {
+        throw new UnsupportedOperationException("DiscountService.findAll(Pageable) is not supported; use fetch_all()");
+    }
+
+    // PUT/DELETE on another hotel's discount (caller not admin) -> 403.
+    private void requireSameHotel(Discounts discount, String message) {
         Long callerHotelId = callerHotelId();
-        Discounts discount = this.discountRepository.findById(id)
-                .orElseThrow(() -> new NotFound("This discount is not exist"));
         if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
-            throw new Forbidden("You are not allowed to delete this discount");
+            throw new ForbiddenException(message);
         }
-        this.discountRepository.detachFromBookingRooms(id);
-        this.discountRepository.detachFromBookingRoomDiscounts(id);
-        this.discountRepository.delete(discount);
     }
 
     // Validate các field chung của POST/PUT, gom lỗi vào error. Trả tên đã trim.

@@ -8,7 +8,7 @@ import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomDetailDTO;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomPaginate;
 import com.Mini_OTA.rebuild.domain.response.Rooms.ResRoomUnavailableRange;
-import com.Mini_OTA.rebuild.service.RoomService;
+import com.Mini_OTA.rebuild.service.crud.RoomCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
@@ -26,8 +26,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/api")
 public class RoomController {
-    private final RoomService roomService;
-    public RoomController(RoomService roomService) {
+    private final RoomCrud roomService;
+    public RoomController(RoomCrud roomService) {
         this.roomService = roomService;
     }
 
@@ -99,7 +99,7 @@ public class RoomController {
     @GetMapping("/v1/rooms/{id}")
     @ApiMessage("Fetch id Room")
     public ResponseEntity<ResRoomDetailDTO> fetch_room(@PathVariable("id") Long id) throws Exception {
-        return ResponseEntity.ok(this.roomService.fetch_id(id));
+        return ResponseEntity.ok(this.roomService.findById(id));
     }
 
     // Public — có token thì mỗi phòng kèm cờ wishlisted, không token thì wishlisted = false.

@@ -158,7 +158,7 @@ public class RoleDeleteDefaultIntegrationTest extends RoleDefaultFixture {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
         loginAs(noRole);
-        assertThrows(com.Mini_OTA.rebuild.domain.Forbidden.class, () -> roleService.delete_role(editor.getId()));
+        assertThrows(com.Mini_OTA.rebuild.domain.Forbidden.class, () -> roleService.delete(editor.getId()));
 
         assertTrue(roleExists(editor.getId()));
         assertNothingChanged(flags, users);

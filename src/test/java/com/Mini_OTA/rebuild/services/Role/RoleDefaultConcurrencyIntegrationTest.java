@@ -111,7 +111,7 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
             if (round > 0) freshFixture();
             List<String> results = race(List.<Callable<?>>of(
                     as(adminUser, () -> roleService.set_default_role(editor.getId())),
-                    as(adminUser, () -> { roleService.delete_role(editor.getId()); return null; })));
+                    as(adminUser, () -> { roleService.delete(editor.getId()); return null; })));
             String set = results.get(0), del = results.get(1);
 
             if (set.equals("OK")) {
@@ -141,7 +141,7 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
             String email = nextEmail();
             List<String> results = race(List.<Callable<?>>of(
                     as(adminUser, () -> roleService.set_default_role(viewer.getId())),
-                    () -> { created.set(userService.create_user(signup(email))); return null; }));
+                    () -> { created.set(userService.create(signup(email))); return null; }));
 
             assertEquals(List.of("OK", "OK"), results, "round " + round);
             Long roleId = roleIdOfUser(created.get().getId());
@@ -157,7 +157,7 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
             if (round > 0) freshFixture();
             List<String> results = race(List.<Callable<?>>of(
                     as(adminUser, () -> roleService.set_default_role(viewer.getId())),
-                    as(adminUser, () -> { roleService.delete_role(editor.getId()); return null; })));
+                    as(adminUser, () -> { roleService.delete(editor.getId()); return null; })));
 
             assertEquals(List.of("OK", "OK"), results, "round " + round);
             assertFalse(roleExists(editor.getId()));
@@ -182,8 +182,8 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
             AtomicReference<ResUser> created = new AtomicReference<>();
             String email = nextEmail();
             List<String> results = race(List.<Callable<?>>of(
-                    () -> { created.set(userService.create_user(signup(email))); return null; },
-                    as(adminUser, () -> { roleService.delete_role(formerDefault.getId()); return null; })));
+                    () -> { created.set(userService.create(signup(email))); return null; },
+                    as(adminUser, () -> { roleService.delete(formerDefault.getId()); return null; })));
 
             assertEquals(List.of("OK", "OK"), results, "round " + round);
             assertFalse(roleExists(formerDefault.getId()));

@@ -104,13 +104,13 @@ public class RoleDeleteLocalTest {
     void missing_role_throws_NotFound_and_never_reassigns_or_deletes() {
         when(roleRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFound.class, () -> roleService.delete_role(99L));
+        assertThrows(NotFound.class, () -> roleService.delete(99L));
         verifyNothingWritten();
     }
 
     @Test
     void eligible_role_locks_default_then_target_and_reassigns_users_before_delete() {
-        assertDoesNotThrow(() -> roleService.delete_role(3L));
+        assertDoesNotThrow(() -> roleService.delete(3L));
 
         InOrder order = inOrder(roleRepository, userRepository);
         order.verify(roleRepository).findDefaultForUpdate();
@@ -121,7 +121,7 @@ public class RoleDeleteLocalTest {
 
     @Test
     void deleting_the_default_role_is_Confict() {
-        assertThrows(Confict.class, () -> roleService.delete_role(4L));
+        assertThrows(Confict.class, () -> roleService.delete(4L));
         verifyNothingWritten();
     }
 
@@ -129,14 +129,14 @@ public class RoleDeleteLocalTest {
     void no_default_role_is_Confict() {
         when(roleRepository.findDefaultForUpdate()).thenReturn(Optional.empty());
 
-        assertThrows(Confict.class, () -> roleService.delete_role(3L));
+        assertThrows(Confict.class, () -> roleService.delete(3L));
         verifyNothingWritten();
     }
 
     @Test
     void more_privileged_default_than_target_is_Confict() {
         // Viewer (L5) has P3 only; Member default (L4) ranks higher and grants P1.
-        assertThrows(Confict.class, () -> roleService.delete_role(5L));
+        assertThrows(Confict.class, () -> roleService.delete(5L));
         verifyNothingWritten();
     }
 
@@ -144,7 +144,7 @@ public class RoleDeleteLocalTest {
     void default_granting_a_permission_the_target_lacks_is_Confict() {
         editorRole.setPermissions(new HashSet<>(java.util.List.of(perm(2), perm(3))));
 
-        assertThrows(Confict.class, () -> roleService.delete_role(3L));
+        assertThrows(Confict.class, () -> roleService.delete(3L));
         verifyNothingWritten();
     }
 
@@ -155,8 +155,8 @@ public class RoleDeleteLocalTest {
         when(roleRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(peer));
         when(roleRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(ownerRole));
 
-        assertThrows(Forbidden.class, () -> roleService.delete_role(7L));
-        assertThrows(Forbidden.class, () -> roleService.delete_role(1L));
+        assertThrows(Forbidden.class, () -> roleService.delete(7L));
+        assertThrows(Forbidden.class, () -> roleService.delete(1L));
         verifyNothingWritten();
     }
 }

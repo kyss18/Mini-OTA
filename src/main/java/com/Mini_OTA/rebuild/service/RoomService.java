@@ -20,7 +20,9 @@ import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import com.Mini_OTA.rebuild.util.constant.RoomStatus;
-import jakarta.transaction.Transactional;
+import com.Mini_OTA.rebuild.service.base.BaseCrudService;
+import com.Mini_OTA.rebuild.service.crud.RoomCrud;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -33,7 +35,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
-public class RoomService {
+public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoomDTO, ResRoomDTO, ResRoomDetailDTO>
+        implements RoomCrud {
     private final RoomRepository roomRepository;
     private final HotelRepository hotelRepository;
     private final RoomTypeRepository roomTypeRepository;
@@ -51,6 +54,7 @@ public class RoomService {
                        UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
                        BookingRoomRepository bookingRoomRepository, MediaService mediaService,
                        CurrentUserHotel currentUserHotel, RoomCalendarService roomCalendarService) {
+        super(roomRepository);
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
         this.roomTypeRepository = roomTypeRepository;
@@ -64,16 +68,27 @@ public class RoomService {
         this.roomCalendarService = roomCalendarService;
     }
 
-    // ===================== Manager: /api/manager/rooms =====================
+    // ===================== Manager: /api/manager/rooms (BaseCrudService hooks) =====================
+    // POST   /api/manager/rooms       -> create   (inherited)
+    // PUT    /api/manager/rooms/{id}  -> update   (OVERRIDDEN: recalc averagePrice only on price change)
+    // DELETE /api/manager/rooms/{id}  -> delete(id, cascade) (inherited delete(id) is BLOCKED)
+    // GET    /api/v1/rooms/{id}       -> findById (OVERRIDDEN: public detail, not hotel-scoped, 400)
 
-    // POST /api/manager/rooms — hotel lấy từ manager đang đăng nhập, roomType
-    // phải thuộc hotel đó (404), số phòng duy nhất trong hotel (409). Bất biến:
-    // room.hotel = roomType.hotel. Thêm phòng tính lại averagePrice của hotel.
-    @Transactional
-    public ResRoomDTO create(ReqRoomDTO req) {
+    // Manager lookup, scoped to the caller's hotel: another hotel's room -> 404.
+    @Override
+    protected Room getEntity(Long id) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
-        RoomType roomType = this.roomTypeRepository.findByIdAndHotelId(req.getRoomTypeId(), hotelId)
-                .orElseThrow(() -> new NotFound("Room type not found"));
+        return this.roomRepository.findByIdAndHotelId(id, hotelId)
+                .orElseThrow(() -> new NotFound("Room not found"));
+    }
+
+    // Hotel from the logged-in manager; roomType must belong to it (404), views must exist
+    // (400), room number unique in the hotel (409) — checked in that order while resolving,
+    // so every lookup happens once. Invariant: room.hotel = roomType.hotel.
+    @Override
+    protected Room toEntity(ReqRoomDTO req) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        RoomType roomType = findRoomTypeOfHotel(req.getRoomTypeId(), hotelId);
         Set<View> views = resolveViews(req.getViewIds());
         if (this.roomRepository.existsByHotelIdAndRoomNumber(hotelId, req.getRoomNumber())) {
             throw new Confict("Room number " + req.getRoomNumber() + " already exists in this hotel");
@@ -87,18 +102,83 @@ public class RoomService {
         room.setViews(views);
         room.setPrice(req.getPrice());
         applyImages(room, req.getImages());
+        return room;
+    }
+
+    // Adding a room recalculates the hotel's averagePrice.
+    @Override
+    protected void afterCreate(Room room) {
+        recalculateAveragePrice(room.getHotel().getId());
+    }
+
+    // PUT, full replace: new roomType of the same hotel (404), views (400), number unique
+    // excluding itself (409). room.hotel never changes; status null = keep.
+    @Override
+    protected void updateEntity(Room room, ReqRoomDTO req) {
+        Long hotelId = this.currentUserHotel.currentUserHotelId();
+        RoomType roomType = findRoomTypeOfHotel(req.getRoomTypeId(), hotelId);
+        Set<View> views = resolveViews(req.getViewIds());
+        if (this.roomRepository.existsByHotelIdAndRoomNumberAndIdNot(hotelId, req.getRoomNumber(), room.getId())) {
+            throw new Confict("Room number " + req.getRoomNumber() + " already exists in this hotel");
+        }
+        room.setRoomNumber(req.getRoomNumber());
+        room.setFloor(req.getFloor());
+        if (req.getStatus() != null) {
+            room.setStatus(req.getStatus());
+        }
+        room.setRoomType(roomType);
+        room.getViews().clear();
+        room.getViews().addAll(views);
+        room.setPrice(req.getPrice());
+        applyImages(room, req.getImages());
+    }
+
+    // OVERRIDES the template: averagePrice is recalculated only when the price really changed
+    // (compareTo: 1500000 and 1500000.00 are the same price) — hooks cannot see the old price.
+    @Override
+    @Transactional
+    public ResRoomDTO update(Long id, ReqRoomDTO req) {
+        Room room = getEntity(id);
+        validateUpdate(room, req);
+        BigDecimal oldPrice = room.getPrice();
+        updateEntity(room, req);
+        boolean priceChanged = oldPrice == null || oldPrice.compareTo(room.getPrice()) != 0;
         Room saved = this.roomRepository.save(room);
-        recalculateAveragePrice(hotelId);
-        return toRoomDTO(saved);
+        if (priceChanged) {
+            recalculateAveragePrice(saved.getHotel().getId());
+        }
+        return toWriteResponse(saved);
+    }
+
+    @Override
+    protected ResRoomDTO toWriteResponse(Room room) {
+        return toRoomDTO(room);
+    }
+
+    // BLOCKED: deleting a room needs the booking / hotspot checks — use delete(id, cascade).
+    @Override
+    public void delete(Long id) {
+        throw new UnsupportedOperationException("RoomService.delete(id) is not supported; use delete(id, cascade)");
+    }
+
+    // BLOCKED: would page over every hotel's rooms — use getMine() / get_rooms_from_hotel().
+    @Override
+    public Page<ResRoomDetailDTO> findAll(Pageable pageable) {
+        throw new UnsupportedOperationException("RoomService.findAll(Pageable) is not supported; use getMine() or get_rooms_from_hotel()");
+    }
+
+    private RoomType findRoomTypeOfHotel(Long roomTypeId, Long hotelId) {
+        return this.roomTypeRepository.findByIdAndHotelId(roomTypeId, hotelId)
+                .orElseThrow(() -> new NotFound("Room type not found"));
     }
 
     // POST /api/manager/rooms/bulk — all-or-nothing: trùng trong danh sách ->
     // 400, bất kỳ số nào đã có trong hotel -> 409 liệt kê các số đó, không lưu gì.
+    @Override
     @Transactional
     public List<ResRoomDTO> createBulk(ReqBulkRoomDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
-        RoomType roomType = this.roomTypeRepository.findByIdAndHotelId(req.getRoomTypeId(), hotelId)
-                .orElseThrow(() -> new NotFound("Room type not found"));
+        RoomType roomType = findRoomTypeOfHotel(req.getRoomTypeId(), hotelId);
 
         // So trùng không phân biệt hoa thường — khớp collation mặc định của
         // MySQL ở UNIQUE(hotel_id, room_number).
@@ -143,45 +223,11 @@ public class RoomService {
         return result;
     }
 
-    // PUT /api/manager/rooms/{id} — thay toàn bộ. Phòng của hotel khác -> 404;
-    // roomType mới phải cùng hotel (404); room.hotel KHÔNG bao giờ đổi. status
-    // null = giữ nguyên trạng thái hiện tại.
-    @Transactional
-    public ResRoomDTO update(Long id, ReqRoomDTO req) {
-        Long hotelId = this.currentUserHotel.currentUserHotelId();
-        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
-                .orElseThrow(() -> new NotFound("Room not found"));
-        RoomType roomType = this.roomTypeRepository.findByIdAndHotelId(req.getRoomTypeId(), hotelId)
-                .orElseThrow(() -> new NotFound("Room type not found"));
-        Set<View> views = resolveViews(req.getViewIds());
-        if (this.roomRepository.existsByHotelIdAndRoomNumberAndIdNot(hotelId, req.getRoomNumber(), id)) {
-            throw new Confict("Room number " + req.getRoomNumber() + " already exists in this hotel");
-        }
-        room.setRoomNumber(req.getRoomNumber());
-        room.setFloor(req.getFloor());
-        if (req.getStatus() != null) {
-            room.setStatus(req.getStatus());
-        }
-        room.setRoomType(roomType);
-        room.getViews().clear();
-        room.getViews().addAll(views);
-        // compareTo thay vì equals: 1500000 và 1500000.00 là cùng 1 giá.
-        boolean priceChanged = room.getPrice() == null || room.getPrice().compareTo(req.getPrice()) != 0;
-        room.setPrice(req.getPrice());
-        applyImages(room, req.getImages());
-        Room saved = this.roomRepository.save(room);
-        if (priceChanged) {
-            recalculateAveragePrice(hotelId);
-        }
-        return toRoomDTO(saved);
-    }
-
     // PATCH /api/manager/rooms/{id}/status
+    @Override
     @Transactional
     public ResRoomDTO updateStatus(Long id, ReqRoomStatusDTO req) {
-        Long hotelId = this.currentUserHotel.currentUserHotelId();
-        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
-                .orElseThrow(() -> new NotFound("Room not found"));
+        Room room = getEntity(id);
         room.setStatus(req.getStatus());
         return toRoomDTO(this.roomRepository.save(room));
     }
@@ -194,11 +240,11 @@ public class RoomService {
     //    tới -> 409 kèm danh sách; cascade = true: xoá luôn các hotspot đó.
     // Xoá phòng kéo theo toàn bộ ảnh của phòng (file R2 xoá sau commit) và tour
     // của phòng (khoá ngoại ON DELETE CASCADE). Tính lại averagePrice của hotel.
+    @Override
     @Transactional
     public void delete(Long id, boolean cascade) {
+        Room room = getEntity(id);
         Long hotelId = this.currentUserHotel.currentUserHotelId();
-        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
-                .orElseThrow(() -> new NotFound("Room not found"));
         if (this.roomRepository.countUpcomingBookings(id, LocalDate.now(), LocalDateTime.now()) > 0) {
             throw new Confict("Room has upcoming bookings and cannot be deleted");
         }
@@ -232,13 +278,13 @@ public class RoomService {
     }
 
     // GET /api/manager/rooms (?roomTypeId=) — phòng của hotel đang quản lý.
+    @Override
     @Transactional
     public List<ResRoomDTO> getMine(Long roomTypeId) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
         List<Room> rooms;
         if (roomTypeId != null) {
-            this.roomTypeRepository.findByIdAndHotelId(roomTypeId, hotelId)
-                    .orElseThrow(() -> new NotFound("Room type not found"));
+            findRoomTypeOfHotel(roomTypeId, hotelId);
             rooms = this.roomRepository.findByRoomTypeId(roomTypeId);
         } else {
             rooms = this.roomRepository.findByHotel_Id(hotelId);
@@ -247,15 +293,14 @@ public class RoomService {
     }
 
     // GET /api/manager/rooms/{id}
+    @Override
     @Transactional
     public ResRoomDTO getMineById(Long id) {
-        Long hotelId = this.currentUserHotel.currentUserHotelId();
-        Room room = this.roomRepository.findByIdAndHotelId(id, hotelId)
-                .orElseThrow(() -> new NotFound("Room not found"));
-        return toRoomDTO(room);
+        return toRoomDTO(getEntity(id));
     }
 
     // GET /api/v1/rooms/me — JWT, không cần permission; 403 nếu user không thuộc hotel nào.
+    @Override
     @Transactional
     public List<ResRoomDTO> show_available_room() {
         Long user_id = JwtUtils.getIdUserLogin();
@@ -320,14 +365,21 @@ public class RoomService {
     // ===================== Public =====================
 
     // GET /api/v1/rooms/{id} — công khai. Giá/ảnh là của phòng; tiện nghi nằm trong roomType.
+    // OVERRIDES the template: the public read is not hotel-scoped (findDetail, not getEntity)
+    // and a missing room is 400 "This room is not exist".
+    @Override
     @Transactional
-    public ResRoomDetailDTO fetch_id(Long id) throws ExceptMessage {
-        Optional<Room> optionalRoom = this.roomRepository.findDetail(id);
-        if (optionalRoom.isEmpty()) {
-            throw new ExceptMessage("This room is not exist");
-        }
-        Room room = optionalRoom.get();
+    public ResRoomDetailDTO findById(Long id) {
+        Room room = this.roomRepository.findDetail(id)
+                .orElseThrow(() -> new ExceptMessage("This room is not exist"));
+        validateRead(room);
+        return toReadResponse(room);
+    }
 
+    // Public detail: wishlisted (only with a token), discount tags, unavailable ranges.
+    @Override
+    protected ResRoomDetailDTO toReadResponse(Room room) {
+        Long id = room.getId();
         // Endpoint công khai nên request có thể không có token. Chỉ tra
         // wishlist khi thực sự có user đăng nhập: getCurrentUserLogin() null-safe,
         // getIdUserLogin() thì không.
@@ -355,6 +407,7 @@ public class RoomService {
 
     // GET /api/v1/hotel/{id_hotel}/rooms — công khai, có phân trang. Hotel không
     // tồn tại -> 404. Mỗi phòng gắn cờ wishlisted (false nếu không có token).
+    @Override
     @Transactional
     public ResRoomPaginate get_rooms_from_hotel(Long idHotel, Pageable pageable) {
         if (!this.hotelRepository.existsById(idHotel)) {
@@ -445,6 +498,7 @@ public class RoomService {
     // POST /api/v1/rooms/unavailable-ranges — công khai, không cần token.
     // Exactly 2 queries: one checks every roomId exists, one reads the held nights
     // (room_calendar) of those rooms inside the window shared with GET /rooms/{id}.
+    @Override
     public List<ResRoomUnavailableRange> get_unavailable_ranges(ReqUnavailableRangesDTO reqUnavailableRangesDTO) throws NotFound {
         List<Long> roomIds = new ArrayList<>(new HashSet<>(reqUnavailableRangesDTO.getRoomIds()));
 

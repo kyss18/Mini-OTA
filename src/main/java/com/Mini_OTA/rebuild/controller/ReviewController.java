@@ -4,7 +4,7 @@ import com.Mini_OTA.rebuild.domain.Hotel;
 import com.Mini_OTA.rebuild.domain.Review;
 import com.Mini_OTA.rebuild.domain.request.Review.CreateReviewRequest;
 import com.Mini_OTA.rebuild.domain.request.Review.UpdateReviewRequest;
-import com.Mini_OTA.rebuild.service.ReviewService;
+import com.Mini_OTA.rebuild.service.crud.ReviewCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,8 +15,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1")
 public class ReviewController {
-    private final ReviewService reviewService;
-    public ReviewController(ReviewService reviewService) {
+    private final ReviewCrud reviewService;
+    public ReviewController(ReviewCrud reviewService) {
         this.reviewService = reviewService;
     }
     @PostMapping("/hotels/{hotel_id}/reviews")
@@ -43,7 +43,7 @@ public class ReviewController {
     @ResponseBody
     @ApiMessage("Delete a review")
     public void delete(@PathVariable("id") Long id){
-        this.reviewService.delete_review(id);
+        this.reviewService.delete(id);
     }
 
     @PatchMapping("/reviews/{id}")
@@ -75,7 +75,7 @@ public class ReviewController {
     @ResponseBody
     @ApiMessage("Get a review")
     public Review getid(@PathVariable("id") Long id){
-        return this.reviewService.fetch_review(id);
+        return this.reviewService.findById(id);
     }
 
 }

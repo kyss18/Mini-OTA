@@ -87,7 +87,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDetailDTO dto = roomService.fetch_id(1L);
+            ResRoomDetailDTO dto = roomService.findById(1L);
 
             assertEquals(expectedMin, dto.getMinDate());
             assertEquals(expectedMax, dto.getMaxDate());
@@ -114,7 +114,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            List<ResUnavailableRange> ranges = roomService.fetch_id(1L).getUnavailableRanges();
+            List<ResUnavailableRange> ranges = roomService.findById(1L).getUnavailableRanges();
 
             assertEquals(3, ranges.size());
             assertEquals(minDate, ranges.get(0).getStartDate());
@@ -132,7 +132,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
     void room_not_found_throws_and_never_queries_bookings() {
         when(roomRepository.findDetail(99L)).thenReturn(Optional.empty());
 
-        assertThrows(ExceptMessage.class, () -> roomService.fetch_id(99L));
+        assertThrows(ExceptMessage.class, () -> roomService.findById(99L));
 
         verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }

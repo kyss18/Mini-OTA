@@ -1,6 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
-import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -18,7 +18,7 @@ import java.util.Set;
 @Table(name="users")
 @Getter
 @Setter
-public class User {
+public class User extends BaseAuditEntity {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String fullName;
@@ -28,10 +28,6 @@ public class User {
     @JsonIgnore
     private String password;
     private String phone;
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "America/Los_Angeles")
-    private Instant createdAt;
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "UTC")
-    private Instant updatedAt;
 
     @Column(columnDefinition = "MEDIUMTEXT")
     @JsonIgnore
@@ -42,9 +38,7 @@ public class User {
     @Column(name = "stripe_customer_id", unique = true)
     private String stripeCustomerId;
 
-    private String createdBy;
 
-    private String updatedBy;
     private Boolean isRegister=false;
 
     // Set by an admin (UserService.require_password_change); PasswordChangeRequiredFilter blocks
@@ -84,16 +78,18 @@ public class User {
     @JsonIgnore
     private Hotel hotel;
 
-    @PrePersist
-    public void prePersist(){
-       this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
 
-      this.createdAt = Instant.now();
+    // Giữ nguyên format JSON cũ của createdAt/updatedAt.
+    @Override
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "America/Los_Angeles")
+    public Instant getCreatedAt() {
+        return super.getCreatedAt();
     }
-    @PreUpdate
-    public void updateDate(){
-        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt=Instant.now();
+
+    @Override
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "UTC")
+    public Instant getUpdatedAt() {
+        return super.getUpdatedAt();
     }
 
     public boolean isRequirePasswordChange() {

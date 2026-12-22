@@ -135,7 +135,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.findById(room.getId());
 
             assertEquals(minDate, dto.getMinDate());
             assertEquals(maxDate, dto.getMaxDate());
@@ -163,7 +163,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.findById(room.getId());
 
             assertTrue(dto.getUnavailableRanges().isEmpty());
         }
@@ -177,7 +177,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDetailDTO dto = roomService.fetch_id(room.getId());
+            ResRoomDetailDTO dto = roomService.findById(room.getId());
 
             assertTrue(dto.getUnavailableRanges().isEmpty());
         }
@@ -203,7 +203,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            List<ResUnavailableRange> ranges = roomService.fetch_id(room.getId()).getUnavailableRanges();
+            List<ResUnavailableRange> ranges = roomService.findById(room.getId()).getUnavailableRanges();
 
             assertEquals(3, ranges.size(), "only active bookings block dates: " + ranges);
             assertEquals(minDate.plusDays(10), ranges.get(0).getStartDate());
@@ -219,14 +219,14 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
-            assertEquals(1, roomService.fetch_id(room.getId()).getUnavailableRanges().size());
+            assertEquals(1, roomService.findById(room.getId()).getUnavailableRanges().size());
 
             // Every cancel path releases the calendar (RoomCalendar.md mục 4).
             booking.setPaymentStatus(PaymentStatus.Cancelled);
             bookingRepository.save(booking);
             roomCalendarService.release(booking);
 
-            assertTrue(roomService.fetch_id(room.getId()).getUnavailableRanges().isEmpty());
+            assertTrue(roomService.findById(room.getId()).getUnavailableRanges().isEmpty());
         }
     }
 
@@ -240,7 +240,7 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            List<ResUnavailableRange> ranges = roomService.fetch_id(room.getId()).getUnavailableRanges();
+            List<ResUnavailableRange> ranges = roomService.findById(room.getId()).getUnavailableRanges();
 
             assertEquals(1, ranges.size(), ranges.toString());
             assertEquals(minDate.plusDays(2), ranges.get(0).getStartDate());

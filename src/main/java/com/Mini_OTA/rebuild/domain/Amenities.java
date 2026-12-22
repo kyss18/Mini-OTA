@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -19,7 +20,7 @@ import java.util.Set;
         uniqueConstraints = @UniqueConstraint(name = "uk_amenities_name_scope", columnNames = {"name", "scope"}))
 @Getter
 @Setter
-public class Amenities {
+public class Amenities extends BaseAuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

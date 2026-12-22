@@ -1,6 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
-import com.Mini_OTA.rebuild.util.JwtUtils;
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.Mini_OTA.rebuild.util.constant.MediaKind;
 import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import jakarta.persistence.Column;
@@ -8,13 +8,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.Instant;
 
 // Bảng ảnh DÙNG CHUNG cho cả Hotel lẫn Room — KHÔNG có khoá ngoại tới
 // hotels/rooms (chỉ lưu ownerType + ownerId dạng số thô), nên module media
@@ -26,7 +23,7 @@ import java.time.Instant;
 @Table(name = "media_assets")
 @Getter
 @Setter
-public class MediaAsset {
+public class MediaAsset extends BaseAuditEntity {
     // id = UUID do MediaService sinh lúc presign (dùng luôn làm tên file
     // trên R2) — assigned identifier, không @GeneratedValue, cùng kiểu với
     // Province/Ward.id trong dự án này.
@@ -56,20 +53,6 @@ public class MediaAsset {
 
     private int sortOrder;
 
-    private String createdBy;
-    private Instant createdAt;
-    private String updatedBy;
-    private Instant updatedAt;
 
-    @PrePersist
-    public void prePersist() {
-        this.createdBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.createdAt = Instant.now();
-    }
 
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedBy = JwtUtils.getCurrentUserLogin().orElse("");
-        this.updatedAt = Instant.now();
-    }
 }
