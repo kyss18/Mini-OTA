@@ -14,15 +14,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface DiscountRepository extends JpaRepository<Discounts, Long>, JpaSpecificationExecutor<Discounts> {
-    // Danh sách quản trị: lấy kèm hotel (hotelId/hotelName) trong cùng query;
-    // rooms (roomIds) nạp theo lô nhờ @BatchSize trên Discounts.rooms.
     @Override
     @EntityGraph(attributePaths = {"hotel"})
     Page<Discounts> findAll(Specification<Discounts> spec, Pageable pageable);
 
-    // Xoá discount: booking cũ đã snapshot tên/giá trị/số tiền nên chỉ cần gỡ
-    // khoá ngoại (tương đương ON DELETE SET NULL), chạy chung transaction với
-    // delete ở DiscountService.delete.
     @Modifying(flushAutomatically = true)
     @Query("update BookingRoom br set br.discount = null where br.discount.id = :discountId")
     int detachFromBookingRooms(@Param("discountId") Long discountId);

@@ -60,8 +60,6 @@ public class UserController {
         return ResponseEntity.ok(this.userService.findById(id));
     }
 
-    // /api/v1/users/** is public in SecurityConfig, so isAuthenticated() is what
-    // enforces the Bearer token here.
     @GetMapping("/users/me/permissions")
     @PreAuthorize("isAuthenticated()")
     @ResponseBody
@@ -81,8 +79,6 @@ public class UserController {
         return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
 
-//Update user
-   
     @PutMapping("/users/me/local")
     @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
@@ -116,8 +112,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    // Admin-forced flow: the user (still logged in, blocked by PasswordChangeRequiredFilter) opens a
-    // one-time session here. /api/v1/users/** is public, so isAuthenticated() enforces the Bearer token.
     @PostMapping("/users/me/password-change-session")
     @PreAuthorize("isAuthenticated()")
     @ResponseBody
@@ -126,8 +120,6 @@ public class UserController {
         return ResponseEntity.ok(this.passwordResetService.createForcedChangeSession());
     }
 
-    // Authenticated by the reset token from the email link, not a Bearer token
-    // (/api/v1/users/** is in SecurityConfig.PUBLIC_ENDPOINTS).
     @PostMapping("/users/me/password-change")
     @ResponseBody
     @ApiMessage("Password changed successfully")
@@ -136,7 +128,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    // Admin-forced change, authenticated by the one-time sessionId from /users/me/password-change-session.
     @PostMapping("/users/me/password-change-forced")
     @ResponseBody
     @ApiMessage("Password changed successfully")
@@ -145,8 +136,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    //Admin
-    // force selected users to change their password
     @PostMapping("/users/password-change-requirement")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
@@ -155,7 +144,6 @@ public class UserController {
         this.userService.require_password_change(req);
         return ResponseEntity.ok().build();
     }
-    // reset password user
     @PutMapping("/admin/users/{userId}/password")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
@@ -163,7 +151,6 @@ public class UserController {
     public User resetPassword(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
         return null;
     }
-    //update Admin
     @PutMapping("/admin/users/{userId}")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
@@ -171,7 +158,6 @@ public class UserController {
     public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateAllLocalDTO req) throws NotFound, ExceptMessage {
         return ResponseEntity.ok(this.userService.update_All(userId, req));
     }
-    //get all user
     @GetMapping("/admin/users")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
@@ -180,7 +166,6 @@ public class UserController {
         return ResponseEntity.ok(userService.searchUsers(req, pageable));
     }
 
-    // Distinct email domains for the admin filter dropdown.
     @GetMapping("/admin/users/email-domains")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody

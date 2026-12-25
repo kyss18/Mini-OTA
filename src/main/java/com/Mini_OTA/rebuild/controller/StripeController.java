@@ -99,7 +99,6 @@ public class StripeController {
     @PostMapping("/create-payment-intent")
     public ResponseEntity<PaymentInitResult> createPaymentIntent(@RequestBody ReqCreatePaymentIntentDTO reqCreatePaymentIntentDTO) throws StripeException, ExceptMessage {
         Booking booking = this.bookingService.fetch_id(reqCreatePaymentIntentDTO.getBookingId());
-        // provider = SEPAY -> QR chuyển khoản; còn lại (STRIPE / không gửi) -> Stripe.
         if (booking.getPaymentStatus() != PaymentStatus.Pending) {
             throw new ExceptMessage("Payment is not pending");
         }
@@ -110,8 +109,6 @@ public class StripeController {
 
     }
 
-
-    // Webhook Stripe đã chuyển sang StripeWebhookController (cùng path).
 
     @GetMapping(value = "/session")
     @PostMapping("/session")

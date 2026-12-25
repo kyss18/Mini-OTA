@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Rút gọn cho GET /bookings/me
 @Data
 public class ResMyBookingDTO {
     private Long id;
@@ -19,12 +18,10 @@ public class ResMyBookingDTO {
     private LocalDate checkIn;
     private LocalDate checkOut;
     private BigDecimal amount;
-    // docs/modules/Discount/DISCOUNT_API.md mục 5 — cùng nghĩa như ResBookingDTO.
     private BigDecimal subtotalAmount;
     private BigDecimal discountAmount;
     private BigDecimal payableAmount;
     private PaymentStatus paymentStatus;
-    // null = chưa bắt đầu thanh toán (xem Booking.getPaymentProvider()).
     private PaymentProvider paymentProvider;
     private String stripePaymentIntentId;
     private List<BookingRoomItem> bookingRooms;
@@ -50,7 +47,6 @@ public class ResMyBookingDTO {
         dto.setCheckIn(b.getCheckIn());
         dto.setCheckOut(b.getCheckOut());
         dto.setAmount(b.getAmount());
-        // Booking cũ chưa có snapshot: payable = resolvePayableAmount(), giảm = 0.
         BigDecimal payable = b.resolvePayableAmount();
         dto.setPayableAmount(payable);
         dto.setDiscountAmount(b.getDiscountAmount() != null ? b.getDiscountAmount() : BigDecimal.ZERO);
@@ -64,8 +60,6 @@ public class ResMyBookingDTO {
             item.setPricePerNight(br.getPricePerNight());
             RoomItem room = new RoomItem();
             room.setId(br.getRoom().getId());
-            // Room không còn name/thumbnail: tên = "<loại phòng> - <số phòng>",
-            // ảnh = thumbnail của loại phòng.
             room.setName(Room.displayName(br.getRoom()));
             room.setThumbnail(br.getRoom().getRoomType() == null ? null : br.getRoom().getRoomType().getThumbnail());
             item.setRoom(room);

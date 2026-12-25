@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-// RemakeRelationShipTest.md mục 3 — RoomTypeService với Mockito.
 @ExtendWith(MockitoExtension.class)
 class RoomTypeServiceLocalTest {
     private static final long HOTEL_A = 1L;
@@ -82,8 +81,6 @@ class RoomTypeServiceLocalTest {
         t.setHotel(hotelA);
         return t;
     }
-
-    // ---------------- create ----------------
 
     @Test
     void create_shouldTakeHotelFromLoggedInManager_neverFromRequest() {
@@ -141,11 +138,8 @@ class RoomTypeServiceLocalTest {
         verify(roomService).recalculateAveragePrice(HOTEL_A);
     }
 
-    // ---------------- update ----------------
-
     @Test
     void update_shouldReturn404_whenRoomTypeBelongsToAnotherHotel() {
-        // managerB (hotel 2) sửa loại phòng 10 của hotel A -> repository lọc theo hotel 2 -> rỗng.
         when(currentUserHotel.currentUserHotelId()).thenReturn(2L);
         when(roomTypeRepository.findByIdAndHotelId(10L, 2L)).thenReturn(Optional.empty());
         assertThrows(NotFound.class, () -> roomTypeService.update(10L, req("X", List.of())));
@@ -179,7 +173,6 @@ class RoomTypeServiceLocalTest {
         verify(roomService, never()).recalculateAveragePrice(any());
     }
 
-    // compareTo: 1000000 và 1000000.00 là cùng 1 giá.
     @Test
     void update_samePriceDifferentScale_doesNotRecalculate() {
         when(roomTypeRepository.findByIdAndHotelId(10L, HOTEL_A)).thenReturn(Optional.of(existing(10L)));
@@ -189,7 +182,6 @@ class RoomTypeServiceLocalTest {
         verify(roomService, never()).recalculateAveragePrice(any());
     }
 
-    // null = loại phòng cũ chưa có giá: nhập giá lần đầu cũng phải tính lại.
     @Test
     void update_priceChangedOrFirstPrice_recalculatesAveragePrice() {
         RoomType t = existing(10L);
@@ -202,8 +194,6 @@ class RoomTypeServiceLocalTest {
         assertEquals(new BigDecimal("2000000"), t.getPrice());
         verify(roomService, times(2)).recalculateAveragePrice(HOTEL_A);
     }
-
-    // ---------------- delete ----------------
 
     @Test
     void delete_shouldReturn409_whenRoomTypeHasRooms() {
@@ -238,8 +228,6 @@ class RoomTypeServiceLocalTest {
         assertThrows(NotFound.class, () -> roomTypeService.delete(10L));
         verify(roomTypeRepository, never()).delete(any(RoomType.class));
     }
-
-    // ---------------- public ----------------
 
     @Test
     void getByHotel_shouldReturn400_whenCheckOutNotAfterCheckIn() {

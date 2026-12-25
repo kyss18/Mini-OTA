@@ -53,11 +53,7 @@ import static com.Mini_OTA.rebuild.util.JwtUtils.JWT_ALGORITHM;
 public class SecurityConfig {
     private final TestFilter TestFilter;
     private static final String[] PUBLIC_ENDPOINTS = {
-            // Dev-only hotel endpoints (HotelDevController, @Profile("dev")),
-            // any method — outside the dev profile the controller doesn't exist.
             "/api/v1/dev/**",
-            // Spring forwards unhandled exceptions here; if it needs a token,
-            // every server error turns into a misleading 401 "Token incorrect".
             "/error",
             "/api/v1/users",
             "/api/v1/users/**",
@@ -71,11 +67,7 @@ public class SecurityConfig {
             "/api/v1/auth/login-mail",
             "/api/v1/auth/password-reset/verify",
             "/api/v1/auth/forgot-password",
-            // Trình duyệt vừa quay lại từ Google, chưa có access_token nào cả
-            // — chính request này mới cấp token đầu tiên (xem AuthController.exchangeOAuth2).
             "/api/v1/auth/oauth2/exchange",
-            // Authenticated by the refresh-token cookie, not a Bearer token —
-            // after the Google OAuth2 redirect the FE has no access token yet.
             "/api/v1/auth/refresh",
             "/api/v1/hotels/*/thumbnail",
             "/api/v1/rooms/*/thumbnail",
@@ -83,29 +75,18 @@ public class SecurityConfig {
             "/login/oauth2/**",
             "/api/v1/payment/**",
             "/api/v1/auth/guest/verify-otp",
-            // Swagger UI + OpenAPI spec (only enabled in the dev profile, see application-dev.properties).
             "/swagger-ui.html",
             "/swagger-ui/**",
             "/v3/api-docs",
             "/v3/api-docs/**",
     };
 
-    // Chỉ GET mới public ở nhóm này — dự án cho phép khách chưa đăng nhập
-    // duyệt hotel/room/tiện nghi/review/địa điểm thoải mái, nhưng POST/PUT/
-    // DELETE cùng path vẫn phải đăng nhập + đúng quyền như cũ (không dùng
-    // PUBLIC_ENDPOINTS ở trên vì đó là permitAll theo PATH, không phân biệt
-    // method — sẽ lỡ mở luôn cả tạo/sửa/xoá). Method-level @PreAuthorize trên
-    // các GET này cũng đã được gỡ tương ứng (xem HotelController, RoomController,
-    // AmenityController, ViewController, RoomTypeController, ReviewController)
-    // — permitAll ở filter chain không tự bỏ qua @PreAuthorize của method.
     private static final String[] PUBLIC_GET_ENDPOINTS = {
             "/api/v1/hotels",
             "/api/v1/hotels/*",
             "/api/v1/rooms/*",
             "/api/v1/amenity",
             "/api/v1/view",
-            // Loại phòng công khai: danh sách theo hotel (kèm availableRooms khi
-            // có checkIn/checkOut) + chi tiết 1 loại phòng (RoomTypeController).
             "/api/v1/hotels/*/room-types",
             "/api/v1/room-types/*",
             "/api/v1/hotels/*/reviews",
@@ -114,29 +95,18 @@ public class SecurityConfig {
             "/api/v1/reviews/*",
             "/api/v1/provinces",
             "/api/v1/wards/provinces/*",
-            // Tra cứu booking công khai (id + email) — không cần đăng nhập.
             "/api/v1/bookings/lookup",
-            // Xem ảnh hotel/room không cần đăng nhập, giống hotels/rooms —
-            // GET duy nhất (POST/PUT/DELETE /media/** vẫn cần quyền, xem
-            // MediaController).
             "/api/v1/media",
             "/api/v1/payment/*"
 
     };
 
-    // POST duy nhất /bookings public — đặt phòng không cần tài khoản (xem
-    // BookingController.create/BookingService.create). Tách riêng khỏi
-    // PUBLIC_ENDPOINTS vì đó permitAll theo path bất kể method, sẽ lỡ mở
-    // luôn GET/PATCH /bookings (list tất cả, huỷ) vốn vẫn phải cần quyền.
     private static final String[] PUBLIC_POST_ENDPOINTS = {
             "/api/v1/bookings",
             "/api/v1/rooms/unavailable-ranges",
             "/api/v1/payment/webhook",
             "/api/v1/payment/create-payment-intent",
-            // Khách vãng lai không có JWT — quyền kiểm tra trong
-            // PaymentSyncService (JWT chủ booking/ADMIN hoặc X-Booking-Token).
             "/api/v1/payments/*/sync",
-            // Guests have no JWT yet — this OTP is how they prove mailbox control.
             "/api/v1/auth/guest/send-otp",
             "/api/v1/auth/guest/verify-otp",
     };
@@ -181,8 +151,6 @@ public class SecurityConfig {
             }
         };
     }
-    // From app.cors.allowed-origins (FRONTEND_ORIGIN in .env, default http://localhost:3000).
-    // Comma-separated list; Spring converts it to a List.
     @Value("${app.cors.allowed-origins}")
     private List<String> corsAllowedOrigins;
 
@@ -201,7 +169,6 @@ public class SecurityConfig {
 
         configuration.setAllowedHeaders(List.of("*"));
 
-        // Needed so the FE can send the refresh-token cookie (credentials: 'include').
         configuration.setAllowCredentials(true);
 
         CorsConfigurationSource source =
@@ -224,11 +191,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(
                         authz -> authz
-                                // Must come before PUBLIC_GET_ENDPOINTS: "/api/v1/rooms/*" also matches it.
                                 .requestMatchers(HttpMethod.GET, "/api/v1/rooms/me").authenticated()
-                                // API quản lý của manager (loại phòng, phòng, tiện nghi hotel) — luôn
-                                // cần đăng nhập; quyền chi tiết do @PreAuthorize trên từng method,
-                                // hotel lấy từ user đăng nhập (CurrentUserHotel).
                                 .requestMatchers("/api/manager/**").authenticated()
                                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_ENDPOINTS).permitAll()
@@ -242,11 +205,7 @@ public class SecurityConfig {
                                 jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                 .authenticationEntryPoint(customAuthenticationEntryPoint))
                 .addFilterAfter(TestFilter, WebAsyncManagerIntegrationFilter.class)
-                // Admin-forced password change: blocks flagged users once their JWT is verified.
                 .addFilterAfter(new PasswordChangeRequiredFilter(authCacheService, objectMapper), BearerTokenAuthenticationFilter.class)
-                // exceptions -> exceptions
-                // .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()) //401
-                // .accessDeniedHandler(new BearerTokenAccessDeniedHandler())) //403
 
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
 

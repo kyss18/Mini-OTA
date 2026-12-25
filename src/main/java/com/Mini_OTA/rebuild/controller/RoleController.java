@@ -21,7 +21,6 @@ public class RoleController {
     public RoleController(RoleCrud roleService) {
         this.roleService = roleService;
     }
-    // Create role + assign permissions
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_CREATE')")
     @ResponseBody
@@ -31,7 +30,6 @@ public class RoleController {
         return this.roleService.create(roleCreateRequest);
     }
 
-    // Fetch role by id
     @GetMapping("/{roleId}")
     @PreAuthorize("hasAuthority('ROLE_READ')")
     @ResponseBody
@@ -40,7 +38,6 @@ public class RoleController {
         return this.roleService.findById(roleId);
     }
 
-    // Get all roles
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_READ')")
     @ResponseBody
@@ -50,7 +47,6 @@ public class RoleController {
         return this.roleService.get_all_role();
     }
 
-    // Update role information, excluding permissions
     @PatchMapping("/{roleId}")
     @PreAuthorize("hasAuthority('ROLE_UPDATE')")
     @ResponseBody
@@ -60,9 +56,6 @@ public class RoleController {
         return this.roleService.update(roleId, roleUpdateRequest);
     }
 
-    // Set the default role (assigned to every new user, and the fallback for
-    // users of a deleted role). Declared before /{roleId} mappings for clarity;
-    // "/default" is a literal path so it never matches {roleId}.
     @PutMapping("/default")
     @PreAuthorize("hasAuthority('ROLE_UPDATE')")
     @ResponseBody
@@ -71,7 +64,6 @@ public class RoleController {
         return this.roleService.set_default_role(roleSetDefaultRequest.getRoleId());
     }
 
-    // Delete role
     @DeleteMapping("/{roleId}")
     @PreAuthorize("hasAuthority('ROLE_DELETE')")
     @ResponseBody
@@ -80,7 +72,6 @@ public class RoleController {
             this.roleService.delete(roleId);
     }
 
-    // Replace all permissions of a role
     @PutMapping("/{roleId}/permissions")
     @PreAuthorize("hasAuthority('ROLE_ASSIGN_PERMISSION')")
     @ResponseBody

@@ -33,9 +33,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Payment/Stripe/AuthenticationPayment.md mục 3 (cron 30s),
-// mục 4 (cron 5 phút), mục 12 (phục hồi). Luồng capture/finalize dùng chung
-// nằm ở StripeWebhookService (mock ở đây) — test đó ở StripeWebhookServiceTest.
 @ExtendWith(MockitoExtension.class)
 public class BookingExpirationServiceTest {
     private static final String PI = "pi_123";
@@ -71,9 +68,6 @@ public class BookingExpirationServiceTest {
         return intent;
     }
 
-    // ---------- Cron 30s ----------
-
-    // #1-3: chưa trả xong -> claim huỷ, huỷ intent, Stripe xác nhận -> huỷ booking.
     @ParameterizedTest(name = "status = {0}")
     @ValueSource(strings = {"requires_payment_method", "requires_confirmation", "requires_action"})
     void process_unpaid_claimsCancelThenCancels(String status) throws Exception {
@@ -88,7 +82,6 @@ public class BookingExpirationServiceTest {
         verify(stripeWebhookService, never()).captureIfAuthorized(any(), any());
     }
 
-    // Capture đang chạy (claimCancel từ chối) -> không gọi Stripe cancel.
     @Test
     void process_unpaidButCaptureActive_doesNotCancelIntent() throws Exception {
         Booking booking = booking(PI);
@@ -101,7 +94,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // #4: processing -> PROCESSING, không capture, không huỷ.
     @Test
     void process_processing_marksProcessingOnly() throws Exception {
         Booking booking = booking(PI);
@@ -115,7 +107,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // #5 / #10: đã authorize (kể cả ngay trước khi hết hạn) -> capture qua luồng chung.
     @Test
     void process_requiresCapture_capturesViaSharedFlow() throws Exception {
         Booking booking = booking(PI);
@@ -130,7 +121,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).markProcessing(anyLong(), any());
     }
 
-    // #6
     @Test
     void process_succeeded_finalizesViaSharedFlow() throws Exception {
         Booking booking = booking(PI);
@@ -143,7 +133,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // #7
     @Test
     void process_canceled_cancelsBooking() throws Exception {
         Booking booking = booking(PI);
@@ -155,7 +144,6 @@ public class BookingExpirationServiceTest {
         verify(stripePaymentService, never()).cancel(anyString(), anyLong());
     }
 
-    // #8: không có id intent + Stripe search không thấy + quá grace -> huỷ.
     @Test
     void process_noIntentAnywhere_afterGrace_cancels() throws Exception {
         Booking booking = booking(null);
@@ -166,7 +154,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService).cancelIfEligible(1L, null);
     }
 
-    // #8: vừa hết hạn, Stripe search có thể chưa index intent -> chờ.
     @Test
     void process_noIntentFound_withinGrace_waits() throws Exception {
         Booking booking = booking(null);
@@ -178,7 +165,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // #8: intent tồn tại nhưng chưa lưu id -> gắn id rồi xử lý bình thường.
     @Test
     void process_unsavedIntentAuthorized_adoptsAndCaptures() throws Exception {
         Booking booking = booking(null);
@@ -204,7 +190,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // #9: Stripe timeout -> không đổi booking.
     @Test
     void process_stripeTimeout_leavesBookingUnchanged() throws Exception {
         Booking booking = booking(PI);
@@ -216,8 +201,6 @@ public class BookingExpirationServiceTest {
         verifyNoInteractions(stripeWebhookService);
     }
 
-    // Cancel timeout -> giữ claim CANCELLING (không nhả, không huỷ booking),
-    // lượt sau retry cùng idempotency key.
     @Test
     void process_cancelTimeout_keepsCancelClaim() throws Exception {
         Booking booking = booking(PI);
@@ -231,8 +214,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).releaseCancelClaim(anyLong(), any(), any());
     }
 
-    // #25: khách vừa authorize đúng lúc cron huỷ -> Stripe từ chối huỷ ->
-    // nhả claim, đánh giá lại -> capture thay vì huỷ.
     @Test
     void process_cancelRejectedBecauseAuthorized_releasesClaimAndCaptures() throws Exception {
         Booking booking = booking(PI);
@@ -266,10 +247,6 @@ public class BookingExpirationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // ---------- Cron 5 phút ----------
-
-    // #11 / #12 / #16 / #17: requires_capture -> luồng chung (claim mới,
-    // bỏ qua IN_PROGRESS mới, reclaim IN_PROGRESS kẹt — xem StripeWebhookServiceTest).
     @Test
     void reconcile_pendingRequiresCapture_capturesViaSharedFlow() throws Exception {
         Booking booking = booking(PI);
@@ -295,7 +272,6 @@ public class BookingExpirationServiceTest {
         verify(stripeWebhookService).captureIfAuthorized(booking, intent);
     }
 
-    // #13 / #18 / #35: Stripe succeeded nhưng DB chưa cập nhật.
     @Test
     void reconcile_succeeded_finalizes() throws Exception {
         Booking booking = booking(PI);
@@ -308,7 +284,6 @@ public class BookingExpirationServiceTest {
         verify(stripeWebhookService).finalizeIfSucceeded(booking, intent);
     }
 
-    // #14: processing -> chờ.
     @Test
     void reconcile_processing_waits() throws Exception {
         Booking booking = booking(PI);
@@ -321,7 +296,6 @@ public class BookingExpirationServiceTest {
         verifyNoInteractions(stripeWebhookService);
     }
 
-    // #15
     @Test
     void reconcile_requiresPaymentMethod_revertsToPending() throws Exception {
         Booking booking = booking(PI);
@@ -345,7 +319,6 @@ public class BookingExpirationServiceTest {
         verifyNoInteractions(captureTransactionService);
     }
 
-    // #19
     @Test
     void reconcile_canceledDuringRecovery_marksFailedAndCancels() throws Exception {
         Booking booking = booking(PI);
@@ -368,8 +341,6 @@ public class BookingExpirationServiceTest {
         verifyNoInteractions(captureTransactionService);
         verifyNoInteractions(stripeWebhookService);
     }
-
-    // ---------- Case 4: booking Cancelled nhưng Stripe có tiền ----------
 
     @Test
     void checkCancelled_succeeded_finalizesToRefundPendingPath() throws Exception {

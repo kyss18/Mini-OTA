@@ -38,15 +38,6 @@ import java.util.Map;
 public class Global_exception {
     private static final Logger log = LoggerFactory.getLogger(Global_exception.class);
 
-    // One handler for every custom exception (AppException and the legacy
-    // domain.* names that extend it). Reproduces the per-class JSON of the old
-    // handlers:
-    //  - error   = the single error as a string, or the list when there are
-    //              several errors or the exception sets alwaysArray;
-    //  - message = responseMessage ("Call API failed", or "Call API success" for
-    //              the legacy Confict / ExceptionMessageArrayList);
-    //  - 401     -> error = code, message = exception message;
-    //  - 429     -> data = {"retryAfter": n}.
     @ExceptionHandler(AppException.class)
     public ResponseEntity<RestResponse<Object>> handleAppException(AppException ex){
         RestResponse<Object> res = new RestResponse<>();
@@ -72,9 +63,6 @@ public class Global_exception {
     }
     @ExceptionHandler(value = {AuthorizationDeniedException.class})
     public ResponseEntity<RestResponse<Object>> access_denied(AuthorizationDeniedException ExceptMessage){
-        // @PreAuthorize on a path that SecurityConfig leaves public (e.g. /api/v1/users/**):
-        // a caller WITHOUT a token is unauthenticated -> 401 (same body as
-        // CustomAuthenticationEntryPoint), not 403. Authenticated callers still get 403.
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
             RestResponse<Object> res = new RestResponse<Object>();
@@ -101,9 +89,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.INTERNAL_SERVER_ERROR .value());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
     }
-    // Missing table/column (e.g. tables dropped while the app is running). Spring wraps
-    // it (InvalidDataAccessResourceUsageException, BadSqlGrammarException...), and
-    // @ExceptionHandler also matches on the cause. The SQL is logged, never sent to the client.
     @ExceptionHandler(SQLSyntaxErrorException.class)
     public ResponseEntity<RestResponse<Object>> sql_syntax_error(SQLSyntaxErrorException ex){
         log.error("SQL syntax error: {}", ex.getMessage(), ex);
@@ -136,9 +121,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    // Query params bound with @ModelAttribute (e.g. GET /admin/users?roleId=abc).
-    // Spring 6+ usually raises MethodArgumentNotValidException (handled above,
-    // the more specific handler wins); this covers a plain BindException.
     @ExceptionHandler({BindException.class})
     public ResponseEntity<RestResponse<Object>> bind_exception(BindException ex){
         List<String> errors=ex.getBindingResult().getAllErrors().stream()
@@ -150,7 +132,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    // @RequestParam / @PathVariable of the wrong type (e.g. /admin/users/abc).
     @ExceptionHandler({MethodArgumentTypeMismatchException.class})
     public ResponseEntity<RestResponse<Object>> type_mismatch(MethodArgumentTypeMismatchException ex){
         RestResponse<Object> res= new RestResponse<Object>();
@@ -159,9 +140,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    // A conversion failure (roleId=abc) has a raw "Failed to convert property
-    // value..." default message — replace it with a readable one. Bean
-    // Validation messages are returned unchanged.
     private static String fieldErrorMessage(FieldError fe){
         if (fe.isBindingFailure() && fe.contains(TypeMismatchException.class)) {
             return typeMismatchMessage(fe.getField(), fe.unwrap(TypeMismatchException.class).getRequiredType());
@@ -178,12 +156,4 @@ public class Global_exception {
         }
         return field + " has an invalid value";
     }
-//    @ExceptionHandler({DataIntegrityViolationException.class})
-//    public ResponseEntity<RestResponse<Object>> onetoone(){
-//        RestResponse<Object> res = new RestResponse<Object>();
-//        res.setError("This room is only has a discount");
-//        res.setMessage("Call API failed");
-//        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
-//        return ResponseEntity.badRequest().body(res);
-//    }
 }

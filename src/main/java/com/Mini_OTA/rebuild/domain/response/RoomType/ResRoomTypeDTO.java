@@ -10,18 +10,11 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-// Response loại phòng (manager + công khai). KHÔNG có hotel/rooms
-// (back-reference) -> không lặp vô hạn, không lộ dữ liệu hotel.
-//  - views: DISTINCT các view gộp từ phòng thuộc loại này
-//  - totalRooms: tổng số phòng vật lý của loại này
-//  - availableRooms: chỉ có khi gọi API công khai kèm checkIn/checkOut, còn lại null
-//  - discounts: luôn là mảng (rỗng nếu không có)
 @Getter
 @Setter
 public class ResRoomTypeDTO {
     private Long id;
     private String name;
-    // Giá/đêm của loại phòng (null = loại phòng cũ chưa nhập giá, chưa đặt được).
     private BigDecimal price;
     private Integer capacity;
     private Boolean allowSmoking;

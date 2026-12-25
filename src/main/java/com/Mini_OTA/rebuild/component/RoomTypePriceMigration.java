@@ -7,13 +7,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// Giá nằm ở loại phòng (room_types.price); Room chỉ còn là phòng vật lý. ddl-auto=update
-// tự thêm room_types.price nhưng không bao giờ xoá cột/bảng cũ, nên dọn tay ở đây:
-// rooms.price, bảng room_images và các cột mô tả/ảnh cũ còn sót của rooms.
-// CỐ Ý không chép giá cũ sang loại phòng: loại phòng cũ có price = NULL tới khi manager
-// nhập giá, trong lúc đó BookingService từ chối đặt phòng (409).
-// Idempotent: kiểm tra information_schema trước mỗi bước. KHÔNG bao giờ đụng room_types.
-// Câu lệnh MySQL riêng. Gọi từ StartupRunner.run trước khi tính lại averagePrice.
 @Component
 public class RoomTypePriceMigration {
     private static final Logger log = LoggerFactory.getLogger(RoomTypePriceMigration.class);

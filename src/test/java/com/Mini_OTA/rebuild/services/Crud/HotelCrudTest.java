@@ -24,9 +24,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-// CrudServicesTest.md §5 — HotelService, /api/v1/hotels.
-// `admin` (hotel 0) holds HOTEL_CREATE / *_ALL; managerA/B hold HOTEL_UPDATE_OWN + HOTEL_DELETE_OWN.
-// Elasticsearch (HotelSearchRepository) is mocked; the sync listener runs @Async after commit.
 @Tag("mysql")
 class HotelCrudTest extends CrudFixture {
     private static final String URL = "/api/v1/hotels";
@@ -70,8 +67,6 @@ class HotelCrudTest extends CrudFixture {
     private long hotelsNamed(String name) {
         return count("SELECT COUNT(*) FROM hotels WHERE name = ?", name);
     }
-
-    // ------------------------------------------------------------------ create
 
     @Test
     void HT_01_adminCreates_addressJoinsWardAndProvince() throws Exception {
@@ -129,12 +124,10 @@ class HotelCrudTest extends CrudFixture {
             hotelService.create(req);
             status.setRollbackOnly();
         });
-        Thread.sleep(1000); // the listener is @Async: give it the chance to (wrongly) run
+        Thread.sleep(1000);
         verify(hotelSearchRepository, never()).save(any());
         assertEquals(0, hotelsNamed(uname("RolledBack")));
     }
-
-    // ------------------------------------------------------------------ update
 
     @Test
     void HT_07_memberOfHotelUpdates_succeeds() throws Exception {
@@ -190,12 +183,10 @@ class HotelCrudTest extends CrudFixture {
         assertTrue(errs.contains("Ward not exist"), errs.toString());
     }
 
-    // ------------------------------------------------------------------ delete
-
     @Test
     void HT_14_deleteWithoutPermission_returns403() throws Exception {
-        assertStatus(403, delete(URL + "/" + hotelA.getId(), customer));   // no HOTEL_DELETE_*
-        assertStatus(403, delete(URL + "/" + hotelA.getId(), managerB));   // HOTEL_DELETE_OWN, other hotel
+        assertStatus(403, delete(URL + "/" + hotelA.getId(), customer));
+        assertStatus(403, delete(URL + "/" + hotelA.getId(), managerB));
         assertEquals(1, count("SELECT COUNT(*) FROM hotels WHERE id = ?", hotelA.getId()));
     }
 
@@ -246,8 +237,6 @@ class HotelCrudTest extends CrudFixture {
         assertStatus(200, delete(URL + "/" + h.getId(), admin));
         verify(hotelSearchRepository, timeout(ES_TIMEOUT_MS)).deleteById(eq(String.valueOf(h.getId())));
     }
-
-    // ------------------------------------------------------------------ read / list
 
     @Test
     void HT_19_read_roomsSortedAmenitiesAveragePrice() throws Exception {

@@ -15,9 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-// docs/modules/Discount/DISCOUNT_API.md mục 3. Route cũ POST /room/{id}/discounts
-// và DELETE /discounts (gỡ discount khỏi phòng) đã bỏ — gán phòng giờ nằm
-// trong roomIds. Phạm vi theo hotel + validation ở DiscountService.
 @RestController
 @RequestMapping("/api/v1")
 public class DiscountController {

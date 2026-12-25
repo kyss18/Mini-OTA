@@ -13,10 +13,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Response công khai GET /api/v1/rooms/{id} và từng phần tử của
-// GET /api/v1/hotel/{id_hotel}/rooms. Giá/đêm, tiện
-// nghi, chính sách nằm trong roomType (ResRoomTypeDTO đầy đủ). minDate/maxDate/unavailableRanges chỉ có ở
-// GET /rooms/{id}, ở danh sách là null.
 @Getter
 @Setter
 public class ResRoomDetailDTO {
@@ -34,19 +30,14 @@ public class ResRoomDetailDTO {
     private String createdBy;
     private String updatedBy;
 
-    // Tag khuyến mãi đang hiệu lực/sắp tới của phòng (Discount vẫn gắn theo
-    // Room). Không có thì [] (không null).
     private List<ResDiscountTagDTO> discounts = new ArrayList<>();
 
-    // true nếu phòng nằm trong wishlist của user đang gọi; false nếu khách vãng lai.
     private Boolean wishlisted;
 
-    // Booking window — tính lại mỗi lần fetch room: minDate = now + 36h, maxDate = now + 2 tháng.
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate minDate;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate maxDate;
 
-    // Các khoảng ngày đã có booking, cắt về trong [minDate, maxDate].
     private List<ResUnavailableRange> unavailableRanges;
 }

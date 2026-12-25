@@ -16,16 +16,11 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, String> 
     List<MediaAsset> findByOwnerTypeAndOwnerIdAndKindOrderBySortOrderAsc(
             MediaOwnerType ownerType, Long ownerId, MediaKind kind);
 
-    // Dùng cho TourService: ảnh PANORAMA của nhiều room cùng lúc.
     List<MediaAsset> findByKindAndOwnerTypeAndOwnerIdInOrderBySortOrderAsc(
             MediaKind kind, MediaOwnerType ownerType, java.util.Collection<Long> ownerIds);
 
-    // Dùng cho MediaService.syncLegacyThumbnailsFromMediaAssets (backfill
-    // Hotel.image/Room.thumbnail hàng loạt) — không lọc theo owner cụ thể.
     List<MediaAsset> findByKind(MediaKind kind);
 
-    // Ảnh MỒ CÔI: chủ đã bị xoá. Bảng này cố ý không có khoá ngoại tới hotels/rooms
-    // (xem MediaAsset) nên phải tự đối chiếu. Xem MediaService.findOrphans.
     @Query("select m from MediaAsset m where m.ownerType = com.Mini_OTA.rebuild.util.constant.MediaOwnerType.HOTEL "
             + "and not exists (select 1 from Hotel h where h.id = m.ownerId)")
     List<MediaAsset> findOrphansOfHotels();

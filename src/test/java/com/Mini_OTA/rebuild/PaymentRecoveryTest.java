@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 public class PaymentRecoveryTest {
@@ -25,17 +24,14 @@ public class PaymentRecoveryTest {
 
         System.out.println("========== STRIPE PAYMENT ==========");
 
-// Basic information
         System.out.println("ID: " + intent.getId());
         System.out.println("Status: " + intent.getStatus());
         System.out.println("Amount: " + intent.getAmount());
         System.out.println("Currency: " + intent.getCurrency());
 
-// Booking information
         System.out.println("Booking ID: " +
                 intent.getMetadata().get("bookingId"));
 
-// Payment configuration
         System.out.println("Capture method: " +
                 intent.getCaptureMethod());
 
@@ -48,7 +44,6 @@ public class PaymentRecoveryTest {
         System.out.println("Setup Future Usage: " +
                 intent.getSetupFutureUsage());
 
-// Other information
         System.out.println("Automatic Payment Methods: " +
                 intent.getAutomaticPaymentMethods());
 

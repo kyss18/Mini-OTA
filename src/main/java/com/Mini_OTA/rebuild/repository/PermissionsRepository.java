@@ -14,7 +14,6 @@ public interface PermissionsRepository extends JpaRepository<Permission, Long>, 
     @Query("select distinct p from Permission p join p.roles pr join pr.users user where user.id=:id ")
     Set<Permission> findAllPermissionsByUser(Long id);
 
-    // AuthCacheService: value of Redis key auth:role:{roleId}.
     @Query("select p.permissionName from Role r join r.permissions p where r.id = :roleId")
     Set<String> findPermissionNamesByRoleId(@Param("roleId") Long roleId);
 

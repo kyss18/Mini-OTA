@@ -71,13 +71,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         this.panoramaSceneRepository = panoramaSceneRepository;
     }
 
-    // ===================== Manager: /api/manager/rooms (BaseCrudService hooks) =====================
-    // POST   /api/manager/rooms       -> create   (inherited)
-    // PUT    /api/manager/rooms/{id}  -> update   (inherited)
-    // DELETE /api/manager/rooms/{id}  -> delete(id, cascade) (inherited delete(id) is BLOCKED)
-    // GET    /api/v1/rooms/{id}       -> findById (OVERRIDDEN: public detail, not hotel-scoped, 400)
-
-    // Manager lookup, scoped to the caller's hotel: another hotel's room -> 404.
     @Override
     protected Room getEntity(Long id) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
@@ -85,9 +78,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
                 .orElseThrow(() -> new NotFound("Room not found"));
     }
 
-    // Hotel from the logged-in manager; roomType must belong to it (404), views must exist
-    // (400), room number unique in the hotel (409) — checked in that order while resolving,
-    // so every lookup happens once. Invariant: room.hotel = roomType.hotel.
     @Override
     protected Room toEntity(ReqRoomDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
@@ -106,8 +96,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return room;
     }
 
-    // PUT, full replace: new roomType of the same hotel (404), views (400), number unique
-    // excluding itself (409). room.hotel never changes; status null = keep.
     @Override
     protected void updateEntity(Room room, ReqRoomDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
@@ -121,7 +109,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         if (req.getStatus() != null) {
             room.setStatus(req.getStatus());
         }
-        // Panorama scenes of the room follow its room type.
         if (!roomType.getId().equals(room.getRoomType().getId())) {
             this.panoramaSceneRepository.updateRoomTypeByRoomId(room.getId(), roomType);
         }
@@ -135,13 +122,11 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return toRoomDTO(room);
     }
 
-    // BLOCKED: deleting a room needs the booking / hotspot checks — use delete(id, cascade).
     @Override
     public void delete(Long id) {
         throw new UnsupportedOperationException("RoomService.delete(id) is not supported; use delete(id, cascade)");
     }
 
-    // BLOCKED: would page over every hotel's rooms — use getMine() / get_rooms_from_hotel().
     @Override
     public Page<ResRoomDetailDTO> findAll(Pageable pageable) {
         throw new UnsupportedOperationException("RoomService.findAll(Pageable) is not supported; use getMine() or get_rooms_from_hotel()");
@@ -152,16 +137,12 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
                 .orElseThrow(() -> new NotFound("Room type not found"));
     }
 
-    // POST /api/manager/rooms/bulk — all-or-nothing: trùng trong danh sách ->
-    // 400, bất kỳ số nào đã có trong hotel -> 409 liệt kê các số đó, không lưu gì.
     @Override
     @Transactional
     public List<ResRoomDTO> createBulk(ReqBulkRoomDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
         RoomType roomType = findRoomTypeOfHotel(req.getRoomTypeId(), hotelId);
 
-        // So trùng không phân biệt hoa thường — khớp collation mặc định của
-        // MySQL ở UNIQUE(hotel_id, room_number).
         Set<String> seen = new HashSet<>();
         Set<String> duplicates = new LinkedHashSet<>();
         for (String number : req.getRoomNumbers()) {
@@ -200,7 +181,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return result;
     }
 
-    // PATCH /api/manager/rooms/{id}/status
     @Override
     @Transactional
     public ResRoomDTO updateStatus(Long id, ReqRoomStatusDTO req) {
@@ -209,14 +189,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return toRoomDTO(this.roomRepository.save(room));
     }
 
-    // DELETE /api/manager/rooms/{id}
-    //  - room still has held nights from today on (active room_calendar rows) -> 409
-    //  - còn lịch sử booking (booking_rooms.room_id NOT NULL, không cascade xoá
-    //    lịch sử) -> 409, gợi ý chuyển MAINTENANCE thay vì xoá
-    //  - cascade = false: panorama của phòng đang được hotspot ngoài phòng trỏ
-    //    tới -> 409 kèm danh sách; cascade = true: xoá luôn các hotspot đó.
-    // Xoá phòng kéo theo toàn bộ ảnh của phòng (file R2 xoá sau commit) và tour
-    // của phòng (khoá ngoại ON DELETE CASCADE). KHÔNG đụng averagePrice (giá nằm ở RoomType).
     @Override
     @Transactional
     public void delete(Long id, boolean cascade) {
@@ -238,7 +210,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         this.roomRepository.flush();
     }
 
-    // GET /api/manager/rooms (?roomTypeId=) — phòng của hotel đang quản lý.
     @Override
     @Transactional
     public List<ResRoomDTO> getMine(Long roomTypeId) {
@@ -253,14 +224,12 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return toRoomDTOs(rooms);
     }
 
-    // GET /api/manager/rooms/{id}
     @Override
     @Transactional
     public ResRoomDTO getMineById(Long id) {
         return toRoomDTO(getEntity(id));
     }
 
-    // GET /api/v1/rooms/me — JWT, không cần permission; 403 nếu user không thuộc hotel nào.
     @Override
     @Transactional
     public List<ResRoomDTO> show_available_room() {
@@ -272,7 +241,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return toRoomDTOs(this.roomRepository.findAllRoomByUser(user_id));
     }
 
-    // Id view lạ -> 400 nêu rõ các id không tồn tại.
     private Set<View> resolveViews(List<Long> viewIds) {
         if (viewIds == null || viewIds.isEmpty()) {
             return new HashSet<>();
@@ -289,13 +257,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return new HashSet<>(found);
     }
 
-    // Xoá TOÀN BỘ phòng vật lý của 1 hotel rồi flush — gọi trước khi xoá hotel.
-    // Lý do: cascade REMOVE của Hotel chạy theo thứ tự thuộc tính trong metamodel
-    // của Hibernate (sắp theo tên: "roomTypes" đứng trước "rooms"), nên nếu để
-    // cascade tự làm, RoomType bị xoá trước; khi tới Room, Hibernate gán
-    // room.room_type_id = NULL (tham chiếu tới entity đã xoá) -> vi phạm NOT NULL
-    // -> 500. Xoá phòng trước (kéo theo wishlist/review/room_views) thì loại
-    // phòng xoá sau không còn ai tham chiếu. Caller tự chặn hotel còn booking.
     public void deleteRoomsOfHotel(Long hotelId) {
         List<Room> rooms = this.roomRepository.findByHotel_Id(hotelId);
         if (!rooms.isEmpty()) {
@@ -304,12 +265,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         this.roomRepository.flush();
     }
 
-    // ===================== averagePrice =====================
-
-    // Hotel.averagePrice = AVG(RoomType.price) của hotel — tự tính lại (KHÔNG cho
-    // sửa tay) khi 1 loại phòng được tạo / đổi giá / xoá (RoomTypeService). Thêm hay
-    // xoá phòng vật lý KHÔNG gọi hàm này. Luôn tính lại từ đầu bằng AVG() thay vì
-    // cộng/trừ dần. null nếu chưa có loại phòng nào có giá — FE tự ẩn badge giá.
     public void recalculateAveragePrice(Long hotelId) {
         Double avg = this.roomTypeRepository.avgPriceByHotel(hotelId);
         this.hotelRepository.findById(hotelId).ifPresent(hotel -> {
@@ -318,16 +273,10 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         });
     }
 
-    // Backfill (idempotent) cho toàn bộ hotel — gọi từ StartupRunner lúc khởi động.
     public void recalculateAllHotelAveragePrices() {
         this.hotelRepository.findAll().forEach(hotel -> recalculateAveragePrice(hotel.getId()));
     }
 
-    // ===================== Public =====================
-
-    // GET /api/v1/rooms/{id} — công khai. Giá, tiện nghi nằm trong roomType.
-    // OVERRIDES the template: the public read is not hotel-scoped (findDetail, not getEntity)
-    // and a missing room is 400 "This room is not exist".
     @Override
     @Transactional
     public ResRoomDetailDTO findById(Long id) {
@@ -337,13 +286,9 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return toReadResponse(room);
     }
 
-    // Public detail: wishlisted (only with a token), discount tags, unavailable ranges.
     @Override
     protected ResRoomDetailDTO toReadResponse(Room room) {
         Long id = room.getId();
-        // Endpoint công khai nên request có thể không có token. Chỉ tra
-        // wishlist khi thực sự có user đăng nhập: getCurrentUserLogin() null-safe,
-        // getIdUserLogin() thì không.
         boolean wishlisted = false;
         if (JwtUtils.getCurrentUserLogin().isPresent()) {
             Long userId = JwtUtils.getIdUserLogin();
@@ -355,8 +300,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         dto.setDiscounts(findDiscountTags(List.of(room.getId())).getOrDefault(room.getId(), new ArrayList<>()));
         dto.setWishlisted(wishlisted);
 
-        // Same date window as POST /rooms/unavailable-ranges. One room_calendar
-        // query over [minDate, maxDate), so ranges are already inside the window.
         BookingWindow window = BookingWindow.current();
         List<RoomCalendar> nights = this.roomCalendarService.findActive(
                 List.of(id), window.minDate(), window.maxDate(), LocalDateTime.now());
@@ -366,8 +309,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return dto;
     }
 
-    // GET /api/v1/hotel/{id_hotel}/rooms — công khai, có phân trang. Hotel không
-    // tồn tại -> 404. Mỗi phòng gắn cờ wishlisted (false nếu không có token).
     @Override
     @Transactional
     public ResRoomPaginate get_rooms_from_hotel(Long idHotel, Pageable pageable) {
@@ -386,8 +327,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         Page<Room> page = this.roomRepository.findRoomsByHotelId(idHotel, mapRoomSort(pageable));
         List<Room> rooms = page.getContent();
 
-        // Đổ sẵn roomType/views + DTO loại phòng + tag khuyến mãi cho cả trang
-        // bằng số query cố định (không phụ thuộc số phòng) -> hết N+1.
         Map<Long, List<ResDiscountTagDTO>> tagsByRoom = Collections.emptyMap();
         Map<Long, ResRoomTypeDTO> typeDtos = Collections.emptyMap();
         if (!rooms.isEmpty()) {
@@ -418,9 +357,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return res;
     }
 
-    // ?sort= của GET /api/v1/hotel/{id}/rooms. Room không còn name/price/capacity
-    // (đã chuyển sang RoomType) -> map tên cũ sang thuộc tính mới để
-    // FE cũ vẫn chạy; thuộc tính lạ -> 400 thay vì PropertyReferenceException (500).
     private static final Map<String, String> ROOM_SORT_PROPERTIES = Map.ofEntries(
             Map.entry("id", "id"),
             Map.entry("roomNumber", "roomNumber"),
@@ -456,9 +392,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }
 
-    // POST /api/v1/rooms/unavailable-ranges — công khai, không cần token.
-    // Exactly 2 queries: one checks every roomId exists, one reads the held nights
-    // (room_calendar) of those rooms inside the window shared with GET /rooms/{id}.
     @Override
     public List<ResRoomUnavailableRange> get_unavailable_ranges(ReqUnavailableRangesDTO reqUnavailableRangesDTO) throws NotFound {
         List<Long> roomIds = new ArrayList<>(new HashSet<>(reqUnavailableRangesDTO.getRoomIds()));
@@ -489,16 +422,12 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return result;
     }
 
-    // Booking window, recomputed per request: minDate = date part of now + 36h,
-    // maxDate = today + 2 months.
     record BookingWindow(LocalDate minDate, LocalDate maxDate) {
         static BookingWindow current() {
             return new BookingWindow(LocalDateTime.now().plusHours(36).toLocalDate(), LocalDate.now().plusMonths(2));
         }
     }
 
-    // Merge consecutive nights of each room into {first night, last night + 1}.
-    // Input is re-sorted by (roomId, nightDate): 8->10 and 10->12 become [{08, 12}].
     static Map<Long, List<ResUnavailableRange>> mergeRanges(List<RoomCalendar> calendarRows) {
         List<RoomCalendar> nights = new ArrayList<>(calendarRows);
         nights.sort(Comparator.comparing((RoomCalendar rc) -> rc.getId().getRoomId())
@@ -527,12 +456,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return rangesByRoom;
     }
 
-    // ===================== Discount tags =====================
-
-    // Tag khuyến mãi cho khách (docs/modules/Discount/DISCOUNT_API.md mục 4):
-    // chỉ discount active, endDate >= hôm nay (giờ VN), áp cho phòng (kể cả
-    // discount roomIds = [] của hotel). 1 query cho cả lô phòng. Phòng không có
-    // tag thì không có key trong map (caller tự lấy []).
     public Map<Long, List<ResDiscountTagDTO>> findDiscountTags(Collection<Long> roomIds) {
         if (roomIds == null || roomIds.isEmpty()) {
             return new HashMap<>();
@@ -541,9 +464,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
                 this.roomRepository.findDiscountTagsByRoomIds(roomIds, DiscountPricing.today()));
     }
 
-    // Tag gom theo loại phòng: hợp (không trùng discount) các tag của mọi phòng
-    // thuộc loại đó. Discount vẫn gắn theo Room (discount_rooms).
-    // TODO: chuyển Discount sang gắn theo RoomType.
     public Map<Long, List<ResDiscountTagDTO>> findDiscountTagsByRoomTypes(Collection<Long> roomTypeIds) {
         Map<Long, LinkedHashMap<Long, ResDiscountTagDTO>> unique = new HashMap<>();
         if (roomTypeIds == null || roomTypeIds.isEmpty()) {
@@ -560,8 +480,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return result;
     }
 
-    // Đổ tag vào field @Transient Room.discounts cho các API còn trả thẳng
-    // entity Room (wishlist).
     public void attachDiscountTags(Collection<Room> rooms) {
         if (rooms == null || rooms.isEmpty()) {
             return;
@@ -573,9 +491,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         }
     }
 
-    // ===================== Mapping =====================
-
-    // Room -> ResRoomDTO. Chạm roomType/views (LAZY) nên phải gọi trong transaction.
     public ResRoomDTO toRoomDTO(Room room) {
         ResRoomDTO dto = new ResRoomDTO();
         dto.setId(room.getId());
@@ -590,7 +505,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return dto;
     }
 
-    // Bản theo lô: đổ sẵn roomType + views (2 query) rồi map, không N+1.
     public List<ResRoomDTO> toRoomDTOs(List<Room> rooms) {
         if (rooms == null || rooms.isEmpty()) {
             return new ArrayList<>();
@@ -605,9 +519,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return result;
     }
 
-    // Như toRoomDTOs nhưng kèm tag khuyến mãi ([] nếu không có) — cho danh sách
-    // phòng công khai trong hotel (DISCOUNT_API.md mục 4: mọi Room trả cho khách
-    // đều có discounts). 1 query tag cho cả lô.
     public List<ResRoomDTO> toPublicRoomDTOs(List<Room> rooms) {
         List<ResRoomDTO> result = toRoomDTOs(rooms);
         if (result.isEmpty()) {
@@ -645,10 +556,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
                 .toList();
     }
 
-    // RoomType -> ResRoomTypeDTO theo lô, số query cố định (không phụ thuộc số
-    // loại phòng): amenities, tổng phòng, view gộp, tag khuyến mãi, và
-    // số phòng trống khi có checkIn/checkOut (null = không tính, availableRooms = null).
-    // Gọi trong transaction (các collection LAZY được init trên instance đang managed).
     public List<ResRoomTypeDTO> toRoomTypeDTOs(List<RoomType> types, LocalDate checkIn, LocalDate checkOut) {
         List<ResRoomTypeDTO> result = new ArrayList<>();
         if (types == null || types.isEmpty()) {
@@ -706,7 +613,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return map;
     }
 
-    // Mỗi dòng {Long id, Long count} -> Map id -> count.
     private static Map<Long, Long> toCountMap(List<Object[]> rows) {
         Map<Long, Long> map = new HashMap<>();
         for (Object[] row : rows) {

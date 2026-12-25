@@ -24,16 +24,10 @@ public class UserDetailCustom implements UserDetailsService{
     
     @Override
     public UserDetails loadUserByUsername(String email) throws BadCredentialsException {
-        // TODO Auto-generated method stub
         User user2 = this.userservice.getUser_by_email(email);
          if (user2 == null) {
         throw new BadCredentialsException("Email and password incorrect");
     }
-        // return new User(
-        //         user2.getName(),
-        //         user2.getPassword(),
-        //         Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));
-        //get name
         return new CustomUserDetailloading(user2,Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));
     }
     

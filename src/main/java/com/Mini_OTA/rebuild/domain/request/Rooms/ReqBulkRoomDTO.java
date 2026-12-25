@@ -14,10 +14,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
-// Body của POST /api/manager/rooms/bulk — tạo nhiều phòng cùng loại/tầng/view.
-// All-or-nothing: 1 số phòng đã tồn tại -> 409 liệt kê các số trùng, không lưu gì.
-// roomNumbers KHÔNG tự khử trùng (trùng trong danh sách -> 400 ở service),
-// chỉ trim từng phần tử.
 @Getter
 public class ReqBulkRoomDTO {
     @NotNull(message = "roomTypeId is required")

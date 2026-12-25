@@ -11,7 +11,6 @@ import lombok.Setter;
 public class ReqPasswordChangeDTO {
     @NotBlank(message = "Token is required")
     private String token;
-    // Required only when the link came from a change request and the user already has a password.
     private String oldPassword;
     @NotBlank(message = "New password is required")
     @Size(min = 8, message = "New password must be at least 8 characters")

@@ -17,7 +17,6 @@ public class WardController {
     @ResponseBody
     @ApiMessage("Get wards from province")
     public List<ResWardItemDTO> getWardsFromProvince(@PathVariable("id") String id){
-        // Cached in Redis (location:wards:{id}) — see LocationService.
         return this.locationService.getWardsByProvince(id);
     }
 }

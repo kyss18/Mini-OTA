@@ -65,7 +65,6 @@ public class UserGetAllPermissionLocalTest {
             ResUserPaginate result = assertDoesNotThrow(() -> userService.searchUsers(req, pageable));
 
             verify(userRepository).updateUserALL(1L);
-            // The caller's level is what the visibility filter is built with.
             specMock.verify(() -> UserSpecification.search(same(req), eq(1)));
             verify(userRepository).findAll(any(Specification.class), any(Pageable.class));
             assertEquals(1, result.getResult().size());
@@ -94,10 +93,6 @@ public class UserGetAllPermissionLocalTest {
 
             assertDoesNotThrow(() -> userService.searchUsers(req, pageable));
 
-            // Boundary behavior (same-level/higher-privilege users excluded) is
-            // enforced by UserSpecification's `role.level > :level` predicate in
-            // the real query, not by this mock-based test — only the level
-            // wiring is checked here.
             specMock.verify(() -> UserSpecification.search(same(req), eq(2)));
             verify(userRepository).findAll(any(Specification.class), any(Pageable.class));
         }

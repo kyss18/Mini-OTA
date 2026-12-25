@@ -11,7 +11,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// CrudServicesTest.md §8 — AmenityService, /api/v1/amenity, /api/v1/amenity_list.
 @Tag("mysql")
 class AmenityCrudTest extends CrudFixture {
     private static final String URL = "/api/v1/amenity";
@@ -182,14 +181,13 @@ class AmenityCrudTest extends CrudFixture {
     void AM_14_bulk_skipsBlankDuplicateExisting_createsRest() throws Exception {
         newAmenity("Exists", AmenityScope.ROOM);
         List<Map<String, Object>> list = new ArrayList<>();
-        list.add(body("   ", "icon", null));                         // blank name
-        list.add(body(uname("NoIcon"), "  ", null));                 // blank icon
-        list.add(body(uname("New1"), "icon", null));                 // created
-        list.add(body(uname("new1"), "icon", AmenityScope.ROOM));    // duplicate in the list
-        list.add(body(uname("Exists"), "icon", AmenityScope.ROOM));  // already exists
-        list.add(body(uname("New2"), "icon", AmenityScope.HOTEL));   // created
+        list.add(body("   ", "icon", null));
+        list.add(body(uname("NoIcon"), "  ", null));
+        list.add(body(uname("New1"), "icon", null));
+        list.add(body(uname("new1"), "icon", AmenityScope.ROOM));
+        list.add(body(uname("Exists"), "icon", AmenityScope.ROOM));
+        list.add(body(uname("New2"), "icon", AmenityScope.HOTEL));
         Resp r = post("/api/v1/amenity_list", admin, list);
-        // Spec: invalid / duplicate / existing items are skipped without an error.
         assertStatus(201, r);
         List<String> names = new ArrayList<>();
         r.data().forEach(n -> names.add(n.get("name").asText()));

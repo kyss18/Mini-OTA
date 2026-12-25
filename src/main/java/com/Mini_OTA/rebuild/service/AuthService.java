@@ -46,15 +46,8 @@ public class AuthService {
     private static final String OTP_LOGIN_PREFIX = "session_login_otp:";
     private static final SecureRandom OTP_RANDOM = new SecureRandom();
     private static final Duration OTP_VALIDITY = Duration.ofMinutes(1);
-    // 1 lần dùng, phát sau khi Google OAuth2 redirect về thành công — đổi lấy
-    // access_token thật ở POST /auth/oauth2/exchange. Hạn ngắn vì chỉ cần đủ
-    // thời gian browser redirect từ backend sang FE rồi FE gọi exchange ngay.
     private static final String OAUTH2_HANDOFF_PREFIX = "oauth2-handoff:";
     private static final Duration OAUTH2_HANDOFF_VALIDITY = Duration.ofMinutes(2);
-    // Tài khoản mới qua Google (REGISTER_REQUIRED) dùng chung đúng 1 cơ chế
-    // Redis với loginByGoogle (ID-token flow cũ) — "social:" + sessionId — để
-    // /auth/session (bước cuối ở /complete-profile) không cần biết tài khoản
-    // tới từ flow nào.
     private static final Duration SOCIAL_SESSION_VALIDITY = Duration.ofMinutes(7);
 
     private final RedisTemplate<String, Object> redisTemplate;
@@ -95,18 +88,6 @@ public class AuthService {
             this.userRepository.save(user);
         }
     }
-    // Used by OAuth2SuccessHandler (server-side /oauth2/authorization/google
-    // flow). A servlet redirect handler can't return JSON to the FE's fetch()
-    // the way loginByGoogle() (ID-token POST flow) does, so this mints a
-    // one-time code instead and the handler puts it in the redirect URL
-    // (?code=...) — the FE's /api/account/oauth/callback route exchanges it
-    // for a real session via exchangeOAuth2Code() below. No token is ever
-    // placed in the URL/redirect itself.
-    //
-    // Mirrors loginByGoogle()'s 2 outcomes exactly, just reached via redirect
-    // instead of a direct response: known email -> LOGIN_SUCCESS handoff;
-    // unknown email -> REGISTER_REQUIRED (same "social:" session the ID-token
-    // flow uses, so /complete-profile + POST /auth/session need no changes).
     public String loginByGoogleOAuth(String email, String name) {
         Optional<User> optionalUser = this.userRepository.findByEmail(email);
         if (optionalUser.isPresent()) {
@@ -128,11 +109,6 @@ public class AuthService {
         return sessionId;
     }
 
-    // Other half of loginByGoogleOAuth(): turns the one-time code from the
-    // redirect URL into either a real session (LOGIN_SUCCESS, code consumed
-    // immediately — tokens minted fresh here, never stored in Redis) or the
-    // REGISTER_REQUIRED session info /complete-profile needs (left in Redis;
-    // POST /auth/session consumes it later, same as the ID-token flow).
     public ResponseEntity<ResLoginAuth> exchangeOAuth2Code(String code) throws ExceptMessage {
         String handoffKey = OAUTH2_HANDOFF_PREFIX + code;
         Object handoff = redisTemplate.opsForValue().get(handoffKey);
@@ -227,7 +203,6 @@ public class AuthService {
         user.setFullName(dto.getName());
         user.setPhone(reqCreateAccountFromProviderDTO.getPhone());
         user.setUserName(reqCreateAccountFromProviderDTO.getUsername());
-        // New account -> server assigns the current default role.
         User user_created= this.userService.create_user_default_role(user);
 
         RestLoginDTO.UserLogin userLogin= new RestLoginDTO.UserLogin(
@@ -262,12 +237,6 @@ public class AuthService {
     }
 
     public ResOtpSession sendOtpRegister(String email) throws MessagingException {
-        // Do not check email existence here: revealing it before the caller
-        // has proven mailbox control (by submitting the OTP) would let
-        // anyone enumerate registered accounts. Send the OTP either way —
-        // AuthService.register (via UserService.create_user) is where an
-        // already-registered email is actually rejected, after OTP
-        // verification.
         String registerKey = OTP_REGISTER_PREFIX + email;
         if (Boolean.TRUE.equals(redisTemplate.hasKey(registerKey))) {
             Long ttl = redisTemplate.getExpire(registerKey, TimeUnit.SECONDS);
@@ -285,10 +254,6 @@ public class AuthService {
         if (this.userRepository.existsByEmail(email)) {
             return generateAndStoreOtp(OTP_LOGIN_PREFIX, email);
         }
-        // Email has no account: still occupy the rate-limit key so a repeated
-        // request gets the same 429 as a real account would, and no OTP hash
-        // is stored/emailed — keeps both existence and non-existence
-        // indistinguishable to the caller.
         redisTemplate.opsForValue().set(key, "1", OTP_VALIDITY);
         return new ResOtpSession(OTP_VALIDITY.getSeconds());
     }

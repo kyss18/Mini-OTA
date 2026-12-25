@@ -12,9 +12,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 1: E2E-01..05. The flow is sequential, so each
-// test replays the earlier steps on a fresh fixture (Hotel E has no rooms
-// when the discount is created).
 @Tag("mysql")
 class DiscountE2EIntegrationTest extends DiscountFixture {
     private static final String NAME = "Ưu đãi test 20%";

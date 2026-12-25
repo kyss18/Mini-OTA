@@ -16,17 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-// Tính giá sau khuyến mãi theo docs/modules/Discount/DISCOUNT_API.md mục 1 —
-// nguồn DUY NHẤT cho phép tính (BookingService.create gọi lúc tạo booking).
-// Hàm thuần (static, không đụng DB/Spring) để test trực tiếp:
-//   - Mỗi phòng × mỗi đêm D trong [checkIn, checkOut) chỉ áp 1 discount: trong
-//     các discount active, startDate <= D <= endDate, cùng hotel với phòng và
-//     (rooms rỗng hoặc chứa phòng), chọn cái giảm NHIỀU TIỀN nhất; hoà ->
-//     startDate sớm hơn, rồi id nhỏ hơn.
-//   - PERCENT: round(price × value / 100) HALF_UP về 0 chữ số thập phân.
-//     FIXED_AMOUNT: min(value, price) — giá 1 đêm không bao giờ âm.
 public final class DiscountPricing {
-    // "Hôm nay" của mọi rule discount (tag hết hạn, validate endDate).
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private DiscountPricing() {
@@ -36,22 +26,16 @@ public final class DiscountPricing {
         return LocalDate.now(ZONE);
     }
 
-    // 1 discount đã áp cho 1 phòng: áp mấy đêm, giảm tổng bao nhiêu.
     public record AppliedDiscount(Discounts discount, int nights, BigDecimal amount) {
     }
 
-    // Giá 1 đêm của 1 phòng: price = giá gốc, discount = số tiền giảm đêm đó,
-    // finalPrice = price - discount. discount = null nếu đêm đó không được giảm.
     public record NightPrice(LocalDate date, BigDecimal price, BigDecimal discountAmount,
                              BigDecimal finalPrice, Discounts discount) {
     }
 
-    // Kết quả 1 phòng cho cả kỳ ở. total = subtotal - discountAmount.
-    // applied theo thứ tự đêm đầu tiên được áp; nightly theo thứ tự ngày.
     public record RoomPrice(Room room, BigDecimal pricePerNight, int nights,
                             BigDecimal subtotal, BigDecimal discountAmount, BigDecimal total,
                             List<AppliedDiscount> applied, List<NightPrice> nightly) {
-        // Discount "chính" = giảm nhiều tiền nhất (hoà -> cái áp trước). null nếu không có.
         public AppliedDiscount primary() {
             AppliedDiscount best = null;
             for (AppliedDiscount a : applied) {
@@ -63,7 +47,6 @@ public final class DiscountPricing {
         }
     }
 
-    // Số tiền 1 discount giảm cho 1 đêm giá price.
     public static BigDecimal nightAmount(BigDecimal price, Discounts discount) {
         if (price == null || discount == null || discount.getDiscountValue() == null || discount.getDiscountUnit() == null) {
             return BigDecimal.ZERO;
@@ -75,7 +58,6 @@ public final class DiscountPricing {
         return discount.getDiscountValue().min(price);
     }
 
-    // Discount có áp cho phòng này vào đêm D không (active + khoảng ngày + phạm vi).
     public static boolean appliesTo(Discounts discount, Room room, LocalDate night) {
         if (discount == null || !Boolean.TRUE.equals(discount.getActive())) {
             return false;
@@ -92,7 +74,6 @@ public final class DiscountPricing {
                 || discount.getRooms().stream().anyMatch(r -> Objects.equals(r.getId(), room.getId()));
     }
 
-    // Chọn discount tốt nhất cho 1 đêm, null nếu không có cái nào áp được.
     public static Discounts pickBest(BigDecimal price, Room room, LocalDate night, Collection<Discounts> candidates) {
         Comparator<Discounts> order = Comparator
                 .comparing((Discounts d) -> nightAmount(price, d), Comparator.reverseOrder())
@@ -110,15 +91,12 @@ public final class DiscountPricing {
         return best;
     }
 
-    // Giá 1 phòng cho cả kỳ [checkIn, checkOut) với giá/đêm = room.roomType.price
-    // (giá nằm ở loại phòng; roomType LAZY -> gọi trong transaction).
     public static RoomPrice priceRoom(Room room, LocalDate checkIn, LocalDate checkOut, Collection<Discounts> candidates) {
         BigDecimal typePrice = room.getRoomType() == null ? null : room.getRoomType().getPrice();
         BigDecimal price = typePrice == null ? BigDecimal.ZERO : typePrice;
         Collection<Discounts> pool = candidates == null ? List.of() : candidates;
         int nights = 0;
         BigDecimal discountTotal = BigDecimal.ZERO;
-        // key = discount instance (cùng persistence context -> cùng instance cho cùng id)
         Map<Discounts, int[]> nightsBy = new LinkedHashMap<>();
         Map<Discounts, BigDecimal> amountBy = new LinkedHashMap<>();
         List<NightPrice> nightly = new ArrayList<>();

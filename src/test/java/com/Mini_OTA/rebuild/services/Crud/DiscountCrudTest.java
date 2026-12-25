@@ -15,8 +15,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// CrudServicesTest.md §3 — DiscountService, /api/v1/discounts. Admin = hotelId 0.
-// managerA = owner of hotel A, managerB = staff of hotel B (both hold DISCOUNT_*).
 @Tag("mysql")
 class DiscountCrudTest extends CrudFixture {
     private static final String URL = "/api/v1/discounts";
@@ -68,8 +66,6 @@ class DiscountCrudTest extends CrudFixture {
         assertTrue(r.body().get("error").isArray(), "discount errors are always an array: " + r);
     }
 
-    // ------------------------------------------------------------------ create
-
     @Test
     void DC_01_adminCreatesWithValidHotelId_succeeds() throws Exception {
         Resp r = post(URL, admin, adminBody("Admin", hotelB.getId()));
@@ -83,7 +79,6 @@ class DiscountCrudTest extends CrudFixture {
         long before = totalDiscounts();
         Map<String, Object> noHotel = adminBody("NoHotel", null);
         noHotel.remove("hotelId");
-        // status from code: ExceptionMessageArrayList -> 400 "Hotel is required"
         assertBad(post(URL, admin, noHotel), "Hotel is required");
         assertBad(post(URL, admin, adminBody("Zero", 0)), "Hotel is required");
         assertEquals(before, totalDiscounts());
@@ -92,7 +87,6 @@ class DiscountCrudTest extends CrudFixture {
     @Test
     void DC_03_adminUnknownHotel_rejected_notCreated() throws Exception {
         long before = totalDiscounts();
-        // status from code: 400 "This hotel is not exist"
         assertBad(post(URL, admin, adminBody("Ghost", 987_654_321L)), "This hotel is not exist");
         assertEquals(before, totalDiscounts());
     }
@@ -286,8 +280,6 @@ class DiscountCrudTest extends CrudFixture {
         assertEquals(1, count("SELECT COUNT(*) FROM discounts WHERE discountid = ? AND active = 1", r.data().get("id").asLong()));
     }
 
-    // ------------------------------------------------------------------ update
-
     @Test
     void DC_22_updateActiveNull_returns400() throws Exception {
         Discounts d = existing("U22", a1);
@@ -327,10 +319,8 @@ class DiscountCrudTest extends CrudFixture {
         Map<String, Object> b = body("Legacy25b");
         b.put("roomIds", List.of());
         Resp r = put(URL + "/" + legacy.getId(), admin, b);
-        // status from code: admin passes the hotel check, updateEntity adds "Hotel is required" -> 400
         assertBad(r, "Hotel is required");
         assertEquals(uname("Legacy25"), jdbc.queryForObject("SELECT name FROM discounts WHERE discountid = ?", String.class, legacy.getId()));
-        // owner/staff: the hotel check rejects first -> 403
         assertStatus(403, put(URL + "/" + legacy.getId(), managerA, b));
     }
 
@@ -419,8 +409,6 @@ class DiscountCrudTest extends CrudFixture {
         assertEquals(d.getName(), brd.get("name"));
         assertMoney("100000", brd.get("amount"), "amount");
     }
-
-    // ------------------------------------------------------------------ list
 
     @Test
     void DC_33_ownerListWithOtherHotelFilter_seesOnlyOwnHotel() throws Exception {

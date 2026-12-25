@@ -28,7 +28,6 @@ public class GoogleLoginProvider implements AuthenticationProvider {
 
                     .body(Map.class);
             return payload;
-            // Token hợp lệ
 
         } catch (Exception e) {
             throw new ExceptMessage("Invalid token");

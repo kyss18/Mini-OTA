@@ -14,9 +14,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 4: TAG-01..08. Every check reads the room's tags
-// from all public views (GET /rooms/{id}, GET /hotels/{id} rooms[],
-// GET /hotel/{id}/rooms, GET /wishlist) and requires them to agree.
 @Tag("mysql")
 class DiscountTagIntegrationTest extends DiscountFixture {
 
@@ -36,7 +33,6 @@ class DiscountTagIntegrationTest extends DiscountFixture {
         return room.getHotel().getId().equals(hotelA.getId()) ? hotelA : hotelB;
     }
 
-    // tag nodes per view for one room
     private Map<String, JsonNode> tagViews(Room room) throws Exception {
         Map<String, JsonNode> views = new LinkedHashMap<>();
         Resp detail = get("/api/v1/rooms/" + room.getId(), null);
@@ -74,7 +70,6 @@ class DiscountTagIntegrationTest extends DiscountFixture {
         return null;
     }
 
-    // Tag ids of a room; asserts every view returns a non-null array with the same ids.
     private List<Long> tags(Room room) throws Exception {
         List<Long> expected = null;
         for (Map.Entry<String, JsonNode> e : tagViews(room).entrySet()) {
@@ -177,7 +172,6 @@ class DiscountTagIntegrationTest extends DiscountFixture {
                     () -> assertEquals(D.toString(), t.get("startDate").asText()),
                     () -> assertEquals(D.plusDays(1).toString(), t.get("endDate").asText()));
         }
-        // Giá nằm ở loại phòng: phòng trả roomType.price, GET /room-types/{id} trả price.
         Resp detail = get("/api/v1/rooms/" + a1.getId(), null);
         assertMoney("1000000", detail.data().get("roomType").get("price"), "roomType.price");
         Resp hotel = get("/api/v1/hotels/" + hotelA.getId(), null);

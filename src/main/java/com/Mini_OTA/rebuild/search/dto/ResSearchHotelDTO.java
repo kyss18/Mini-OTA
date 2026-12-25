@@ -15,9 +15,6 @@ public class ResSearchHotelDTO {
     private int page;
     private int size;
     private boolean hasNext;
-    // true when nothing matched inside the visible map, so the name was searched
-    // across the whole country instead (only with no province/ward selected).
-    // The frontend should move the map to the returned items.
     private boolean outsideMapArea;
 
     public ResSearchHotelDTO(SearchMatchType matchType, List<ResSearchHotelItemDTO> items,

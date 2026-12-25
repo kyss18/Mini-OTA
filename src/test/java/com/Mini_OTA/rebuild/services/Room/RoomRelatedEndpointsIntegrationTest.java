@@ -19,9 +19,6 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 
-// Các endpoint KHÁC bị ảnh hưởng khi Room mất name/price/thumbnail (chuyển sang
-// RoomType): wishlist, review, my-bookings, xoá view, xoá hotel, media ROOM_TYPE.
-// Kiểm tra serialize không lặp vô hạn / không lỗi lazy và dữ liệu đọc đúng từ RoomType.
 @Tag("mysql")
 class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
 
@@ -144,7 +141,6 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
         assertTrue(r.raw().contains("THUMBNAIL"), r.toString());
     }
 
-    // POST /api/v1/bookings (khách vãng lai) — giá/đêm lấy từ RoomType.
     private Resp book(Room room, LocalDate in, LocalDate out) throws Exception {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("roomIds", List.of(room.getId()));
@@ -183,7 +179,6 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
         assertEquals(0, count("SELECT COUNT(*) FROM booking_rooms WHERE room_id = ?", maintenance.getId()));
     }
 
-    // Loại phòng cũ chưa có giá: trước đây giá null -> 0 -> payable 0 -> Completed (ở miễn phí).
     @Test
     void booking_roomTypeWithoutPrice_isRejected409() throws Exception {
         jdbc.update("UPDATE room_types SET price = NULL WHERE id = ?", room101.getRoomType().getId());

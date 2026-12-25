@@ -4,7 +4,6 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
-/** 404 NOT_FOUND. */
 public class ResourceNotFoundException extends AppException {
     public ResourceNotFoundException(String message) {
         super(HttpStatus.NOT_FOUND, message);

@@ -6,8 +6,6 @@ import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
-// Body for the dev-only POST /api/v1/dev/users/owner. No hotelId / role:
-// the account is always ROLE_OWNER with no hotel (set up later via POST /hotels).
 @Getter
 @Setter
 public class ReqCreateOwnerDTO {

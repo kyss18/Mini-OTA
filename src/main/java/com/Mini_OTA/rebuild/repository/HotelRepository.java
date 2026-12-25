@@ -32,9 +32,6 @@ JOIN FETCH hw.province
 
 """)
     Page<Hotel> findByMe(Pageable pageable);
-    // Toạ độ lưu dạng chuỗi và admin nhập tay: CASE đảm bảo chỉ tính khoảng cách với
-    // toạ độ hợp lệ, vì ST_Distance_Sphere ném lỗi khi ra ngoài miền giá trị — nếu không,
-    // một hotel nhập sai sẽ làm hỏng tìm kiếm của mọi người. Gần nhất xếp trước.
     @Query(value = """
             SELECT h.* FROM hotels h
             WHERE h.id <> 0
@@ -59,12 +56,6 @@ JOIN FETCH hw.province
     long countByImageStartingWith(String prefix);
     List<Hotel> findByImageStartingWith(String prefix);
 
-    // Hotel "hệ thống" id=0 — đại diện cho admin toàn quyền (không quản lý 1
-    // hotel cụ thể nào), xem StartupRunner.seedSystemHotel(). hotels.id là
-    // AUTO_INCREMENT nên chèn literal 0 cần bật NO_AUTO_VALUE_ON_ZERO cho
-    // đúng session — mặc định MySQL coi 0 giống NULL (tự sinh id mới, không
-    // phải 0 thật) nếu thiếu cờ này. 2 method dưới PHẢI được gọi trong CÙNG 1
-    // transaction (cùng connection) để cờ session áp dụng đúng lúc insert.
     @Modifying
     @Query(value = "SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_AUTO_VALUE_ON_ZERO')", nativeQuery = true)
     void enableZeroAutoIncrementForThisSession();

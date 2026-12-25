@@ -20,11 +20,8 @@ import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// CrudServicesTest.md §10 — CM-01..06 (shared contract of the 9 services).
 @Tag("mysql")
 class CommonApiTest extends CrudFixture {
-
-    // ------------------------------------------------------------------ helpers
 
     private static Set<String> keys(JsonNode node) {
         Set<String> out = new TreeSet<>();
@@ -59,11 +56,8 @@ class CommonApiTest extends CrudFixture {
         return s;
     }
 
-    // ------------------------------------------------------------------ CM-01
-
     @Test
     void CM_01_jsonStructure_ofEachEndpoint() throws Exception {
-        // RoomType
         Amenities wifi = newAmenity("Wifi", AmenityScope.ROOM);
         Map<String, Object> type = new LinkedHashMap<>(Map.of("name", uname("Type"), "price", 500000, "capacity", 2, "amenityIds", List.of(wifi.getId())));
         Resp rt = post("/api/manager/room-types", managerA, type);
@@ -76,7 +70,6 @@ class CommonApiTest extends CrudFixture {
         assertType(rt.data(), "amenities", JsonNode::isArray, "array");
         assertKeys(rt.data().get("amenities").get(0), Set.of("id", "name", "icon", "scope"), "room type amenity");
 
-        // Room
         long typeId = rt.data().get("id").asLong();
         Resp rm = post("/api/manager/rooms", managerA, Map.of("roomNumber", "CM1", "roomTypeId", typeId));
         assertEnvelope(rm, 201);
@@ -86,7 +79,6 @@ class CommonApiTest extends CrudFixture {
         assertType(rm.data(), "status", JsonNode::isTextual, "string");
         assertKeys(rm.data().get("roomType"), Set.of("id", "name", "price"), "room.roomType");
 
-        // Room public detail
         Resp rd = get("/api/v1/rooms/" + rm.data().get("id").asLong(), null);
         assertEnvelope(rd, 200);
         assertKeys(rd.data(), with(AUDIT, "id", "roomNumber", "floor", "status", "roomType", "views",
@@ -94,7 +86,6 @@ class CommonApiTest extends CrudFixture {
         assertType(rd.data(), "wishlisted", JsonNode::isBoolean, "boolean");
         assertType(rd.data(), "minDate", JsonNode::isTextual, "date string");
 
-        // Discount
         Map<String, Object> disc = new LinkedHashMap<>();
         disc.put("name", uname("Disc"));
         disc.put("discountValue", 10);
@@ -109,17 +100,14 @@ class CommonApiTest extends CrudFixture {
         assertType(dc.data(), "discountValue", JsonNode::isNumber, "number");
         assertType(dc.data(), "roomIds", JsonNode::isArray, "array");
 
-        // Amenity (entity JSON; audit keys added by BaseAuditEntity)
         Resp am = post("/api/v1/amenity", admin, Map.of("name", uname("Am"), "icon", "i", "scope", "HOTEL"));
         assertEnvelope(am, 201);
         assertKeys(am.data(), with(AUDIT, "id", "name", "icon", "scope"), "amenity");
 
-        // View
         Resp vw = post("/api/v1/view", admin, Map.of("name", uname("Vw"), "icon", "i"));
         assertEnvelope(vw, 200);
         assertKeys(vw.data(), with(AUDIT, "id", "name", "icon"), "view");
 
-        // Role
         Long permId = permissionsRepository.findAll().stream().filter(p -> p.getPermissionName().equals("WISHLIST_READ"))
                 .findFirst().orElseThrow().getId();
         Resp ro = post("/api/v1/roles", admin, Map.of("roleName", uname("Role"), "level", 30, "permissionIds", List.of(permId)));
@@ -128,13 +116,11 @@ class CommonApiTest extends CrudFixture {
         assertType(ro.data(), "level", JsonNode::isIntegralNumber, "integer");
         assertType(ro.data(), "permissions", JsonNode::isArray, "array");
 
-        // User (sign-up)
         Resp us = post("/api/v1/users", null, Map.of("fullName", "CM", "username", "crudit_cm_" + tag,
                 "email", nextEmail(), "password", "secret123", "phone", "0912345678"));
         assertEnvelope(us, 200);
         assertKeys(us.data(), with(AUDIT, "id", "email", "fullName", "username", "phone", "roleId", "roleName", "hotelId"), "user");
 
-        // Hotel (create returns the entity, read returns ResHotelDTo)
         Resp ht = post("/api/v1/hotels", admin, Map.of("name", uname("Hotel"), "address", "1 St", "image", "https://e.com/i.jpg",
                 "latitude", "1", "longitude", "2", "wardId", "00004"));
         assertEnvelope(ht, 201);
@@ -145,14 +131,11 @@ class CommonApiTest extends CrudFixture {
         assertKeys(hr.data(), Set.of("id", "name", "address", "image", "latitude", "longitude", "ward", "rooms",
                 "averagePrice", "amenities"), "hotel detail");
 
-        // Review
         Resp rv = post("/api/v1/hotels/" + hotelA.getId() + "/reviews", customer, Map.of("rating", 5, "comment", "x"));
         assertEnvelope(rv, 200);
         assertTrue(keys(rv.data()).containsAll(with(AUDIT, "id", "rating", "comment", "user")), "review keys: " + keys(rv.data()));
         assertType(rv.data(), "rating", JsonNode::isIntegralNumber, "integer");
     }
-
-    // ------------------------------------------------------------------ CM-02
 
     private static void assertErrorEnvelope(Resp r, int status, String message) {
         assertEquals(status, r.status(), r.toString());
@@ -165,48 +148,37 @@ class CommonApiTest extends CrudFixture {
 
     @Test
     void CM_02_errorFormat_400_403_404_409() throws Exception {
-        // 400: Bean Validation -> string when one field, array when several
         Resp v1 = post("/api/manager/room-types", managerA, Map.of("capacity", 2, "price", 1000));
         assertErrorEnvelope(v1, 400, "Call API failed");
         assertTrue(v1.body().get("error").isTextual());
         Resp v2 = post("/api/manager/room-types", managerA, Map.of());
         assertErrorEnvelope(v2, 400, "Call API failed");
         assertTrue(v2.body().get("error").isArray());
-        // 400: legacy ExceptMessage (string)
         Resp bad = get("/api/v1/rooms/987654321", null);
         assertErrorEnvelope(bad, 400, "Call API failed");
         assertTrue(bad.body().get("error").isTextual());
-        // 400: legacy ExceptionMessageArrayList with ONE error, no alwaysArray -> string, message "Call API success"
         Resp one = post("/api/manager/room-types", managerA, Map.of("name", uname("X"), "price", 1000, "capacity", 2, "amenityIds", List.of(987654321L)));
         assertErrorEnvelope(one, 400, "Call API success");
         assertTrue(one.body().get("error").isTextual(), one.toString());
-        // 400: ExceptionMessageArrayList with alwaysArray (Discount validation) -> array even for one error
         Map<String, Object> disc = new LinkedHashMap<>();
         disc.put("name", uname("CM02"));
         disc.put("discountValue", 10);
         disc.put("startDate", DiscountPricing.today().plusDays(1).toString());
         disc.put("endDate", DiscountPricing.today().plusDays(2).toString());
         disc.put("roomIds", List.of());
-        Resp arr = post("/api/v1/discounts", managerA, disc); // only "Discount unit is required"
+        Resp arr = post("/api/v1/discounts", managerA, disc);
         assertErrorEnvelope(arr, 400, "Call API success");
         assertTrue(arr.body().get("error").isArray(), arr.toString());
         assertEquals(1, arr.body().get("error").size(), arr.toString());
-        // 403: @PreAuthorize
         assertErrorEnvelope(post("/api/v1/amenity", customer, Map.of("name", uname("N"), "icon", "i")), 403, "Call API failed");
-        // 403: service Forbidden
         Role l1 = newRole("CM_L1", 1, "WISHLIST_READ");
         assertErrorEnvelope(delete("/api/v1/roles/" + l1.getId(), admin), 403, "Call API failed");
-        // 404: NotFound
         assertErrorEnvelope(get("/api/manager/room-types/987654321", managerA), 404, "Call API failed");
-        // 409: legacy Confict (message "Call API success")
         RoomType t = newType(hotelA, "Dup");
         assertErrorEnvelope(post("/api/manager/room-types", managerA, Map.of("name", t.getName(), "price", 1000, "capacity", 2)), 409, "Call API success");
-        // 409: ConflictException (View duplicate, new class)
         View v = newView("DupV");
         assertErrorEnvelope(post("/api/v1/view", admin, Map.of("name", v.getName(), "icon", v.getIcon())), 409, "Call API failed");
     }
-
-    // ------------------------------------------------------------------ CM-03
 
     @Test
     void CM_03_protectedEndpointWithoutToken_returns401() throws Exception {
@@ -231,8 +203,6 @@ class CommonApiTest extends CrudFixture {
         }
         assertEquals(1, count("SELECT COUNT(*) FROM hotels WHERE id = ?", hotelA.getId()));
     }
-
-    // ------------------------------------------------------------------ CM-04 / CM-05
 
     private void assertAuditFilled(String table, String idColumn, long id, String expectedActor) {
         Map<String, Object> row = row("SELECT created_at, created_by, updated_at, updated_by FROM " + table
@@ -285,7 +255,6 @@ class CommonApiTest extends CrudFixture {
                 .data().get("id").asLong();
         assertAuditFilled("reviews", "id", reviewId, customer.getEmail());
 
-        // Anonymous sign-up: nobody logged in -> actor fallback "SYSTEM".
         String email = nextEmail();
         long userId = post("/api/v1/users", null, Map.of("fullName", "A", "username", "crudit_au_" + tag, "email", email,
                 "password", "secret123", "phone", "0912345678")).data().get("id").asLong();
@@ -370,11 +339,8 @@ class CommonApiTest extends CrudFixture {
         assertCreatedKeptUpdatedBumped("users", "id", customer.getId(), customer.getEmail());
     }
 
-    // ------------------------------------------------------------------ CM-06
-
     @Test
     void CM_06_concurrentCreateSameName_onlyOneSucceeds() throws Exception {
-        // amenities: UNIQUE(name, scope); room_types: UNIQUE(name, hotel_id)
         String amenityName = uname("Race");
         List<Callable<?>> amenityTasks = new ArrayList<>();
         for (int i = 0; i < 2; i++) {

@@ -32,11 +32,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// Unit view of RoleService.delete_role under the default-role spec
-// (docs/modules/Role/setDefalutRole.md): lock default, lock target, check
-// caller, reject default / no default / privilege-escalating fallback, then
-// bulk-reassign users to the default BEFORE deleting the role. The DB-backed
-// behaviour is covered by RoleDeleteDefaultIntegrationTest.
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class RoleDeleteLocalTest {
@@ -135,7 +130,6 @@ public class RoleDeleteLocalTest {
 
     @Test
     void more_privileged_default_than_target_is_Confict() {
-        // Viewer (L5) has P3 only; Member default (L4) ranks higher and grants P1.
         assertThrows(Confict.class, () -> roleService.delete(5L));
         verifyNothingWritten();
     }

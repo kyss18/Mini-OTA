@@ -11,10 +11,6 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 
-/**
- * What HotelController sees of HotelService. {@code findAll(Pageable)} is blocked
- * (must hide the system hotel and scope owners/staff: use {@link #getAll}).
- */
 public interface HotelCrud extends CrudService<Long, ReqCreateHotelDTO, ReqUpdateHotelDTO, Hotel, ResHotelDTo> {
     ResHotelPaginate getAll(Specification<Hotel> spec, Pageable pageable);
 

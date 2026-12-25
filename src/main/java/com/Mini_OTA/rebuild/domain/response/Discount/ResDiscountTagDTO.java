@@ -11,9 +11,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// Tag khuyến mãi trên Room trả cho khách (docs/modules/Discount/DISCOUNT_API.md
-// mục 4): GET /hotels/{id} rooms[], GET /rooms/{id}, GET /hotel/{id}/rooms,
-// wishlist.
 @Data
 public class ResDiscountTagDTO {
     private Long id;
@@ -34,8 +31,6 @@ public class ResDiscountTagDTO {
         return dto;
     }
 
-    // rows = kết quả RoomRepository.findDiscountTagsByRoomIds: mỗi dòng là
-    // {Long roomId, Discounts discount}. Gom theo roomId, giữ thứ tự query.
     public static Map<Long, List<ResDiscountTagDTO>> groupByRoom(List<Object[]> rows) {
         Map<Long, List<ResDiscountTagDTO>> result = new HashMap<>();
         if (rows == null) {

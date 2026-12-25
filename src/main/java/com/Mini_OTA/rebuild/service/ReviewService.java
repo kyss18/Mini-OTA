@@ -20,12 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Objects;
 
-// Review of a hotel or a room; the author is the logged-in user (JWT).
-//  PATCH  /reviews/{id} -> update   (inherited) — author only
-//  DELETE /reviews/{id} -> delete   (inherited) — author or admin
-//  GET    /reviews/{id} -> findById (inherited)
-//  POST   /hotels/{id}/reviews, /rooms/{id}/reviews -> create_hotel_review / create_room_review
-//  (the inherited create(req) is BLOCKED: it has no hotel/room id).
 @Service
 public class ReviewService extends BaseCrudService<Review, Long, CreateReviewRequest, UpdateReviewRequest, Review, Review>
         implements ReviewCrud {
@@ -60,7 +54,6 @@ public class ReviewService extends BaseCrudService<Review, Long, CreateReviewReq
         return this.reviewRepository.save(review);
     }
 
-    // comment + rating + author (logged-in user).
     private Review newReview(CreateReviewRequest request) {
         User user = this.userRepository.getReferenceById(JwtUtils.getIdUserLogin());
         Review review = new Review();
@@ -70,7 +63,6 @@ public class ReviewService extends BaseCrudService<Review, Long, CreateReviewReq
         return review;
     }
 
-    // BLOCKED: a review needs a hotel or room id — use create_hotel_review / create_room_review.
     @Override
     public Review create(CreateReviewRequest request) {
         throw new UnsupportedOperationException("ReviewService.create(req) is not supported; use create_hotel_review or create_room_review");
@@ -81,7 +73,6 @@ public class ReviewService extends BaseCrudService<Review, Long, CreateReviewReq
         throw new UnsupportedOperationException("ReviewService.create(req) is not supported; use create_hotel_review or create_room_review");
     }
 
-    // BLOCKED: no listing endpoint; reviews are listed per hotel / room.
     @Override
     public Page<Review> findAll(Pageable pageable) {
         throw new UnsupportedOperationException("ReviewService.findAll(Pageable) is not supported; use getHotelReview or getRoomReview");
@@ -92,7 +83,6 @@ public class ReviewService extends BaseCrudService<Review, Long, CreateReviewReq
         return this.reviewRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Review not found"));
     }
 
-    // Author only (admins included: 403). Objects.equals — comparing Long with != broke for ids > 127.
     @Override
     protected void validateUpdate(Review review, UpdateReviewRequest request) {
         Long userId = JwtUtils.getIdUserLogin();
@@ -101,7 +91,6 @@ public class ReviewService extends BaseCrudService<Review, Long, CreateReviewReq
         }
     }
 
-    // PATCH: only non-null fields.
     @Override
     protected void updateEntity(Review review, UpdateReviewRequest request) {
         if (request.getComment() != null) {
@@ -112,7 +101,6 @@ public class ReviewService extends BaseCrudService<Review, Long, CreateReviewReq
         }
     }
 
-    // Author or admin.
     @Override
     protected void validateDelete(Review review) {
         Long userId = JwtUtils.getIdUserLogin();

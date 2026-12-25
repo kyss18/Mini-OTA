@@ -10,9 +10,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 5: BOOK-01..19 through POST /api/v1/bookings
-// (current booking body, no discount code). P = 20% on A1, D+1..D+2
-// inclusive. F = fixed 150,000/night, scope per case.
 @Tag("mysql")
 class DiscountBookingIntegrationTest extends DiscountFixture {
 
@@ -125,7 +122,6 @@ class DiscountBookingIntegrationTest extends DiscountFixture {
         assertTotals(b2, "500000", "500000", "0");
         assertApplied(roomLine(b2, a2), f600, uname("F600"), "600000", "FIXED_AMOUNT", 1, "500000");
 
-        // Decision recorded by the implementer: nothing to pay -> Completed.
         assertEquals("Completed", b1.get("paymentStatus").asText());
         assertEquals("Completed", b2.get("paymentStatus").asText());
     }
@@ -187,7 +183,6 @@ class DiscountBookingIntegrationTest extends DiscountFixture {
         assertApplied(r, f, uname("F"), "150000", "FIXED_AMOUNT", 2, "300000");
         assertApplied(r, p, uname("P"), "20", "PERCENT", 2, "400000");
 
-        // nightly[]: one entry per night, in date order, with the discount chosen that night.
         JsonNode nightly = r.get("nightly");
         assertNotNull(nightly, r.toString());
         assertEquals(4, nightly.size(), nightly.toString());
@@ -202,7 +197,6 @@ class DiscountBookingIntegrationTest extends DiscountFixture {
             assertEquals(chosen[i], n.get("discountId").asLong(), "night " + i + " discountId");
         }
 
-        // Same snapshot via lookup, and it survives deleting the discounts.
         for (long id : new long[]{f, p}) {
             Resp del = delete("/api/v1/discounts/" + id, admin);
             assertEquals(200, del.status(), del.toString());
@@ -251,8 +245,6 @@ class DiscountBookingIntegrationTest extends DiscountFixture {
         assertApplied(roomLine(b, a1), p, uname("Nov"), "20", "PERCENT", 1, "200000");
     }
 
-    // Spec: backend applies discounts by itself; the three totals match the
-    // pricing; totalAmount = amount the guest actually pays (= payableAmount).
     @Test
     void book19_noCodeInBody_autoApplied_totalAmountIsPayable() throws Exception {
         long p = createP();

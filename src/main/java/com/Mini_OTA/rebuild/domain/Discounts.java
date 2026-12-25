@@ -13,14 +13,6 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
-// docs/modules/Discount/DISCOUNT_API.md — mô hình 1 lớp: 1 discount = tên tag +
-// giá trị + đơn vị + khoảng ngày + hotel + danh sách phòng. rooms rỗng = áp
-// dụng mọi phòng của hotel (kể cả phòng tạo sau). Bảng discount_details cũ đã
-// bỏ (xem DiscountSchemaCleanup).
-//
-// Các cột mới để nullable ở mức DB: ddl-auto=update thêm cột vào bảng đã có
-// dữ liệu cũ, NOT NULL sẽ làm ALTER TABLE lỗi. Bắt buộc hay không do
-// DiscountService kiểm tra.
 @Entity
 @Table(name = "discounts")
 @Getter
@@ -49,7 +41,6 @@ public class Discounts extends BaseAuditEntity {
     @Column(name = "start_date")
     private LocalDate startDate;
 
-    // Đêm cuối cùng được giảm (bao gồm).
     @Column(name = "end_date")
     private LocalDate endDate;
 

@@ -13,9 +13,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-// CrudServicesTest.md §4 — UserService, /api/v1/users, /api/v1/admin/users.
-// `admin` holds every permission (USER_CREATE, USER_UPDATE_ALL, USER_DELETE, USER_READ_ALL);
-// `customer` only USER_READ_OWN / USER_UPDATE_OWN.
 @Tag("mysql")
 class UserCrudTest extends CrudFixture {
 
@@ -58,8 +55,6 @@ class UserCrudTest extends CrudFixture {
         return count("SELECT COUNT(*) FROM users WHERE email = ?", email);
     }
 
-    // ------------------------------------------------------------------ create
-
     @Test
     void US_01_signUp_passwordHashed_defaultRole_noPasswordInResponse() throws Exception {
         String email = nextEmail();
@@ -100,7 +95,6 @@ class UserCrudTest extends CrudFixture {
         try {
             jdbc.update("UPDATE roles SET is_default = 0 WHERE is_default = 1");
             Resp r = post("/api/v1/users", null, signUp(email));
-            // status from code: Confict("No default role is configured") -> 409
             assertError(409, "No default role is configured", r);
             assertEquals(0, usersWithEmail(email));
         } finally {
@@ -160,8 +154,6 @@ class UserCrudTest extends CrudFixture {
         assertTrue(r.data().get("roleName").isTextual());
         assertFalse(r.data().get("roleName").asText().isBlank());
     }
-
-    // ------------------------------------------------------------------ update
 
     @Test
     void US_10_selfUpdate_succeeds() throws Exception {
@@ -229,8 +221,6 @@ class UserCrudTest extends CrudFixture {
                     key + " must be absent or null in the update response: " + r.data());
         }
     }
-
-    // ------------------------------------------------------------------ read / delete
 
     @Test
     void US_17_read_fullResUser() throws Exception {

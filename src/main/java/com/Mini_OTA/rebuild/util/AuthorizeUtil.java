@@ -14,6 +14,5 @@ public class AuthorizeUtil {
         Collection<? extends GrantedAuthority> authorities= authentication.getAuthorities();
         List<String> permissions=authorities.stream().map(GrantedAuthority::getAuthority).toList();
         return permissions.contains(permissionName);
-        //Set<String> permission=
     }
 }

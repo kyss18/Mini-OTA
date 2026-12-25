@@ -4,7 +4,6 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
-/** 409 CONFLICT. */
 public class ConflictException extends AppException {
     public ConflictException(String message) {
         super(HttpStatus.CONFLICT, message);

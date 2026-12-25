@@ -20,12 +20,6 @@ public class Review extends BaseAuditEntity {
     private Integer rating;
     private String comment;
 
-    // Review giờ đọc công khai (không cần đăng nhập) — @JsonIgnore riêng
-    // password/refreshToken ở User đã chặn rò rỉ nghiêm trọng nhất, nhưng
-    // response review vẫn không nên phơi hết email/sđt/roles/quyền của người
-    // viết ra cho khách vãng lai xem. Chỉ ẩn PHẦN NHẠY CẢM khi serialize qua
-    // đường Review.user — nơi khác đọc User trực tiếp (vd. trang quản lý
-    // user của admin) không bị ảnh hưởng.
     @JsonIgnoreProperties({"email", "phone", "role", "roles", "createdBy", "updatedBy", "discounts", "hotel", "wishlist"})
     @ManyToOne
     @JoinColumn(name = "user_id",nullable = false)

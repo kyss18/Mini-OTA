@@ -8,8 +8,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-// Đối tượng Discount dùng chung cho mọi response quản trị
-// (docs/modules/Discount/DISCOUNT_API.md mục 2). roomIds rỗng = mọi phòng.
 @Data
 public class ResDiscountDTO {
     private Long id;

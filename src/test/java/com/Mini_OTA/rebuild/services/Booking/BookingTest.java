@@ -43,11 +43,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Test cases đối chiếu trực tiếp với docs/modules/Booking/ReverseRemake.md
-// (Requirement 2: "Booking Date Validation Test Cases" +
-// "Room Booking Availability Test Cases"). Dùng LocalDate.now() thay vì
-// hardcode "today = 2026-09-14" như trong spec để test không hỏng theo
-// thời gian.
 @ExtendWith(MockitoExtension.class)
 public class BookingTest {
     @Mock
@@ -69,12 +64,10 @@ public class BookingTest {
 
     private static final String KEY = "idem-key-1";
 
-    // TransactionTemplate thật cần DB — ở unit test chỉ chạy thẳng callback.
     @BeforeEach
     void runTransactionCallbackInline() {
         lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation ->
                 invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
-        // cancelExpired chạy trong executeWithoutResult (cùng transaction với release lịch phòng).
         lenient().doAnswer(invocation -> {
             invocation.<java.util.function.Consumer<org.springframework.transaction.TransactionStatus>>getArgument(0).accept(null);
             return null;
@@ -100,7 +93,6 @@ public class BookingTest {
         room.setId(id);
         room.setRoomNumber(String.valueOf(id));
         room.setHotel(hotel);
-        // Giá/đêm nằm ở RoomType; tên hiển thị = "<loại phòng> - <số phòng>".
         RoomType type = new RoomType();
         type.setId(100L + id);
         type.setName("Room");
@@ -117,8 +109,6 @@ public class BookingTest {
         dto.setCheckOut(checkOut);
         return dto;
     }
-
-    // ---- Requirement 2: Booking Date Validation (cases 4, 5, 6) ----
 
     static Stream<Arguments> invalidDateCases() {
         LocalDate today = LocalDate.now();
@@ -141,9 +131,6 @@ public class BookingTest {
 
     @Test
     void check_in_today_passes_date_validation() {
-        // Case 2 — checkIn == today -> ngày hợp lệ, đi tiếp bước sau. Chặn
-        // lại ở bước "room not found" (room repo trả rỗng) để chứng minh
-        // bước ngày đã PASS mà không cần dựng toàn bộ happy path.
         ReqCreateBookingDTO dto = req(List.of(1L), TODAY, TODAY.plusDays(1));
         when(roomRepository.findAllByIdForUpdate(anyList())).thenReturn(List.of());
 
@@ -151,8 +138,6 @@ public class BookingTest {
 
         verify(roomRepository).findAllByIdForUpdate(anyList());
     }
-
-    // ---- Requirement 2: all requested rooms must exist ----
 
     @Test
     void throws_when_a_requested_room_does_not_exist() {
@@ -166,8 +151,6 @@ public class BookingTest {
         verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }
 
-    // ---- Requirement 2: all requested rooms must be in the same hotel ----
-
     @Test
     void throws_when_rooms_belong_to_different_hotels() {
         Room room1 = roomWithId(1L, hotelWithId(1L), new BigDecimal("100"));
@@ -180,12 +163,8 @@ public class BookingTest {
         verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }
 
-    // ---- Requirement 2: room availability (overlap with Pending/Completed bookings) ----
-
     @Test
     void rejects_entire_booking_when_one_of_several_rooms_conflicts() {
-        // Case 11 in the spec: rooms [1,2,3], only room 2 conflicts ->
-        // the whole booking is rejected, nothing partially saved.
         Hotel hotel = hotelWithId(1L);
         Room room1 = roomWithId(1L, hotel, new BigDecimal("100"));
         Room room2 = roomWithId(2L, hotel, new BigDecimal("120"));
@@ -193,7 +172,6 @@ public class BookingTest {
         ReqCreateBookingDTO dto = req(List.of(1L, 2L, 3L), TODAY.plusDays(6), TODAY.plusDays(11));
         when(roomRepository.findAllByIdForUpdate(anyList())).thenReturn(List.of(room1, room2, room3));
 
-        // Room 2 có 2 đêm bị giữ trong lịch -> 1 lỗi cho phòng 2 (không lặp theo đêm).
         when(roomCalendarService.findActive(any(), any(), any(), any()))
                 .thenReturn(List.of(calendarRow(2L, TODAY.plusDays(7)), calendarRow(2L, TODAY.plusDays(8))));
 
@@ -206,9 +184,6 @@ public class BookingTest {
 
     @Test
     void creates_a_multi_room_booking_when_all_rooms_are_free() {
-        // Case 12 in the spec: rooms [1,2,3], all free (or only cancelled
-        // overlaps, which never have room_calendar rows)
-        // -> one Booking with three BookingRoom records.
         Hotel hotel = hotelWithId(1L);
         Room room1 = roomWithId(1L, hotel, new BigDecimal("150.00"));
         Room room2 = roomWithId(2L, hotel, new BigDecimal("180.00"));
@@ -232,15 +207,12 @@ public class BookingTest {
             ResBookingDTO res = bookingService.create(KEY, dto).booking();
 
             assertEquals(100L, res.getBookingId());
-            // (150 + 180 + 150) x 5 đêm — giống số tiền charge ở StripePayment.
             assertEquals(new BigDecimal("2400.00"), res.getTotalAmount());
             assertEquals(3, res.getRooms().size());
             assertEquals("Room - 2", res.getRooms().get(1).getRoomName());
             assertEquals(new BigDecimal("180.00"), res.getRooms().get(1).getPricePerNight());
         }
     }
-
-    // ===== CronJobCancelBooking (docs/modules/scheduler/CronJobCancelBooking.md) =====
 
     private Booking bookingWith(PaymentStatus status, LocalDateTime expirationTime) {
         Booking booking = new Booking();
@@ -256,7 +228,6 @@ public class BookingTest {
     @Test
     void ensurePayable_expiredPending_cancelsAndThrowsConflict() {
         Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
-        // cancelExpired khoá lại booking (FOR UPDATE) và kiểm tra trạng thái hiện tại.
         when(bookingRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(booking));
 
         assertThrows(Confict.class, () -> bookingService.ensurePayable(booking));
@@ -266,8 +237,6 @@ public class BookingTest {
 
     @Test
     void ensurePayable_expiredWithStripeIntent_throwsConflictButLeavesCancelToCron() {
-        // Đã có PaymentIntent — khách có thể đang trả dở, cron hỏi Stripe rồi
-        // mới huỷ (docs/modules/scheduler/Cronbookingremake.md).
         Booking booking = bookingWith(PaymentStatus.Pending, LocalDateTime.now().minusMinutes(1));
         booking.setStripePaymentId("pi_123");
 
@@ -331,8 +300,6 @@ public class BookingTest {
         assertEquals(PaymentStatus.REFUND_PENDING, booking.getPaymentStatus());
         verify(bookingRepository).save(booking);
     }
-
-    // ===== Idempotency-Key (docs/modules/Booking/Idempotency.md) =====
 
     private Booking existingBooking(User owner, String guestEmail, PaymentStatus status, LocalDateTime expiration) {
         Room room1 = roomWithId(1L, hotelWithId(1L), new BigDecimal("100"));
@@ -520,8 +487,6 @@ public class BookingTest {
         assertThrows(Gone.class, () -> asUser(owner, () -> bookingService.create(KEY, sameRequest())));
     }
 
-    // Request cùng key commit trong lúc request này chờ khoá room -> replay,
-    // KHÔNG check overlap (sẽ đụng chính booking đó -> 409 sai).
     @Test
     void key_committed_while_waiting_for_room_lock_replays_200() {
         User owner = userWithId(7L);
@@ -538,8 +503,6 @@ public class BookingTest {
         verify(bookingRepository, never()).saveAndFlush(any());
     }
 
-    // UNIQUE idempotency_key bị request song song (khác phòng) chiếm trước ->
-    // đọc lại theo key -> verify -> ở đây khác phòng nên 422.
     @Test
     void unique_violation_refetches_and_verifies() {
         User owner = userWithId(7L);
@@ -556,8 +519,6 @@ public class BookingTest {
         assertThrows(UnprocessableEntity.class, () -> asUser(owner, () -> bookingService.create(KEY, dto)));
     }
 
-    // RoomCalendar.md mục 3.4: lỗi ràng buộc không liên quan key (vd. đụng PK
-    // room_calendar) -> 409, không 500.
     @Test
     void other_integrity_violation_is_409() {
         when(roomRepository.findAllByIdForUpdate(anyList()))
@@ -589,8 +550,6 @@ public class BookingTest {
         assertFalse(now.getValue().isBefore(before));
         assertEquals(reclaimNow.getValue(), now.getValue());
     }
-
-    // ===== Lock failure retry (BookingService.createWithLockRetry, RoomCalendar fix round 1) =====
 
     private org.mockito.stubbing.Answer<Object> runCallback() {
         return invocation -> invocation.<TransactionCallback<?>>getArgument(0).doInTransaction(null);
@@ -634,10 +593,8 @@ public class BookingTest {
     void LOCK_03_firstAttemptDeadlocks_keyNowExists_replays200() {
         User owner = userWithId(7L);
         Booking winner = existingBooking(owner, null, PaymentStatus.Pending, LocalDateTime.now().plusMinutes(10));
-        // 1st: initial check (no booking yet); 2nd: re-check after the lock failure; 3rd: replay read.
         when(bookingRepository.findByIdempotencyKey(KEY))
                 .thenReturn(Optional.empty(), Optional.of(winner), Optional.of(winner));
-        // 1st execute = createLocked (deadlock); 2nd execute = replay transaction (no createLocked retry).
         org.mockito.Mockito.doThrow(deadlock()).doAnswer(runCallback()).when(transactionTemplate).execute(any());
 
         BookingService.CreateResult result = asUser(owner, () -> bookingService.create(KEY, sameRequest()));

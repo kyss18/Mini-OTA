@@ -20,12 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-// CrudServicesTest.md §11 GUARD-01..04 — inherited CRUD methods that would bypass business
-// rules must be blocked. Pure Mockito (no Spring context, runs with -PunitOnly): every
-// dependency is a mock and must stay untouched when the guard fires.
 class CrudGuardTest {
 
-    // ---- mocks shared by the service constructors ----
     private final RoomRepository roomRepository = mock(RoomRepository.class);
     private final HotelRepository hotelRepository = mock(HotelRepository.class);
     private final RoomTypeRepository roomTypeRepository = mock(RoomTypeRepository.class);
@@ -67,7 +63,6 @@ class CrudGuardTest {
     void GUARD_01_roomService_deleteById_blocked() {
         RoomService service = roomService();
         assertThrows(UnsupportedOperationException.class, () -> service.delete(1L));
-        // also through the generic interface a controller could hold
         CrudService<Long, ?, ?, ?, ?> generic = service;
         assertThrows(UnsupportedOperationException.class, () -> generic.delete(1L));
         assertNoRepositoryTouched();

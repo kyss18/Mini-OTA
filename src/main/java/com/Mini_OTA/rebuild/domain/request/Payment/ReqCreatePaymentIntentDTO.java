@@ -9,7 +9,6 @@ public class ReqCreatePaymentIntentDTO {
     private Long bookingId;
     private String paymentMethodId;
     private boolean saveCard;
-    // FE gửi "provider" hoặc "paymentProvider"; null = STRIPE.
     @JsonAlias("provider")
     private PaymentProvider paymentProvider;
 }

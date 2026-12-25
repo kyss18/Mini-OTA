@@ -29,22 +29,16 @@ public class GuestOtpService {
     private static final String OTP_PREFIX = "guest_booking:";
     private static final SecureRandom OTP_RANDOM = new SecureRandom();
     private static final Duration OTP_VALIDITY = Duration.ofMinutes(15);
-    // The key includes the OTP's hash, so every issued OTP starts with a fresh count.
     private static final String ATTEMPTS_PREFIX = "guest_booking_attempts:";
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final String INVALID_OTP = "This OTP invalid";
     private final UserService userService;
     private final RoleService roleService;
     private  final JwtUtils jwtUtils;
-    // Deletes the key only if it still holds this request's hash, so a failed
-    // send can never remove the OTP of a newer concurrent resend.
     private static final RedisScript<Long> DELETE_IF_UNCHANGED = new DefaultRedisScript<>(
             "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
             Long.class
     );
-    // Counts a failed guess against the OTP that request actually read. If a
-    // resend already replaced it, nothing is counted and the new OTP is untouched.
-    // The limit is in the script text because execute() would JSON-serialize it as an argument.
     private static final RedisScript<Long> RECORD_FAILED_ATTEMPT = new DefaultRedisScript<>(
             "if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end "
                     + "local attempts = redis.call('incr', KEYS[2]) "
@@ -63,7 +57,6 @@ public class GuestOtpService {
         this.userService = userService;
         this.roleService = roleService;
         this.jwtUtils = jwtUtils;
-        // this.userService = userService;
         if (hmacSecret == null || hmacSecret.isBlank()) {
             throw new IllegalStateException("app.guest-otp.hmac-secret must not be blank");
         }
@@ -76,7 +69,6 @@ public class GuestOtpService {
         String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
         String otpHash = hashOtp(email, otp);
         String key = OTP_PREFIX + email;
-        // Single SET with expiry: a resend replaces the old hash and restarts the TTL.
         redisTemplate.opsForValue().set(key, otpHash, OTP_VALIDITY);
         try {
             this.emailService.sendGuestBookingOtpEmail(email, otp, OTP_VALIDITY.toMinutes());
@@ -114,8 +106,6 @@ public class GuestOtpService {
         return null;
     }
     public User createUser_Guest(ReqGuestVerifyOtpDTO reqGuestVerifyOtpDTO) throws ExceptMessage{
-        // Role comes from the current default (was hard-coded role id 1 =
-        // ROLE_ADMIN). Assigned and saved under the default-role lock.
         User user = new User();
         user.setEmail(reqGuestVerifyOtpDTO.getEmail());
         user.setFullName(reqGuestVerifyOtpDTO.getFullName());
@@ -131,7 +121,6 @@ public class GuestOtpService {
         try {
             redisTemplate.execute(DELETE_IF_UNCHANGED, List.of(key), otpHash);
         } catch (RuntimeException e) {
-            // The entry still expires through its TTL; keep the original send failure.
             log.warn("Guest OTP: cleanup failed: {}", e.getMessage());
         }
     }

@@ -13,6 +13,5 @@ public class ReqUpdateAmenityDTO {
     private String name;
     @NotBlank(message = "Amenity icon is required")
     private String icon;
-    // null = giữ nguyên scope hiện tại.
     private AmenityScope scope;
 }

@@ -22,14 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
-// Redis cache for the data every authenticated request needs (read by CustomJwtAuthenticationConverter
-// and PasswordChangeRequiredFilter):
-//   auth:user:{userId} -> {"userId":101,"roleId":2,"requirePasswordChange":true,"tokenVersion":3}
-//   auth:role:{roleId} -> ["BOOKING_READ_OWN","REVIEW_CREATE"]
-// First request loads from DB and stores in Redis; later requests read Redis only.
-// Writers (UserService, RoleService, PasswordResetService) call evict* after changing the data.
-// Redis errors fall back to the DB so auth keeps working if Redis is down.
-// Off when app.cache.enabled=false or (dev, allow-bypass) the request has X-No-Cache: true.
 @Component
 public class AuthCacheService {
     private static final Logger log = LoggerFactory.getLogger(AuthCacheService.class);
@@ -57,9 +49,6 @@ public class AuthCacheService {
         this.ttl = ttl;
     }
 
-    // Empty if the user doesn't exist (not cached).
-    // Several filters ask for the same user in one request (converter, then PasswordChangeRequiredFilter):
-    // the first call's result is kept on the request, so later calls skip Redis and don't log a 2nd HIT.
     public Optional<AuthUserSnapshot> getUser(Long userId) {
         if (userId == null) {
             return Optional.empty();
@@ -91,7 +80,6 @@ public class AuthCacheService {
         return fromDb;
     }
 
-    // Permission names of a role; empty for a user without a role.
     public Set<String> getRolePermissions(Long roleId) {
         if (roleId == null) {
             return Set.of();
@@ -130,8 +118,6 @@ public class AuthCacheService {
         }
     }
 
-    // Inside a transaction: delete after commit, so a concurrent request can't re-cache the old row
-    // between our delete and the commit. Outside a transaction: delete now.
     private void deleteAfterCommit(List<String> keys) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -153,9 +139,6 @@ public class AuthCacheService {
         }
     }
 
-    // An entry written before tokenVersion existed ({"userId":..,"roleId":..,"requirePasswordChange":..})
-    // would otherwise deserialize with tokenVersion=0 and wrongly accept/revoke tokens: treat it as a miss
-    // so it is reloaded from the DB and overwritten.
     private AuthUserSnapshot readUserSnapshot(String key) {
         String json = get(key);
         if (json == null) {

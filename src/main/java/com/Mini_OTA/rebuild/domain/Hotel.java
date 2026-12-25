@@ -25,30 +25,19 @@ public class Hotel extends BaseAuditEntity {
     private String image;
     private String latitude;
     private String longitude;
-    // Giá phòng trung bình (VNĐ) — KHÔNG cho sửa tay, tự tính lại = AVG(price)
-    // của các RoomType thuộc hotel này mỗi khi 1 loại phòng được tạo/đổi giá/xoá
-    // (RoomService.recalculateAveragePrice). null nếu chưa có loại phòng nào có giá
-    // — FE tự ẩn badge giá khi null, không hiện "0 ₫".
     private BigDecimal averagePrice;
     @ManyToOne
     @JoinColumn(name = "ward_id")
     private Ward ward;
 
-    // Xoá hotel: Hibernate cascade theo thứ tự tên thuộc tính ("roomTypes" trước
-    // "rooms"), KHÔNG theo thứ tự khai báo -> service phải xoá phòng trước
-    // (RoomService.deleteRoomsOfHotel), nếu không room.room_type_id bị set NULL -> 500.
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     private List<Room> rooms;
 
-    // Loại phòng riêng của hotel. Xoá hotel thì xoá luôn loại phòng (cùng ảnh
-    // của loại phòng); xoá loại phòng lẻ thì đi qua RoomTypeService (chặn 409).
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnore
     private List<RoomType> roomTypes;
 
-    // Tiện nghi chung của hotel — chỉ scope = HOTEL (AmenityService.setHotelAmenities).
-    // Trả ra ngoài qua ResHotelDTo.amenities, không serialize thẳng entity.
     @ManyToMany
     @JoinTable(name = "hotel_amenities",
             joinColumns = @JoinColumn(name = "hotel_id"),
@@ -63,14 +52,7 @@ public class Hotel extends BaseAuditEntity {
     @JsonIgnore
     private List<User> users;
 
-    // Booking của hotel — KHÔNG cascade: lịch sử booking không bao giờ bị xoá
-    // theo hotel (HotelService.delete_hotel chặn 409 khi hotel còn booking).
     @OneToMany(mappedBy = "hotel",fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Booking> bookings;
-
-    // Đã bỏ hẳn @OneToOne user_id ở đây — 1 hotel có thể có NHIỀU
-    // owner/staff (Manager/Staff/Reception), 1 nhân viên chỉ thuộc đúng 1
-    // hotel, nên khoá ngoại đúng ra phải nằm ở bên "nhiều" (User.hotel),
-    // không phải ở đây. Xem User.hotel.
 }

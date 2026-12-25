@@ -45,13 +45,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         this.authCacheService = authCacheService;
     }
 
-    // ===================== BaseCrudService hooks =====================
-    // POST   /users                          -> create   (inherited; public sign-up)
-    // PUT    /users/me/oauth, /me/password   -> update(req.getId(), req) (OVERRIDDEN)
-    // GET    /users/me                       -> findById (inherited)
-    // DELETE /admin/users/{id}               -> delete   (OVERRIDDEN: deleteById)
-
-    // Not found -> 400 "Id isn't exist" (legacy ExceptMessage status kept).
     @Override
     protected User getEntity(Long id) {
         return this.userRepository.findById(id).orElseThrow(() -> new ExceptMessage("Id isn't exist"));
@@ -64,13 +57,8 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         }
     }
 
-    // Order kept from the original create_user: default role (lock) first, then the hotel checks.
     @Override
     protected User toEntity(ReqCreateUserDTO req) {
-        // Role is always the current default, chosen on the server — the
-        // request has no role field. Locked (FOR UPDATE) so a concurrent
-        // set-default / delete-role cannot change it under us. No default ->
-        // fail before anything is written.
         Role defaultRole = this.find_default_role_for_update();
         User user = new User();
         user.setEmail(req.getEmail());
@@ -80,9 +68,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         user.setUserName(req.getUsername());
         user.setRoleEntity(defaultRole);
         if (req.getHotelId() != null) {
-            // POST /users is public (sign-up), so anyone could send hotelId and
-            // join any hotel. Only a caller holding USER_CREATE (admin) may
-            // put the new user in a hotel.
             if (!callerHasAuthority("USER_CREATE")) {
                 throw new Forbidden("You don't have permission to assign a hotel");
             }
@@ -96,7 +81,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         return user;
     }
 
-    // Own profile (id from the JWT, never trusted from the body) or USER_UPDATE_ALL; else 403.
     @Override
     protected void validateUpdate(User user, ReqUpdateUserDTO req) {
         Long callerId = JwtUtils.getIdUserLogin();
@@ -113,9 +97,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         applyUpdate(user, req);
     }
 
-    // Applies the PUT body; returns true when the password really changed. Blank password =
-    // keep the old one; the same password re-sent is not a change (no revocation). A real
-    // change re-hashes and bumps tokenVersion (event #5: every existing token is revoked).
     private boolean applyUpdate(User user, ReqUpdateUserDTO req) {
         user.setEmail(req.getEmail());
         boolean passwordChanged = false;
@@ -132,8 +113,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         return passwordChanged;
     }
 
-    // OVERRIDES the template: the auth cache is evicted only when the password really changed
-    // (hooks cannot see the "before" state), and the response has no hotelId/roleId/roleName.
     @Override
     @Transactional
     public ResUser update(Long id, ReqUpdateUserDTO req) {
@@ -147,7 +126,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         return toUpdateResponse(saved);
     }
 
-    // OVERRIDES the template only to keep deleteById(id) (same SQL as repository.delete(entity)).
     @Override
     @Transactional
     public void delete(Long id) {
@@ -172,13 +150,11 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         return toResUser(user);
     }
 
-    // Would list every user regardless of the caller's level — use fetch_all()/searchUsers().
     @Override
     public Page<ResUser> findAll(Pageable pageable) {
         throw new UnsupportedOperationException("UserService.findAll(Pageable) is not supported; use fetch_all() or searchUsers()");
     }
 
-    // Full ResUser (create, read, lists, admin update): profile + audit + hotelId/roleId/roleName.
     private static ResUser toResUser(User user) {
         ResUser res = toUpdateResponse(user);
         res.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
@@ -187,7 +163,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         return res;
     }
 
-    // PUT /users/me/oauth|password response: profile + audit only (no hotelId/roleId/roleName).
     private static ResUser toUpdateResponse(User user) {
         ResUser res = new ResUser();
         res.setId(user.getId());
@@ -202,15 +177,11 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         return res;
     }
 
-    // Refresh token is stored as its SHA-256 hash (see AuthService.save_ref)
-    // — hash the incoming token the same way before querying.
     public User findByRefreshTokenAndEmail(String ref, String email) {
         Optional<User> user_Optional = this.userRepository.findByRefreshTokenAndEmail(HashUtils.sha256Hex(ref), email);
 
         return (user_Optional.isPresent()) ? user_Optional.get() : null;
     }
-    // Event #7 (POST /auth/logout): clear the stored refresh token and bump token_version, which revokes
-    // every access/refresh token of this user on every device.
     @Transactional(rollbackFor = Exception.class)
     public void logout(String email) throws ExceptMessage {
         User user = email == null ? null : this.userRepository.findByEmail(email).orElse(null);
@@ -224,20 +195,14 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         this.userRepository.logoutAndIncrementTokenVersion(userId);
         this.authCacheService.evictUser(userId);
     }
-    // Get user by email
     public User save_user(User user) {
         return this.userRepository.save(user);
     }
-    // Create a NEW user (guest, social sign-up) with the current default role,
-    // assigned here on the server. Any role already set on the entity is
-    // overwritten. No default -> Confict, nothing saved.
     @Transactional
     public User create_user_default_role(User user) {
         user.setRoleEntity(this.find_default_role_for_update());
         return this.userRepository.save(user);
     }
-    // Authorities of the current request (role permissions, from the Bearer
-    // token). Anonymous / no token -> false.
     private boolean callerHasAuthority(String authority) {
         org.springframework.security.core.Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && auth.isAuthenticated()
@@ -263,22 +228,15 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
 
         return this.userRepository.findByEmail(email);
     }
-    // Cho GET /auth/me — findByEmailGetPermission đã LEFT JOIN FETCH cả
-    // u.roles lẫn roles.permissions trong 1 query, tránh
-    // LazyInitializationException khi serialize Set<Role> ra JSON (đã tự vấp
-    // lỗi này với endpoint khác trong lúc làm feature hotelId, xem
-    // StartupRunner.seedRoles).
     public Optional<User> findByEmailWithPermissions(String email) {
         return this.userRepository.findByEmailGetPermission(email);
     }
     
-    // GET /admin/users/{id} returns the raw entity.
     @Override
     public User fetch_id_all(Long id) throws ExceptMessage{
         return getEntity(id);
     }
 
-    // Admin filter dropdown: distinct, lowercased, trimmed email domains sorted A-Z.
     @Override
     public List<String> getEmailDomains() {
         return this.userRepository.findDistinctEmailDomains();
@@ -286,7 +244,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
 
 
 
-    //@Cacheable(value = "users_paginate", key = "#id")
     @Override
     public ResUserPaginate fetch_all(Specification<User> specification, Pageable pageable){
         int current = (pageable.getPageNumber()) + 1;
@@ -305,24 +262,15 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
 
         return resUserPaginate;
     }
-    // GET /api/v1/admin/users — UserController.searchUsers. Same visibility
-    // rule as before (only users whose role.level > caller's level, role-less
-    // users hidden) with the optional emailName/emailDomain/roleId filters
-    // AND-ed on top (UserSpecification.search). Filtering happens in the
-    // query, before pagination/sorting.
     @Override
     public ResUserPaginate searchUsers(UserSearchRequest req, Pageable pageable) {
         Long callerId = JwtUtils.getIdUserLogin();
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
 
-        // User↔Role giờ là ManyToOne thật — không còn Set<Role> để .min() nữa.
         Role callerRole = caller.getRoleEntity();
         Integer level_user = callerRole != null ? callerRole.getLevel() : 0;
 
-        // roleId filter must point at a role BELOW the caller (level > caller
-        // level). A role at or above the caller is rejected with 403 instead of
-        // silently returning an empty page. Unknown roleId -> still empty 200.
         if (req.getRoleId() != null) {
             this.roleRepository.findById(req.getRoleId()).ifPresent(r -> {
                 if (r.getLevel() <= level_user) {
@@ -349,7 +297,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
 
         return resUserPaginate;
     }
-    //User update own
     @Override
     public User update_own(ReqUpdateMeLocal reqUpdateMeLocal) throws NotFound,ExceptMessage{
         Long id= JwtUtils.getIdUserLogin();
@@ -382,11 +329,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
             if (noChanges) {
                 throw new ExceptMessage("No changes detected");
             }
-            // Bug thật vừa sửa: trước đây set thẳng bất kể rỗng hay không —
-            // dù "noChanges" ở trên coi field rỗng là "không đổi", code cũ vẫn
-            // GHI ĐÈ field đó bằng chuỗi rỗng ngay sau đó (mâu thuẫn với chính
-            // logic vừa kiểm tra). Giờ: rỗng/null thì thật sự giữ nguyên giá
-            // trị cũ, chỉ field không rỗng mới được cập nhật.
             if (reqUpdateMeLocal.getEmail() != null && !reqUpdateMeLocal.getEmail().isBlank()) {
                 user.setEmail(reqUpdateMeLocal.getEmail());
             }
@@ -404,18 +346,9 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         throw new NotFound("User not found");
     }
 
-    // Admin/staff (USER_UPDATE_ALL) editing another user's profile —
-    // UserController.updateAll. Steps: 1) both users must exist, 2) caller
-    // may not touch themself or anyone at/above their own role rank, 3) the
-    // request must actually change something, 4) apply only the fields sent.
-    // Bumps token_version (revokes the target's tokens) when the password, hotel (event #10) or role
-    // (event #8) really changes; email/phone/name edits alone do not.
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ResUser update_All(Long userId, ReqUpdateAllLocalDTO req) throws NotFound, Forbidden, ExceptMessage {
-        // 1) Target + caller must exist. Reuses updateUserALL (JOIN FETCH
-        // u.roles) for both — same query searchUsers already uses —
-        // so the role level check below doesn't trigger a second lazy load.
         User targetUser = this.userRepository.updateUserALL(userId)
                 .orElseThrow(() -> new NotFound("User not found"));
 
@@ -423,24 +356,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
 
-        // 2) Never yourself, never someone at your level or higher (smaller
-        // level number = higher rank — same convention as searchUsers
-        // / RoleService). Effective level = the lowest (= strongest) role a
-        // user holds.
-        //
-        // Bug thật vừa vấp: targetLevel dùng .orElse(0) cho user KHÔNG có role
-        // nào (mọi customer thường — customer không bao giờ được gán Role,
-        // xem StartupRunner) — 0 lại là "hạng mạnh nhất" theo quy ước này
-        // (ROLE_ADMIN=1), nên plain customer vô tình bị coi là mạnh HƠN cả
-        // admin, khiến targetLevel(0) <= callerLevel(1) luôn đúng -> admin
-        // KHÔNG BAO GIỜ sửa được bất kỳ customer nào (tự test: PUT
-        // /admin/users/{id} bằng admin@gmail.com nhắm vào 1 customer thường,
-        // luôn nhận Forbidden dù đúng quyền). Role.level thật ra luôn >= 1
-        // (RoleCreateRequest/@Min(1)) nên "không có role nào" phải là hạng
-        // YẾU NHẤT (Integer.MAX_VALUE), không phải mạnh nhất — sửa lại default
-        // của targetLevel cho đúng chiều; callerLevel giữ nguyên vì caller đã
-        // được @PreAuthorize("USER_UPDATE_ALL") lọc nên luôn có role thật.
-        // User↔Role giờ là ManyToOne thật — không còn Set<Role> để .min() nữa.
         boolean isSelf = callerId.equals(targetUser.getId());
         int callerLevel = caller.getRoleEntity() != null ? caller.getRoleEntity().getLevel() : 0;
         int targetLevel = targetUser.getRoleEntity() != null ? targetUser.getRoleEntity().getLevel() : Integer.MAX_VALUE;
@@ -448,12 +363,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
             throw new Forbidden("You don't have permission to update this user");
         }
 
-        // 3) Reject a request that wouldn't actually change anything — every
-        // field is either absent/blank (not sent) or already equal to what's
-        // stored. Password can't be string-compared (it's hashed), so its
-        // "unchanged" check re-verifies via passwordEncoder.matches instead;
-        // a null stored password (Google-provisioned account, no local
-        // password yet) means any non-blank password submitted is a real change.
         boolean emailUnchanged = req.getEmail() == null || req.getEmail().isBlank()
                 || Objects.equals(req.getEmail(), targetUser.getEmail());
         boolean phoneUnchanged = req.getPhone() == null || req.getPhone().isBlank()
@@ -473,8 +382,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
             throw new ExceptMessage("Nothing change");
         }
 
-        // 4) Apply only what was actually sent — blank/null fields keep
-        // their current value instead of being wiped out.
         if (req.getEmail() != null && !req.getEmail().isBlank()) {
             targetUser.setEmail(req.getEmail());
         }
@@ -490,11 +397,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         if (req.getUsername() != null && !req.getUsername().isBlank()) {
             targetUser.setUserName(req.getUsername());
         }
-        // Bug thật vừa vấp — cùng nguyên nhân với create_user(): FE gửi
-        // hotelId lên (dropdown "Khách sạn phụ trách") nhưng
-        // ReqUpdateAllLocalDTO trước đây không có field này nên bị Jackson
-        // bỏ qua âm thầm, sửa user không bao giờ đổi được hotel phụ trách.
-        // 0 (hotel "Hệ thống") vẫn bị chặn — chỉ StartupRunner được gán nó.
         if (req.getHotelId() != null) {
             if (req.getHotelId() == 0L) {
                 throw new ExceptMessage("Cannot assign the system hotel (id 0) to a user");
@@ -503,14 +405,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
                     .orElseThrow(() -> new ExceptMessage("Hotel not found"));
             targetUser.setHotel(hotel);
         }
-        // Gộp từ endpoint POST /users/{userId}/roles cũ (đã xoá, xem
-        // ReqUpdateAllLocalDTO.roleId) — cùng 1 request sửa cả role. Chặn
-        // gán role có level <= level của người gọi (không tự tạo ra người
-        // ngang/mạnh hơn mình) — cùng quy ước RoleService.update_role/create;
-        // endpoint addRole cũ hoàn toàn KHÔNG có check này, 1 owner/staff bất
-        // kỳ có USER_UPDATE_ALL có thể tự gán ROLE_ADMIN cho bất kỳ ai, kể cả
-        // chính mình (isSelf ở bước 2 chặn tự sửa hồ sơ mình rồi, nhưng gán
-        // role mạnh hơn mình cho NGƯỜI KHÁC thì vẫn lọt).
         if (req.getRoleId() != null) {
             Role role = this.roleRepository.findById(req.getRoleId())
                     .orElseThrow(() -> new ExceptMessage("Role not found"));
@@ -526,15 +420,11 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
         }
         User saved = this.userRepository.save(targetUser);
         if (req.getRoleId() != null || revokeTokens) {
-            // Role/tokenVersion changed -> drop cached auth:user (after commit) so the next request
-            // gets the new permissions and rejects the old tokens.
             this.authCacheService.evictUser(saved.getId());
         }
         return toResUser(saved);
     }
 
-    // Admin forces one or more users to change their password — UserController.requirePasswordChange.
-    // All-or-nothing: every id must exist and rank strictly below the caller, otherwise nothing is updated.
     @Override
     @Transactional
     public void require_password_change(ReqPasswordChangeRequirementDTO req) throws NotFound, Forbidden {
@@ -549,8 +439,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
             throw new NotFound(errors);
         }
 
-        // Caller level comes from the JWT user, never the request. Same level rules as update_All:
-        // smaller level = higher rank, a user without a role is the lowest rank.
         Long callerId = JwtUtils.getIdUserLogin();
         User caller = this.userRepository.updateUserALL(callerId)
                 .orElseThrow(() -> new NotFound("User not found"));
@@ -562,7 +450,6 @@ public class UserService extends BaseCrudService<User, Long, ReqCreateUserDTO, R
             }
         }
 
-        // Event #3: flag + token_version bump in the same UPDATE (same transaction) -> old tokens revoked.
         targets.forEach(target -> {
             target.setRequirePasswordChange(true);
             target.incrementTokenVersion();

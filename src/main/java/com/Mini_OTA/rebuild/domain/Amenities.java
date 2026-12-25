@@ -10,11 +10,6 @@ import lombok.Setter;
 import java.util.HashSet;
 import java.util.Set;
 
-// Tiện nghi có phạm vi: HOTEL (gán cho Hotel qua hotel_amenities) hoặc ROOM
-// (gán cho RoomType qua room_type_amenities). Tên chỉ duy nhất TRONG cùng 1
-// scope — "Wifi" có thể tồn tại ở cả HOTEL lẫn ROOM.
-// @Getter/@Setter thay @Data: entity nằm trong Set của RoomType/Hotel,
-// hashCode của @Data sẽ đi vòng qua roomTypes/hotels.
 @Entity
 @Table(name = "amenities",
         uniqueConstraints = @UniqueConstraint(name = "uk_amenities_name_scope", columnNames = {"name", "scope"}))

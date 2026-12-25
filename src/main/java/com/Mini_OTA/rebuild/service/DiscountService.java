@@ -28,12 +28,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
-// docs/modules/Discount/DISCOUNT_API.md mục 3 — CRUD discount theo hotel.
-// Phạm vi theo hotel của người gọi (User.hotel):
-//   - hotelId = 0 (admin hệ thống): thấy/sửa/xoá mọi discount, lúc tạo phải chọn hotel.
-//   - hotelId != 0 (owner/staff): chỉ discount của đúng hotel mình; hotelId trong
-//     body bị bỏ qua (ép về hotel mình).
-// Hotel khác -> GET/{id} 404 (không lộ là có tồn tại), PUT/DELETE 403.
 @Service
 public class DiscountService
         extends BaseCrudService<Discounts, Long, ReqCreateDiscountDTO, ReqUpdateDiscountDTO, ResDiscountDTO, ResDiscountDTO>
@@ -55,7 +49,6 @@ public class DiscountService
         this.hotelRepository = hotelRepository;
     }
 
-    // hotelId của người gọi: 0 = admin, khác 0 = owner/staff. Không thuộc hotel nào -> 403.
     private Long callerHotelId() {
         User caller = this.userRepository.findById(JwtUtils.getIdUserLogin())
                 .orElseThrow(() -> new ForbiddenException("You are not allowed to manage discounts"));
@@ -77,14 +70,12 @@ public class DiscountService
     @Transactional
     public ResDiscountPaginate fetch_all(Specification<Discounts> spec, Pageable pageable, Long hotelIdFilter) {
         Long callerHotelId = callerHotelId();
-        // Owner/staff: luôn ép về hotel mình, bỏ qua ?hotelId=. Admin: lọc khi có gửi.
         Long scopeHotelId = isAdmin(callerHotelId) ? hotelIdFilter : callerHotelId;
         Specification<Discounts> finalSpec = spec;
         if (scopeHotelId != null) {
             Specification<Discounts> byHotel = (root, query, cb) -> cb.equal(root.get("hotel").get("id"), scopeHotelId);
             finalSpec = finalSpec == null ? byHotel : finalSpec.and(byHotel);
         }
-        // Luôn sắp startDate giảm dần (mới nhất lên đầu), id giảm dần cho ổn định.
         Pageable sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
                 Sort.by(Sort.Order.desc("startDate"), Sort.Order.desc("id")));
         Page<Discounts> page = this.discountRepository.findAll(finalSpec, sorted);
@@ -105,13 +96,6 @@ public class DiscountService
         return res;
     }
 
-    // ===================== BaseCrudService hooks =====================
-    // GET    /discounts/{id} -> findById (inherited) — other hotel -> 404
-    // POST   /discounts      -> create   (inherited)
-    // PUT    /discounts/{id} -> update   (inherited) — other hotel -> 403
-    // DELETE /discounts/{id} -> delete   (inherited) — other hotel -> 403
-
-    // The caller is checked first (no hotel -> 403), then the id (404), as before.
     @Override
     protected Discounts getEntity(Long id) {
         callerHotelId();
@@ -119,7 +103,6 @@ public class DiscountService
                 .orElseThrow(() -> new ResourceNotFoundException("This discount is not exist"));
     }
 
-    // Another hotel's discount reads as "not exist" (does not reveal that it exists).
     @Override
     protected void validateRead(Discounts discount) {
         Long callerHotelId = callerHotelId();
@@ -128,10 +111,6 @@ public class DiscountService
         }
     }
 
-    // Hotel + rooms are resolved once, here, together with the field validation: every error
-    // is collected into one 400 whose "error" is always an array.
-    //  - admin (hotelId 0) must pick an existing hotel != 0;
-    //  - owner/staff: hotelId in the body is ignored, always their own hotel.
     @Override
     protected Discounts toEntity(ReqCreateDiscountDTO req) {
         Long callerHotelId = callerHotelId();
@@ -175,10 +154,6 @@ public class DiscountService
         requireSameHotel(discount, "You are not allowed to update this discount");
     }
 
-    // Field validation + room resolution happen here (rooms resolved once); same collected
-    // 400 array as create, but endDate may be in the past and active is required.
-    // hotelId in the body is ignored: a discount never changes hotel. A legacy row without
-    // hotel can only be deleted.
     @Override
     protected void updateEntity(Discounts discount, ReqUpdateDiscountDTO req) {
         List<String> error = new ArrayList<>();
@@ -205,7 +180,6 @@ public class DiscountService
         discount.setActive(req.getActive());
         discount.getRooms().clear();
         discount.getRooms().addAll(rooms);
-        // @PreUpdate không chạy khi chỉ đổi danh sách phòng — bump tay.
         discount.touch();
     }
 
@@ -214,8 +188,6 @@ public class DiscountService
         requireSameHotel(discount, "You are not allowed to delete this discount");
     }
 
-    // Old bookings keep their snapshot: only null out the FKs before deleting (same
-    // transaction). discount_rooms rows are cleaned by Hibernate (owning side).
     @Override
     protected void beforeDelete(Discounts discount) {
         this.discountRepository.detachFromBookingRooms(discount.getId());
@@ -232,13 +204,11 @@ public class DiscountService
         return toDTO(discount);
     }
 
-    // Owner/staff must be scoped to their hotel — use fetch_all().
     @Override
     public Page<ResDiscountDTO> findAll(Pageable pageable) {
         throw new UnsupportedOperationException("DiscountService.findAll(Pageable) is not supported; use fetch_all()");
     }
 
-    // PUT/DELETE on another hotel's discount (caller not admin) -> 403.
     private void requireSameHotel(Discounts discount, String message) {
         Long callerHotelId = callerHotelId();
         if (!isAdmin(callerHotelId) && !sameHotel(discount, callerHotelId)) {
@@ -246,7 +216,6 @@ public class DiscountService
         }
     }
 
-    // Validate các field chung của POST/PUT, gom lỗi vào error. Trả tên đã trim.
     private String validateFields(String rawName, BigDecimal value, DiscountUnit unit,
                                   LocalDate startDate, LocalDate endDate, List<Long> roomIds,
                                   boolean creating, List<String> error) {
@@ -288,8 +257,6 @@ public class DiscountService
         return name;
     }
 
-    // Mọi roomId phải là phòng có thật của hotelId (phòng không tồn tại cũng
-    // báo cùng câu). [] / null -> Set rỗng = mọi phòng.
     private Set<Room> resolveRooms(List<Long> roomIds, Long hotelId, List<String> error) {
         Set<Room> rooms = new HashSet<>();
         if (roomIds == null || roomIds.isEmpty()) {

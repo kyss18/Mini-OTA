@@ -38,20 +38,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// docs/modules/search/email-domain-testing.md — GET /api/v1/admin/users/email-domains.
-//
-// Runs on the local dev MySQL (application.properties / .env), NOT Testcontainers:
-// the native query uses SUBSTRING_INDEX and MySQL collation, so H2 is useless here.
-// The class is @Transactional: every row seeded here (users, roles, role_permissions)
-// is rolled back after each test. MockMvc runs in the test thread, so the request
-// joins the same transaction and sees the uncommitted seed rows.
-//
-// The dev DB already holds real users (e.g. gmail.com, miniota.local), so exact-list
-// assertions are impossible: tests assert contains / doesNotContain / exactly-once /
-// sorted / well-formed. "Disappears" cases use domains checked to be absent from the
-// pre-existing data (assumption -> skipped otherwise), or unique per-run domains.
-// Pre-existing rows are never modified or deleted.
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -70,8 +56,8 @@ public class UserEmailDomainsIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String tag;
-    private User reader;     // has USER_READ_ALL
-    private User noReader;   // authenticated, without USER_READ_ALL
+    private User reader;
+    private User noReader;
     private final Map<String, Long> seeded = new HashMap<>();
 
     record Resp(int status, String contentType, JsonNode body, String raw) {}
@@ -91,11 +77,9 @@ public class UserEmailDomainsIntegrationTest {
 
         Role readerRole = newRole("READER", readAll);
         Role noReaderRole = unrelated == null ? newRole("NOREAD") : newRole("NOREAD", unrelated);
-        // Callers use a base-seed domain so they add no extra domain of their own.
         reader = newUser("it.reader." + tag + "@company.vn", readerRole);
         noReader = newUser("it.noreader." + tag + "@company.vn", noReaderRole);
 
-        // Base seed (spec): these exact emails don't exist in the dev DB.
         for (String email : List.of(
                 "nguyenvana@gmail.com",
                 "tranthic@gmail.com",
@@ -105,8 +89,6 @@ public class UserEmailDomainsIntegrationTest {
             insertEmail(email);
         }
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private Role newRole(String name, Permission... perms) {
         Role role = new Role();
@@ -129,7 +111,6 @@ public class UserEmailDomainsIntegrationTest {
         return userRepository.saveAndFlush(user);
     }
 
-    // Native INSERT: bypasses entity validation so NULL / "" / "abc@" etc. can be stored.
     private long insertEmail(String email) {
         jdbc.update("INSERT INTO users (email, full_name, require_password_change, created_at) VALUES (?, ?, 0, NOW(6))",
                 email, "Email Domain IT");
@@ -145,7 +126,6 @@ public class UserEmailDomainsIntegrationTest {
         assertEquals(1, jdbc.update("DELETE FROM users WHERE id = ?", id));
     }
 
-    // Pre-existing (non-seeded) users with this domain, so "gone" cases can be guarded.
     private long preExistingUsersWithDomain(String domain) {
         List<Long> ids = new ArrayList<>(seeded.values());
         ids.add(reader.getId());
@@ -172,7 +152,6 @@ public class UserEmailDomainsIntegrationTest {
         return new Resp(result.getResponse().getStatus(), result.getResponse().getContentType(), node, raw);
     }
 
-    // GET as the USER_READ_ALL caller; asserts 200 and the FormatResponse wrapper.
     private List<String> domains(String url) throws Exception {
         Resp r = call(HttpMethod.GET, url, bearer(reader));
         assertEquals(200, r.status(), r.raw());
@@ -218,8 +197,6 @@ public class UserEmailDomainsIntegrationTest {
         assertSorted(list);
     }
 
-    // ------------------------------------------------------------------ A. Core behavior
-
     @Test
     @DisplayName("#1 Base seed -> contains company.vn, gmail.com, mail.company.vn, yahoo.com, HTTP 200")
     void c01_baseSeed_returnsSeedDomains() throws Exception {
@@ -262,8 +239,6 @@ public class UserEmailDomainsIntegrationTest {
     void c06_onlyOneUser_singleDomain() {
     }
 
-    // ------------------------------------------------------------------ B. Normalization
-
     @Test
     @DisplayName("#7 Add levand@GMAIL.COM -> single gmail.com, no GMAIL.COM")
     void c07_upperCaseMerged() throws Exception {
@@ -288,7 +263,6 @@ public class UserEmailDomainsIntegrationTest {
     @DisplayName("#9 Add 'space@gmail.com ' (trailing space) -> merged into gmail.com")
     void c09_trailingSpaceMerged() throws Exception {
         insertEmail("space@gmail.com ");
-        // Same on a domain that exists nowhere else, so the trimmed value must come from this row.
         String unique = "trail-" + tag + ".vn";
         insertEmail("space@" + unique + " ");
         List<String> d = domains();
@@ -310,8 +284,6 @@ public class UserEmailDomainsIntegrationTest {
         assertFalse(d.contains("NEWDOMAIN.VN"), d.toString());
         assertWellFormed(d);
     }
-
-    // ------------------------------------------------------------------ C. Domain parsing
 
     @Test
     @DisplayName("#11 hr@mail.company.vn + a_b@company.vn -> both kept, not merged")
@@ -366,13 +338,11 @@ public class UserEmailDomainsIntegrationTest {
         assertWellFormed(d);
     }
 
-    // ------------------------------------------------------------------ D. Invalid data excluded
-
     @Test
     @DisplayName("#16 email = NULL -> excluded, no null in result")
     void c16_nullEmailExcluded() throws Exception {
         insertEmail(null);
-        insertEmail(null); // NULL is allowed many times under the UNIQUE index
+        insertEmail(null);
         Resp r = call(HttpMethod.GET, URL, bearer(reader));
         assertEquals(200, r.status(), r.raw());
         for (JsonNode n : r.body().get("data")) {
@@ -405,7 +375,7 @@ public class UserEmailDomainsIntegrationTest {
     @DisplayName("#19 email = abc@ (nothing after '@') -> excluded, no \"\"")
     void c19_nothingAfterAtExcluded() throws Exception {
         insertEmail("abc@");
-        insertEmail("abc2." + tag + "@ "); // only whitespace after '@'
+        insertEmail("abc2." + tag + "@ ");
         List<String> d = domains();
         assertFalse(d.contains(""), d.toString());
         assertFalse(d.contains("abc@"), d.toString());
@@ -416,7 +386,6 @@ public class UserEmailDomainsIntegrationTest {
     @DisplayName("#20 email = @gmail.com (nothing before '@') -> excluded")
     void c20_nothingBeforeAtExcluded() throws Exception {
         insertEmail("@gmail.com");
-        // gmail.com also exists in the dev DB / base seed, so prove exclusion on a domain only this row has.
         String unique = "noLocal-" + tag + ".vn";
         insertEmail("@" + unique);
         List<String> d = domains();
@@ -424,8 +393,6 @@ public class UserEmailDomainsIntegrationTest {
         assertFalse(d.contains(unique.toLowerCase(Locale.ROOT)), d.toString());
         assertWellFormed(d);
     }
-
-    // ------------------------------------------------------------------ E. Data changes
 
     @Test
     @DisplayName("#21 Base seed, add x@outlook.com -> outlook.com included, still sorted")
@@ -457,7 +424,6 @@ public class UserEmailDomainsIntegrationTest {
         deleteSeeded("tranthic@gmail.com");
         assertOnce(domains(), "gmail.com");
 
-        // gmail.com also has pre-existing dev users, so repeat on a domain only this test uses.
         String unique = "pair-" + tag + ".vn";
         insertEmail("one@" + unique);
         insertEmail("two@" + unique);
@@ -491,8 +457,6 @@ public class UserEmailDomainsIntegrationTest {
     void c26_softDeleteOneOfTwo() {
     }
 
-    // ------------------------------------------------------------------ F. Security
-
     @Test
     @DisplayName("#27 No token -> 401")
     void c27_noToken_401() throws Exception {
@@ -506,7 +470,6 @@ public class UserEmailDomainsIntegrationTest {
     @Test
     @DisplayName("#28 Invalid or expired token -> 401")
     void c28_invalidOrExpiredToken_401() throws Exception {
-        // Expired: signed with the app's own key/algorithm, valid in every way except exp.
         Instant past = Instant.now().minusSeconds(3600);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(past.minusSeconds(3600))
@@ -521,7 +484,7 @@ public class UserEmailDomainsIntegrationTest {
         for (String auth : List.of(
                 "Bearer " + expired,
                 "Bearer not.a.jwt",
-                "Bearer " + valid + "x")) {         // tampered signature
+                "Bearer " + valid + "x")) {
             Resp r = call(HttpMethod.GET, URL, auth);
             assertEquals(401, r.status(), auth + " -> " + r.raw());
             assertEquals(401, r.body().get("statuscode").asInt(), r.raw());
@@ -548,8 +511,6 @@ public class UserEmailDomainsIntegrationTest {
         assertTrue(r.body().get("data").isArray(), r.raw());
     }
 
-    // ------------------------------------------------------------------ G. HTTP contract
-
     @Test
     @DisplayName("#31 GET with authority -> Content-Type application/json")
     void c31_contentTypeJson() throws Exception {
@@ -566,18 +527,14 @@ public class UserEmailDomainsIntegrationTest {
         String auth = bearer(reader);
         long before = jdbc.queryForObject("SELECT COUNT(*) FROM users", Long.class);
 
-        // No POST mapping under /admin/users/** -> Spring MVC 405.
         Resp post = call(HttpMethod.POST, URL, auth);
         assertEquals(405, post.status(), "POST -> " + post.raw());
 
-        // PUT /admin/users/{userId} and DELETE /admin/users/{id} match the path with
-        // {id}="email-domains"; Long conversion fails before the method runs -> 400.
         Resp put = call(HttpMethod.PUT, URL, auth);
         assertEquals(400, put.status(), "PUT -> " + put.raw());
         Resp del = call(HttpMethod.DELETE, URL, auth);
         assertEquals(400, del.status(), "DELETE -> " + del.raw());
 
-        // Nothing changed, and without a token every method is 401 first.
         assertEquals(before, jdbc.queryForObject("SELECT COUNT(*) FROM users", Long.class));
         for (HttpMethod m : List.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE)) {
             assertEquals(401, call(m, URL, null).status(), m + " without token");
@@ -596,7 +553,6 @@ public class UserEmailDomainsIntegrationTest {
     @Test
     @DisplayName("#34 Every element is a non-blank String with no '@' and no spaces")
     void c34_elementsWellFormed() throws Exception {
-        // Throw every edge row in at once, then check the whole response.
         insertEmail(null);
         insertEmail("invalidemail");
         insertEmail("abc@");
@@ -614,8 +570,6 @@ public class UserEmailDomainsIntegrationTest {
         assertOnce(d, "spaced-" + tag + ".vn");
     }
 
-    // ------------------------------------------------------------------ H. Volume
-
     @Test
     @DisplayName("#35 1,000 users across 50 domains -> all 50 present once, sorted, HTTP 200")
     void c35_volume() throws Exception {
@@ -626,7 +580,6 @@ public class UserEmailDomainsIntegrationTest {
         List<Object[]> rows = new ArrayList<>(1000);
         for (int i = 0; i < 1000; i++) {
             String domain = volumeDomains.get(i % 50);
-            // Mix the case on half the rows: they must still collapse into one lowercase domain.
             if (i % 2 == 1) {
                 domain = domain.toUpperCase(Locale.ROOT);
             }

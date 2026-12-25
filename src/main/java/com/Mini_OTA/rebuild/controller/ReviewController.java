@@ -55,9 +55,6 @@ public class ReviewController {
         return this.reviewService.update(id,updateReviewRequest);
     }
 
-    // Public — xem review khách sạn/phòng không cần đăng nhập, giống các API
-    // xem hotel/room khác (xem SecurityConfig.PUBLIC_GET_ENDPOINTS). Viết
-    // review (REVIEW_CREATE) vẫn giữ nguyên yêu cầu đăng nhập.
     @GetMapping("/hotels/{hotelId}/reviews")
     @ResponseBody
     @ApiMessage("Get hotel reviews")

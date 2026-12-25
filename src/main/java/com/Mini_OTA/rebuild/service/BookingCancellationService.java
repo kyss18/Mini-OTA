@@ -22,11 +22,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-// PATCH /bookings/{id}/cancel — xem docs/modules/Booking/cancelbooking.md.
-// Booking đã huỷ hoặc đã hết hạn thì không huỷ được; còn lại huỷ. Booking có
-// PaymentIntent Stripe: huỷ intent bên Stripe TRƯỚC (nhả tiền đang giữ), giữ
-// claim CANCELLING trong lúc gọi để webhook / cron / /sync không capture
-// chen vào (dùng chung cơ chế với cron hết hạn — CaptureTransactionService).
 @Service
 public class BookingCancellationService {
     private static final Logger log = LoggerFactory.getLogger(BookingCancellationService.class);
@@ -60,9 +55,6 @@ public class BookingCancellationService {
         doCancel(booking);
     }
 
-    // PATCH /api/v1/manager/bookings/{id}/cancel — owner/staff huỷ booking của
-    // CHÍNH hotel mình (Booking.hotel == User.hotel). Booking của hotel khác
-    // -> 404 (không để lộ là booking đó tồn tại). Cùng luồng huỷ với cancel().
     public void cancelForManagedHotel(Long bookingId) {
         Long hotelId = currentUserHotel.currentUserHotelId();
         Booking booking = bookingRepository.findBookingByUser_Authorize(bookingId)
@@ -79,8 +71,6 @@ public class BookingCancellationService {
         Long bookingId = booking.getId();
         String paymentIntentId = booking.getStripePaymentId();
         if (paymentIntentId == null) {
-            // Chưa có PaymentIntent: huỷ thẳng dưới lock (cancelIfEligible
-            // kiểm tra lại trạng thái + intent vẫn null).
             if (!captureTransactionService.cancelIfEligible(bookingId, null)) {
                 throw new Confict("Booking status changed, please refresh and try again");
             }
@@ -88,7 +78,6 @@ public class BookingCancellationService {
             return;
         }
 
-        // Lock + CANCELLING: capture không được claim trong lúc huỷ bên Stripe.
         if (!captureTransactionService.claimCancel(bookingId, paymentIntentId)) {
             log.info("Cancel booking {}: rejected, payment is being captured (intent {})", bookingId, paymentIntentId);
             throw new Confict("Payment is being processed, this booking can no longer be cancelled");
@@ -97,14 +86,10 @@ public class BookingCancellationService {
         try {
             canceled = stripePaymentService.cancel(paymentIntentId, bookingId);
         } catch (InvalidRequestException e) {
-            // Stripe không huỷ được — thường do khách vừa trả xong (intent đã
-            // processing / succeeded). Nhả claim để luồng thanh toán chạy tiếp.
             captureTransactionService.releaseCancelClaim(bookingId, paymentIntentId, null);
             log.warn("Cancel booking {}: Stripe refused to cancel intent {}: {}", bookingId, paymentIntentId, e.getMessage());
             throw new Confict("Payment is already in progress, this booking can no longer be cancelled");
         } catch (StripeException e) {
-            // Không biết Stripe đã huỷ chưa -> không đổi booking. Nếu thật ra đã
-            // huỷ, webhook payment_intent.canceled sẽ huỷ booking.
             captureTransactionService.releaseCancelClaim(bookingId, paymentIntentId, null);
             log.error("Cancel booking {}: Stripe error cancelling intent {}: {}", bookingId, paymentIntentId, e.getMessage());
             throw new ServiceUnavailable("Payment provider is temporarily unavailable, please try again");
@@ -122,8 +107,6 @@ public class BookingCancellationService {
         log.info("Cancel booking {}: cancelled, Stripe intent {} cancelled", bookingId, paymentIntentId);
     }
 
-    // Đủ 1 trong 3 quyền: CANCEL_ALL (admin), CANCEL_ROOM (nhân viên đúng hotel
-    // của booking), CANCEL_OWN (chủ booking).
     private void authorize(Booking booking) {
         if (authorizeUtil.check_role_all("BOOKING_CANCEL_ALL")) {
             return;
@@ -135,8 +118,6 @@ public class BookingCancellationService {
                 && Objects.equals(caller.getHotel().getId(), hotelIdOf(booking))) {
             return;
         }
-        // booking.getUser() null = booking khách vãng lai — chỉ admin / nhân
-        // viên hotel huỷ được.
         if (authorizeUtil.check_role_all("BOOKING_CANCEL_OWN")
                 && booking.getUser() != null
                 && Objects.equals(booking.getUser().getId(), caller.getId())) {
@@ -146,7 +127,6 @@ public class BookingCancellationService {
         throw new Forbidden("You are not authorized to cancel this booking");
     }
 
-    // Booking.hotel; booking cũ chưa backfill thì lấy qua phòng đầu tiên.
     private static Long hotelIdOf(Booking booking) {
         if (booking.getHotel() != null) {
             return booking.getHotel().getId();
@@ -167,14 +147,11 @@ public class BookingCancellationService {
                 && booking.getExpirationTime().isBefore(LocalDateTime.now())) {
             throw new Confict("This booking has expired and cannot be cancelled");
         }
-        // Đã trả tiền / đang hoàn tiền: huỷ ở đây sẽ mất tiền khách (chưa có
-        // luồng refund tự động).
         if (status == PaymentStatus.Completed
                 || status == PaymentStatus.REFUND_PENDING
                 || status == PaymentStatus.REFUNDED) {
             throw new Confict("This booking is already paid and cannot be cancelled");
         }
-        // Stripe đang xử lý tiền — intent processing không huỷ được.
         if (status == PaymentStatus.PROCESSING) {
             throw new Confict("Payment is being processed, this booking can no longer be cancelled");
         }

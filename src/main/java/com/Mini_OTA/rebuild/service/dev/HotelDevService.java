@@ -39,11 +39,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-// Dev-only: create hotels with the same mapping as HotelService.create.
-// The endpoints are public (no logged-in user), so hotels are created without
-// an owner — the user-link step of HotelService.create is skipped.
-// Each saved hotel is published as a HotelsDocuments event; Spring holds it
-// until commit, then HotelSearchSyncListener indexes it into Elasticsearch.
 @Service
 @Profile("dev")
 public class HotelDevService {
@@ -89,11 +84,8 @@ public class HotelDevService {
 
     @Transactional
     public Hotel create(ReqCreateHotelDTO dto) throws ExceptMessage {
-        // 1. write to MySQL (not committed yet)
         Hotel saved = this.hotelRepository.save(toHotel(dto));
-        // 2. Hotel -> HotelsDocuments
         HotelsDocuments doc = HotelsDocuments.from(saved);
-        // 3. Spring holds the event until the transaction commits
         this.eventPublisher.publishEvent(doc);
         return saved;
     }
@@ -111,7 +103,6 @@ public class HotelDevService {
         return saved;
     }
 
-    // Same as HotelService.update_hotel but without the owner/permission check.
     @Transactional
     public Hotel update(ReqUpdateHotelDTO dto) throws NotFound {
         List<String> errors = new ArrayList<>();
@@ -136,13 +127,10 @@ public class HotelDevService {
         updated.setLongitude(dto.getLongitude());
         updated.setWard(ward.get());
         Hotel saved = this.hotelRepository.save(updated);
-        // Re-index after commit (same _id -> overwrite).
         this.eventPublisher.publishEvent(HotelsDocuments.from(saved));
         return saved;
     }
 
-    // Same as HotelService.delete_hotel but without the owner/permission check:
-    // removes all hotel + room media, then the hotel (rooms cascade).
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) throws NotFound {
         if (!this.hotelRepository.existsById(id)) {
@@ -155,15 +143,11 @@ public class HotelDevService {
             this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
         }
         this.mediaService.deleteAllOfOwner(MediaOwnerType.HOTEL, id);
-        // Room.bookingRooms không còn cascade xoá lịch sử booking -> hotel còn
-        // booking thì 409 (giống HotelService.delete_hotel) thay vì lỗi khoá ngoại 500.
         if (this.roomRepository.countBookingsByHotelId(id) > 0) {
             throw new Confict("Hotel has bookings and cannot be deleted");
         }
-        // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
         this.roomService.deleteRoomsOfHotel(id);
         this.hotelRepository.deleteById(id);
-        // Remove from Elasticsearch after commit.
         this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(id)));
     }
 
@@ -171,18 +155,6 @@ public class HotelDevService {
                                   long deletedDiscounts, int deletedUsers) {
     }
 
-    // Wipes EVERY hotel and everything hanging off it, in one transaction, in
-    // foreign-key order:
-    //   1. panorama hotspots + scenes (scene -> hotel/media, no cascade)
-    //   2. hotel + room media (R2 files removed after commit)
-    //   3. all bookings (every booking is for rooms; cascades booking rooms,
-    //      nights, applied discounts)
-    //   4. all discounts (discount -> hotel, no cascade)
-    //   5. the hotels: cascades rooms (images, wishlists, reviews), hotel
-    //      reviews and the users linked to the hotel (User.hotel: owners/staff,
-    //      with their wishlists/reviews)
-    //   6. Elasticsearch documents, after commit
-    // Users without a hotel (admins, customers) are kept. Calling again -> all 0.
     @Transactional(rollbackFor = Exception.class)
     public DeleteAllResult deleteAll() {
         List<Hotel> hotels = this.hotelRepository.findAll();
@@ -210,25 +182,15 @@ public class HotelDevService {
         this.discountRepository.flush();
 
         for (Hotel hotel : hotels) {
-            // Phòng phải xoá TRƯỚC loại phòng (xem RoomService.deleteRoomsOfHotel).
             this.roomService.deleteRoomsOfHotel(hotel.getId());
             this.hotelRepository.delete(hotel);
-            // Remove from Elasticsearch after commit.
             this.eventPublisher.publishEvent(new HotelDeletedEvent(String.valueOf(hotel.getId())));
         }
         this.hotelRepository.flush();
         return new DeleteAllResult(hotels.size(), rooms, bookings, discounts, users);
     }
 
-    // Copies every MySQL hotel into Elasticsearch, 500 at a time. Does NOT
-    // delete the index first; saving the same _id just overwrites. Runs
-    // synchronously (not through the after-commit listener). Returns the count.
     @Transactional(readOnly = true)
-    // Rebuilds the Elasticsearch "hotels" index from scratch: deletes it,
-    // recreates it with the CURRENT settings + mapping (hotels-settings.json +
-    // HotelsDocuments), then copies every MySQL hotel into it (reindexAll).
-    // Needed once after a mapping/analyzer change; MySQL is only read.
-    // Search returns nothing for the second or two it takes.
     public long rebuildIndex() {
         IndexOperations index = this.elasticsearchOperations.indexOps(HotelsDocuments.class);
         if (index.exists()) {

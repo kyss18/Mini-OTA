@@ -48,11 +48,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Runs the dev hotel search against a real, throwaway Elasticsearch with the
-// real "hotels" mapping (HotelsDocuments + hotels-settings.json). No Spring
-// context, no MySQL. Needs Docker.
-// Tagged like the other integration tests so CI (-PunitOnly) skips it: pulling
-// and starting the Elasticsearch container times out on GitHub runners.
 @Tag("mysql")
 @Testcontainers
 class HotelSearchDevServiceTest {
@@ -64,10 +59,8 @@ class HotelSearchDevServiceTest {
             .withEnv("xpack.security.enabled", "false")
             .withEnv("ES_JAVA_OPTS", "-Xms512m -Xmx512m");
 
-    // Visible map around central Hanoi (Hoàn Kiếm / Ba Đình).
     static final double HN_N = 21.05, HN_S = 21.01, HN_E = 105.87, HN_W = 105.83;
-    static final double HN_CENTER_LAT = 21.0331, HN_CENTER_LON = 105.8543; // Hanoi Pearl Hotel
-    // Visible map over Ho Chi Minh City (no sample hotel there).
+    static final double HN_CENTER_LAT = 21.0331, HN_CENTER_LON = 105.8543;
     static final double HCM_N = 10.79, HCM_S = 10.76, HCM_E = 106.77, HCM_W = 106.52;
     static final double HCM_CENTER_LAT = 10.775, HCM_CENTER_LON = 106.70;
 
@@ -75,8 +68,6 @@ class HotelSearchDevServiceTest {
 
     @BeforeAll
     static void setUp() {
-        // Built by hand: ElasticsearchClients.createImperative(...) has an overload
-        // that needs the legacy RestClient, which isn't on the classpath.
         Rest5Client restClient = Rest5Client.builder(URI.create("http://" + ES.getHttpHostAddress())).build();
         ElasticsearchClient client = new ElasticsearchClient(
                 new Rest5ClientTransport(restClient, new JacksonJsonpMapper()));
@@ -97,34 +88,27 @@ class HotelSearchDevServiceTest {
         Ward thuDuc = ward("26794", "Thủ Đức", hcm);
 
         template.save(List.of(
-                // inside the Hanoi viewport, all within ~0.4 km of the center
                 doc(1L, "Hanoi Pearl Hotel", baDinh, "21.0331", "105.8543"),
                 doc(25L, "Lakeside Sparrow Hotel", baDinh, "21.0298", "105.8539"),
                 doc(46L, "Sparrow Passage Boutique", baDinh, "21.0326", "105.8529"),
                 doc(47L, "Indigo Sparrow Inn", baDinh, "21.0326", "105.8525"),
-                // Hanoi, but north of the viewport (West Lake)
                 doc(8L, "West Lake Sparrow Resort", tayHo, "21.0680", "105.8180"),
-                // Đà Nẵng
                 doc(7L, "Ocean Breeze", haiChau, "16.0544", "108.2022"),
-                // Hồ Chí Minh (Thủ Đức): outside the HCM viewport and > 3 km from its center
                 doc(101L, "Fusion Original Saigon Centre", thuDuc, "10.8500", "106.7700"),
                 doc(102L, "Fusion Suites Saigon", thuDuc, "10.8510", "106.7710"),
                 doc(103L, "Saigon Riverside Hotel", thuDuc, "10.8520", "106.7720"),
                 doc(104L, "Ocean Pearl Hotel", thuDuc, "10.8530", "106.7730"),
                 doc(105L, "Ocean View Resort", thuDuc, "10.8540", "106.7740"),
                 doc(106L, "Blue Ocean Suites", thuDuc, "10.8550", "106.7750"),
-                // accented names (asciifolding)
                 doc(201L, "Khách sạn Hồ Gươm", thuDuc, "10.8560", "106.7760"),
                 doc(202L, "Nhà nghỉ Đà Lạt Xanh", thuDuc, "10.8570", "106.7770"),
                 doc(203L, "Mövenpick Resort Cam Ranh", thuDuc, "10.8580", "106.7780")));
         index.refresh();
 
-        SearchProperties props = new SearchProperties(); // nearbyRadiusKm = 3
+        SearchProperties props = new SearchProperties();
         service = new HotelSearchDevService(template, props,
                 Validation.buildDefaultValidatorFactory().getValidator());
     }
-
-    // ---- name matching (no map) ----
 
     @Test
     void singleLetterI_includesIndigo() {
@@ -196,8 +180,6 @@ class HotelSearchDevServiceTest {
         assertThat(pearl.getDistanceKm()).isNull();
     }
 
-    // ---- FUZZY_MATCH on any word of the name ----
-
     @Test
     void oryginal_matchesALaterWord() {
         ResSearchHotelDTO res = search("oryginal");
@@ -223,7 +205,7 @@ class HotelSearchDevServiceTest {
     @Test
     void occean_firstWordHotelsThenLaterWordHotels() {
         ReqSearchHotelDTO req = req("occean");
-        req.setProvinceId("79"); // keep Đà Nẵng's Ocean Breeze out of the list
+        req.setProvinceId("79");
         ResSearchHotelDTO res = service.search(req);
         assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
         assertThat(names(res)).containsExactly("Ocean Pearl Hotel", "Ocean View Resort", "Blue Ocean Suites");
@@ -231,8 +213,6 @@ class HotelSearchDevServiceTest {
 
     @Test
     void twoTypos_inFiveLetterWord_stillSuggestsClosestNames() {
-        // "hutol" is 2 typos from "hotel" (5 chars): the STRICT pass allows only 1,
-        // so only the LOOSE pass finds it. "Hotel" is never the first word -> all 10, A-Z.
         ResSearchHotelDTO res = search("hutol");
         assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
         assertThat(names(res)).containsExactly("Hanoi Pearl Hotel", "Lakeside Sparrow Hotel",
@@ -241,7 +221,6 @@ class HotelSearchDevServiceTest {
 
     @Test
     void strictPassWins_looseNotUsedWhenStrictFindsSomething() {
-        // "oceen" is 1 typo from "ocean": the STRICT pass answers, LOOSE never runs
         ReqSearchHotelDTO req = req("oceen");
         req.setProvinceId("79");
         assertThat(names(service.search(req)))
@@ -250,12 +229,10 @@ class HotelSearchDevServiceTest {
 
     @Test
     void shortInput_neverFuzzyMatches() {
-        // "fu" is a word prefix -> NAME_MATCH, not FUZZY_MATCH
         ResSearchHotelDTO res = search("fu");
         assertThat(res.getMatchType()).isEqualTo(SearchMatchType.NAME_MATCH);
         assertThat(names(res)).containsExactly("Fusion Original Saigon Centre", "Fusion Suites Saigon");
 
-        // no name match in Hà Nội -> skips FUZZY_MATCH straight to NEARBY
         ReqSearchHotelDTO inHanoi = req("fu");
         inHanoi.setProvinceId("01");
         ResSearchHotelDTO hanoi = service.search(inHanoi);
@@ -283,8 +260,6 @@ class HotelSearchDevServiceTest {
         assertThat(res.getItems()).isEmpty();
         assertThat(res.getMatchType()).isEqualTo(SearchMatchType.FUZZY_MATCH);
     }
-
-    // ---- accents (asciifolding): with or without diacritics, any case ----
 
     @Test
     void noAccents_findsAccentedName() {
@@ -332,8 +307,6 @@ class HotelSearchDevServiceTest {
         assertThat(HotelSearchDevService.fold("Mövenpick")).isEqualTo("movenpick");
     }
 
-    // ---- viewport / nearby (requirement section 8) ----
-
     @Test
     void hanoiViewport_sparrow_onlyHotelsInsideTheBox() {
         ReqSearchHotelDTO req = hanoiViewport("Sparrow");
@@ -350,8 +323,6 @@ class HotelSearchDevServiceTest {
         assertThat(names(res)).containsExactly("Indigo Sparrow Inn");
         assertThat(res.isOutsideMapArea()).isFalse();
     }
-
-    // ---- whole-country fallback: no province/ward, nothing matches inside the map ----
 
     @Test
     void hanoiViewport_matchInsideBox_staysInsideTheBox() {
@@ -460,7 +431,6 @@ class HotelSearchDevServiceTest {
         ReqSearchHotelDTO req = hcmViewport("Sparrow");
         req.setProvinceId("01");
         req.setWardId("00004");
-        // ward Ba Đình AND the HCM box -> nothing; no center -> NEARBY empty
         ResSearchHotelDTO res = service.search(req);
         assertThat(res.getItems()).isEmpty();
 
@@ -493,8 +463,6 @@ class HotelSearchDevServiceTest {
                 "Indigo Sparrow Inn", "Lakeside Sparrow Hotel", "Sparrow Passage Boutique");
     }
 
-    // ---- paging ----
-
     @Test
     void paging_hasNextAndSameMatchTypePastTheEnd() {
         ReqSearchHotelDTO req = req("Sparrow");
@@ -524,8 +492,6 @@ class HotelSearchDevServiceTest {
         assertThat(res.getSize()).isEqualTo(20);
     }
 
-    // ---- normalization ----
-
     @Test
     void nameIsTrimmedAndWhitespaceCollapsed() {
         ResSearchHotelDTO res = search("   Sparrow    Pa  ");
@@ -547,8 +513,6 @@ class HotelSearchDevServiceTest {
         req.setWardId(" 00091 ");
         assertThat(names(service.search(req))).containsExactly("West Lake Sparrow Resort");
     }
-
-    // ---- validation ----
 
     @Test
     void southAboveNorth_isRejected() {
@@ -615,8 +579,6 @@ class HotelSearchDevServiceTest {
                 .andExpect(status().isOk());
     }
 
-    // ---- HTTP contract: exactly the body the frontend sends ----
-
     private static final String FULL_BODY = """
             {"name":"Sparrow","provinceId":"01","wardId":"00004",
              "north":21.05,"south":21.01,"east":105.87,"west":105.83,
@@ -660,7 +622,6 @@ class HotelSearchDevServiceTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("\"page\":0")))
                 .andExpect(content().string(containsString("\"size\":20")))
-                // no location filter: the Tây Hồ hotel outside the Hanoi box is included
                 .andExpect(content().string(containsString("West Lake Sparrow Resort")));
     }
 
@@ -697,8 +658,6 @@ class HotelSearchDevServiceTest {
     void size500_is400() throws Exception {
         expectStatus("{\"name\":\"Sparrow\",\"size\":500}", 400, "size must be between 1 and 100");
     }
-
-    // ---- helpers ----
 
     private static final String SEARCH_URL = "/api/v1/dev/hotels/search";
 

@@ -29,16 +29,13 @@ public class FormatResponse implements ResponseBodyAdvice {
                                    ServerHttpRequest request,
                                    ServerHttpResponse response) {
         ServletServerHttpResponse servlet= (ServletServerHttpResponse) response;
-        // int status = res.getServletResponse();
         RestResponse<Object> res=new RestResponse<Object>();
         int status= servlet.getServletResponse().getStatus();
-        //get annotation method
         ApiMessage apiMessage=returnType.getMethodAnnotation(ApiMessage.class);
 
         if (body instanceof String || body instanceof Resource) {
             return body;
         }
-        // springdoc's OpenAPI JSON (/v3/api-docs, served as byte[]) must stay unwrapped for Swagger UI / Postman import.
         if (request.getURI().getPath().startsWith("/v3/api-docs")) {
             return body;
         }

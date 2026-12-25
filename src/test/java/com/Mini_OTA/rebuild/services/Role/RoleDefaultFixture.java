@@ -29,18 +29,6 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
-// Shared fixture for docs/modules/Role/setDefalutRole_test.md.
-//
-// Runs on the REAL MySQL (application.properties / .env) without
-// @Transactional, like PaymentConcurrencyIntegrationTest: requests go through
-// MockMvc / separate threads and must see each other's commits.
-//
-// Fixture per test (fresh, unique names, levels as in the spec):
-//   Owner L1 | Admin L2 | Editor L3 | Member L4 (default) | Viewer L5
-//   users: adminUser(Admin), editor1+editor2(Editor), memberUser(Member), viewerUser(Viewer)
-// The real default (CUSTOMER) is un-flagged for the duration of the test and
-// restored in @AfterEach; every fixture row is deleted afterwards.
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -151,8 +139,6 @@ abstract class RoleDefaultFixture {
         return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
-    // ------------------------------------------------------------------ builders
-
     protected Role newRole(String name, int level, boolean isDefault, String... permissionNames) {
         Map<String, Permission> byName = permissionsRepository.findAll().stream()
                 .collect(Collectors.toMap(Permission::getPermissionName, p -> p));
@@ -199,15 +185,10 @@ abstract class RoleDefaultFixture {
         return tx().execute(s -> newUser(role));
     }
 
-    // ------------------------------------------------------------------ auth
-
     protected String bearer(User user) {
         return "Bearer " + jwtUtils.createAccessToken(user);
     }
 
-    // Service-level calls read the caller through JwtUtils.getIdUserLogin(),
-    // which reads the thread's SecurityContext — set it the way the resource
-    // server would (JwtAuthenticationToken with a "user.id" claim).
     protected static void loginAs(User user) {
         Jwt jwt = Jwt.withTokenValue("test-token")
                 .header("alg", "HS512")
@@ -218,8 +199,6 @@ abstract class RoleDefaultFixture {
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
     }
-
-    // ------------------------------------------------------------------ DB state (committed)
 
     protected List<Long> defaultIds() {
         return jdbc.queryForList("SELECT roleid FROM roles WHERE is_default = 1 ORDER BY roleid", Long.class);
@@ -237,7 +216,6 @@ abstract class RoleDefaultFixture {
         return jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Long.class, email) > 0;
     }
 
-    // userId -> roleId for every fixture user
     protected Map<Long, Long> userRoleSnapshot() {
         Map<Long, Long> snap = new TreeMap<>();
         for (Long id : userIds) {
@@ -247,7 +225,6 @@ abstract class RoleDefaultFixture {
         return snap;
     }
 
-    // roleId -> is_default for every fixture role still present
     protected Map<Long, Boolean> roleFlagSnapshot() {
         Map<Long, Boolean> snap = new TreeMap<>();
         for (Long id : roleIds) {
@@ -257,7 +234,6 @@ abstract class RoleDefaultFixture {
         return snap;
     }
 
-    // Load the user through JPA and navigate to its role (what the app does).
     protected String roleNameLoadedWithUser(Long userId) {
         return tx().execute(s -> {
             User u = userRepository.findById(userId).orElseThrow();
@@ -270,10 +246,6 @@ abstract class RoleDefaultFixture {
         return max + 100_000L;
     }
 
-    // ------------------------------------------------------------------ concurrency
-
-    // Run the calls at the same moment (one latch), each on its own thread
-    // (own transaction / connection). Returns "OK" or the exception's simple name.
     protected List<String> race(List<Callable<?>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch ready = new CountDownLatch(tasks.size());

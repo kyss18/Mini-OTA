@@ -47,7 +47,6 @@ public class WishlistService {
 
         if (userId!=null){
             List<Wishlist> wishlists = this.wishlistRepository.findAllByUserId(userId);
-            // Tag khuyến mãi trên từng phòng (docs/modules/Discount/DISCOUNT_API.md mục 4).
             List<Room> rooms = new ArrayList<>();
             for (Wishlist wishlist : wishlists) {
                 if (wishlist.getRoom() != null) {

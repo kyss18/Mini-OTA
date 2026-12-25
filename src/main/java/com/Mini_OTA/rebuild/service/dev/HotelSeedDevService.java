@@ -46,26 +46,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// Dev-only one-click seed: creates the 100 real hotels from
-// resources/seed/hotels-rooms.json ("hotels" array) plus the Vietnamese-named
-// hotels (accented names, e.g. "Khách sạn Hồ Gươm") from
-// resources/seed/hotels-vi.json, each with its own room types (one per
-// roomTypeLabel: MAX capacity, lowest room price, other fields from the first room), its
-// physical rooms (roomNumber derived from the room name) and one fake
-// ROLE_OWNER user who owns it (User.hotel).
-//
-// Owner N (N = position in its JSON file, from 1):
-//   email    seed.owner{N}@miniota.local      (hotels-rooms.json)
-//            seed.vi.owner{N}@miniota.local   (hotels-vi.json)
-//   password 123456
-//
-// deleteVietnamese() removes only the hotels-vi.json hotels, found through
-// their seed.vi.owner emails.
-//
-// Safe to call again: a hotel whose owner email already exists is skipped.
-// Needs the reference data (provinces, wards, amenities, views)
-// that StartupRunner seeds on startup. Each new hotel is indexed into
-// Elasticsearch after commit (same event as the other dev endpoints).
 @Service
 @Profile("dev")
 public class HotelSeedDevService {
@@ -108,8 +88,6 @@ public class HotelSeedDevService {
         this.hotelDevService = hotelDevService;
     }
 
-    // createdHotels / createdRooms / skipped* count both files;
-    // createdVietnameseHotels is the part of createdHotels from hotels-vi.json.
     public record SeedResult(int createdHotels, int createdVietnameseHotels, int createdRoomTypes, int createdRooms,
                              int skippedExisting, int skippedNoWard,
                              String ownerEmailPattern, String vietnameseOwnerEmailPattern, String ownerPassword) {
@@ -129,9 +107,6 @@ public class HotelSeedDevService {
                 OWNER_EMAIL.replace("%d", "{N}"), VI_OWNER_EMAIL.replace("%d", "{N}"), OWNER_PASSWORD);
     }
 
-    // Deletes every hotel seeded from hotels-vi.json (rooms, media, owner and
-    // Elasticsearch document go with it, same as DELETE /api/v1/dev/hotel/{id}).
-    // Safe to call again: nothing left -> deletedHotels 0.
     @Transactional(rollbackFor = Exception.class)
     public DeleteResult deleteVietnamese() throws NotFound {
         List<Long> hotelIds = this.userRepository.findByEmailStartingWith(VI_OWNER_EMAIL_PREFIX).stream()
@@ -158,11 +133,9 @@ public class HotelSeedDevService {
 
         Role ownerRole = this.roleRepository.findByRoleName(OWNER_ROLE)
                 .orElseThrow(() -> new IllegalStateException(OWNER_ROLE + " not found"));
-        // Ward names repeat across provinces, so key by (province name, ward name).
         Map<String, Ward> wards = this.wardRepository.findAll().stream()
                 .collect(Collectors.toMap(w -> w.getProvince().getName() + "||" + w.getName(),
                         Function.identity(), (a, b) -> a));
-        // Chỉ tiện nghi trong phòng (scope ROOM) gán được cho RoomType.
         Map<String, Amenities> amenities = this.amenityRepository.findByScope(AmenityScope.ROOM).stream()
                 .collect(Collectors.toMap(Amenities::getName, Function.identity(), (a, b) -> a));
         Map<String, View> views = this.viewRepository.findAll().stream()
@@ -217,21 +190,16 @@ public class HotelSeedDevService {
             owner.setHotel(hotel);
             this.userRepository.save(owner);
 
-            // Indexed into Elasticsearch after commit.
             this.eventPublisher.publishEvent(HotelsDocuments.from(hotel));
             counts.createdHotels++;
         }
         return counts;
     }
 
-    // roomTypeLabel trống -> gom chung vào "Standard".
     private static String roomTypeKey(SeedRoom r) {
         return r.roomTypeLabel == null || r.roomTypeLabel.isBlank() ? "Standard" : r.roomTypeLabel.trim();
     }
 
-    // 1 RoomType cho mỗi (hotel, roomTypeLabel): capacity = MAX, price = giá THẤP NHẤT, các field còn lại lấy từ phòng ĐẦU TIÊN của
-    // nhãn đó; tiện nghi = hợp tiện nghi (scope ROOM) của các phòng cùng nhãn.
-    // Tên tiện nghi không phải tiện nghi (vd. "View biển") là view -> gán ở Room.
     private static Map<String, RoomType> toRoomTypes(List<SeedRoom> seedRooms, Hotel hotel,
                                                      Map<String, Amenities> amenities) {
         Map<String, List<SeedRoom>> byLabel = new LinkedHashMap<>();
@@ -267,10 +235,6 @@ public class HotelSeedDevService {
         return result;
     }
 
-    // Phòng vật lý: roomNumber lấy từ tên phòng trong JSON, lọc còn
-    // [A-Za-z0-9-] (bỏ dấu tiếng Việt, khoảng trắng -> '-'), tối đa 20 ký tự,
-    // duy nhất trong hotel (so không phân biệt hoa thường như collation MySQL);
-    // rỗng hoặc trùng -> dùng số thứ tự "R<index>".
     private static Room toRoom(SeedRoom r, int index, Hotel hotel, RoomType roomType,
                                Map<String, View> views, Set<String> usedNumbers) {
         Room room = new Room();
@@ -323,8 +287,6 @@ public class HotelSeedDevService {
         return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 
-    // Same value RoomService.recalculateAveragePrice would store (AVG RoomType.price);
-    // null when the hotel has no room type.
     private static BigDecimal averagePrice(Collection<RoomType> roomTypes) {
         if (roomTypes.isEmpty()) {
             return null;
@@ -333,7 +295,6 @@ public class HotelSeedDevService {
         return sum.divide(BigDecimal.valueOf(roomTypes.size()), 2, RoundingMode.HALF_UP);
     }
 
-    // ---- Shape of resources/seed/hotels-rooms.json (only the parts used here) ----
     @JsonIgnoreProperties(ignoreUnknown = true)
     private static class SeedData {
         public List<SeedHotel> hotels;

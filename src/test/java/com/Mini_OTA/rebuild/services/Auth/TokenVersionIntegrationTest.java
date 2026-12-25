@@ -56,11 +56,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// token_version feature, docs/modules/Oauth/JwtVersion.md + JwtVersionTestCase.md (A-F), end to end
-// on the real MySQL + Redis. NOT @Transactional: the evictions fire after commit and every request
-// must see the previous one's commit, so each test commits its own fixture and @AfterEach deletes it.
-// Spec names -> real names: claim `ver` -> `tokenVersion`, Redis `user:auth:{id}` -> `auth:user:{id}`.
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -96,8 +91,6 @@ class TokenVersionIntegrationTest {
     private final List<Long> hotelIds = new ArrayList<>();
     private Role adminRole, userRole, otherRole;
     private User admin, alice, bob, carol;
-
-    // ------------------------------------------------------------------ fixture
 
     @BeforeEach
     void setUp() {
@@ -187,8 +180,6 @@ class TokenVersionIntegrationTest {
         return saved;
     }
 
-    // ------------------------------------------------------------------ DB / Redis state
-
     private int dbVersion(User u) {
         return jdbc.queryForObject("SELECT token_version FROM users WHERE id = ?", Integer.class, u.getId());
     }
@@ -209,8 +200,6 @@ class TokenVersionIntegrationTest {
     private void bumpCommitted(User u) {
         tx().executeWithoutResult(s -> userRepository.incrementTokenVersion(u.getId()));
     }
-
-    // ------------------------------------------------------------------ HTTP
 
     record Resp(int status, JsonNode body, String raw, MvcResult result) {
         JsonNode data() {
@@ -306,7 +295,6 @@ class TokenVersionIntegrationTest {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
     }
 
-    // Raw token from the e-mail link the (mocked) EmailService was asked to send.
     private String lastResetToken(User u) throws Exception {
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
         verify(emailService, org.mockito.Mockito.atLeastOnce())
@@ -315,8 +303,6 @@ class TokenVersionIntegrationTest {
         assertTrue(l.startsWith(resetPasswordUrl), l);
         return l.substring(resetPasswordUrl.length());
     }
-
-    // ================================================================== repository
 
     @Test
     void findAuthSnapshot_returnsTokenVersion() {
@@ -335,8 +321,6 @@ class TokenVersionIntegrationTest {
         assertEquals(0, dbVersion(alice));
         assertEquals(0, userRepository.findAuthSnapshot(alice.getId()).orElseThrow().tokenVersion());
     }
-
-    // ================================================================== A. login & normal use
 
     @Test
     void A1_A2_login_tokenCarriesDbVersion_noBump_redisHasTokenVersion() throws Exception {
@@ -383,7 +367,7 @@ class TokenVersionIntegrationTest {
         Login old = login(alice);
         assertEquals(200, me(old.access()).status());
         bumpCommitted(alice);
-        stringRedis.delete("auth:user:" + alice.getId()); // bulk repo update does not evict by itself
+        stringRedis.delete("auth:user:" + alice.getId());
         assertRevoked(call(HttpMethod.GET, "/api/v1/admin/users", old.access(), null));
         assertRevoked(me(old.access()));
 
@@ -391,8 +375,6 @@ class TokenVersionIntegrationTest {
         assertEquals(1, tokenVersionOf(fresh.access()));
         assertEquals(200, me(fresh.access()).status());
     }
-
-    // ================================================================== refresh
 
     @Test
     void refresh_valid_200_noBump_newAccessTokenCarriesDbVersion() throws Exception {
@@ -412,7 +394,7 @@ class TokenVersionIntegrationTest {
     @Test
     void refresh_staleTokenVersion_401() throws Exception {
         Login l = login(alice);
-        bumpCommitted(alice); // stored hash still matches, only the version differs
+        bumpCommitted(alice);
         Resp r = refresh(l.refresh());
         assertRevoked(r);
         assertEquals(1, dbVersion(alice));
@@ -420,8 +402,6 @@ class TokenVersionIntegrationTest {
 
     @Test
     void refresh_hashNotInDb_401() throws Exception {
-        // Properly signed, right subject and tokenVersion, but its hash is not users.refresh_token
-        // (two logins in the same second would mint byte-identical tokens, so build one by hand).
         login(alice);
         Instant now = Instant.now().minusSeconds(30);
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -444,8 +424,6 @@ class TokenVersionIntegrationTest {
         assertEquals(400, missing.status(), missing.toString());
     }
 
-    // ================================================================== B. logout (#7)
-
     @Test
     void B_logout_bumps_evicts_revokesAllDevices_refresh401_reloginWorks() throws Exception {
         Login t1 = login(alice);
@@ -459,11 +437,11 @@ class TokenVersionIntegrationTest {
         assertNull(dbRefreshHash(alice));
         assertNull(redisUser(alice), "B1 auth:user evicted after commit");
 
-        assertRevoked(me(t1.access()));             // B2
-        assertRevoked(me(t2.access()));             // B3
-        assertRevoked(refresh(t2.refresh()));       // B4
+        assertRevoked(me(t1.access()));
+        assertRevoked(me(t2.access()));
+        assertRevoked(refresh(t2.refresh()));
 
-        Login again = login(alice);                 // B5
+        Login again = login(alice);
         assertEquals(1, tokenVersionOf(again.access()));
         assertEquals(200, me(again.access()).status());
         assertEquals(1, dbVersion(alice));
@@ -476,8 +454,6 @@ class TokenVersionIntegrationTest {
         assertRevoked(call(HttpMethod.POST, "/api/v1/auth/logout", t.access(), null));
         assertEquals(1, dbVersion(alice));
     }
-
-    // ================================================================== C. role change (#8), hotel (#10), admin password
 
     @Test
     void C_adminChangesRole_bumps_evicts_oldToken401_reloginHasNewRole() throws Exception {
@@ -493,9 +469,9 @@ class TokenVersionIntegrationTest {
 
         assertEquals(1, dbVersion(alice), "C1 +1");
         assertNull(redisUser(alice), "C1 evicted");
-        assertRevoked(me(user.access()));           // C2
+        assertRevoked(me(user.access()));
 
-        Login again = login(alice);                 // C3
+        Login again = login(alice);
         Resp meAgain = me(again.access());
         assertEquals(200, meAgain.status());
         assertEquals(otherRole.getId(), meAgain.data().get("role").get("id").asLong(), meAgain.toString());
@@ -541,8 +517,6 @@ class TokenVersionIntegrationTest {
         assertRevoked(me(user.access()));
     }
 
-    // ================================================================== C5. role permissions edited (#11)
-
     @Test
     void C5_replaceRolePermissions_bumpsEveryUserOfThatRoleOnly() throws Exception {
         Login a = login(alice);
@@ -572,8 +546,6 @@ class TokenVersionIntegrationTest {
         assertEquals(200, me(adm.access()).status());
     }
 
-    // ================================================================== D. forced change (#3, #4)
-
     @Test
     void D_requirePasswordChange_bumps_then403_allowedPaths_thenForcedChangeBumpsAgain() throws Exception {
         Login before = login(alice);
@@ -586,11 +558,11 @@ class TokenVersionIntegrationTest {
         assertEquals(1, dbVersion(alice), "#3 +1");
         assertTrue(dbRequireChange(alice));
         assertNull(redisUser(alice), "D1 evicted");
-        assertRevoked(me(before.access()));         // D2
+        assertRevoked(me(before.access()));
 
-        Login flagged = login(alice);               // still the same password (no temp password here)
+        Login flagged = login(alice);
         assertEquals(1, tokenVersionOf(flagged.access()));
-        Resp blocked = call(HttpMethod.GET, "/api/v1/users/me", flagged.access(), null);  // D5
+        Resp blocked = call(HttpMethod.GET, "/api/v1/users/me", flagged.access(), null);
         assertEquals(403, blocked.status(), blocked.toString());
         assertEquals("PASSWORD_CHANGE_REQUIRED", blocked.error());
         assertEquals(403, blocked.body().get("statuscode").asInt());
@@ -625,8 +597,6 @@ class TokenVersionIntegrationTest {
         assertEquals(2, dbVersion(alice));
     }
 
-    // ================================================================== E. change password (#5, #6)
-
     @Test
     void E_putMePassword_realChangeBumps_samePasswordNoBump() throws Exception {
         Login l = login(alice);
@@ -648,9 +618,9 @@ class TokenVersionIntegrationTest {
         assertEquals(200, changed.status(), changed.toString());
         assertEquals(1, dbVersion(alice), "#5 +1");
         assertNull(redisUser(alice));
-        assertRevoked(me(l.access()));                       // E2
+        assertRevoked(me(l.access()));
         Login fresh = login(alice.getEmail(), "Changed1Pass");
-        assertEquals(200, me(fresh.access()).status());     // E3
+        assertEquals(200, me(fresh.access()).status());
     }
 
     @Test
@@ -663,22 +633,22 @@ class TokenVersionIntegrationTest {
 
         Resp wrongOld = call(HttpMethod.POST, "/api/v1/users/me/password-change", null,
                 Map.of("token", token, "oldPassword", "WrongOld99", "newPassword", "Brand9New"));
-        assertEquals(400, wrongOld.status(), wrongOld.toString());           // E4
+        assertEquals(400, wrongOld.status(), wrongOld.toString());
         assertEquals(0, dbVersion(alice), "E4 version unchanged");
 
         Resp sameAsOld = call(HttpMethod.POST, "/api/v1/users/me/password-change", null,
                 Map.of("token", token, "oldPassword", PASSWORD, "newPassword", PASSWORD));
-        assertEquals(400, sameAsOld.status(), sameAsOld.toString());         // E5
+        assertEquals(400, sameAsOld.status(), sameAsOld.toString());
         assertEquals(0, dbVersion(alice));
         assertEquals(200, me(l.access()).status());
 
         Resp ok = call(HttpMethod.POST, "/api/v1/users/me/password-change", null,
                 Map.of("token", token, "oldPassword", PASSWORD, "newPassword", "Brand9New"));
-        assertEquals(200, ok.status(), ok.toString());                       // E1
+        assertEquals(200, ok.status(), ok.toString());
         assertEquals(1, dbVersion(alice));
         assertFalse(dbRequireChange(alice));
-        assertRevoked(me(l.access()));                                       // E2
-        assertEquals(200, me(login(alice.getEmail(), "Brand9New").access()).status()); // E3
+        assertRevoked(me(l.access()));
+        assertEquals(200, me(login(alice.getEmail(), "Brand9New").access()).status());
     }
 
     @Test
@@ -693,8 +663,6 @@ class TokenVersionIntegrationTest {
         assertRevoked(me(l.access()));
         assertRevoked(refresh(l.refresh()));
     }
-
-    // ================================================================== not bumped
 
     @Test
     void profileEdit_updateOwn_noBump_tokenStillValid() throws Exception {
@@ -711,8 +679,6 @@ class TokenVersionIntegrationTest {
         assertEquals(0, dbVersion(alice));
     }
 
-    // ================================================================== F. Redis
-
     @Test
     void F1_redisKeyDeleted_requestStillWorks_keyWrittenBack() throws Exception {
         Login l = login(alice);
@@ -727,13 +693,12 @@ class TokenVersionIntegrationTest {
     @Test
     void F5_legacyRedisEntryWithoutTokenVersion_reloaded_notTreatedAsZero() throws Exception {
         bumpCommitted(alice);
-        Login l = login(alice); // tokenVersion 1
+        Login l = login(alice);
         stringRedis.opsForValue().set("auth:user:" + alice.getId(),
                 "{\"userId\":" + alice.getId() + ",\"roleId\":" + userRole.getId() + ",\"requirePasswordChange\":false}");
         assertEquals(200, me(l.access()).status(), "legacy entry is a miss, reloaded from DB");
         assertEquals(1, JSON.readTree(redisUser(alice)).get("tokenVersion").asInt(), "entry overwritten");
 
-        // and a token at version 0 is NOT accepted because of a legacy entry
         stringRedis.opsForValue().set("auth:user:" + alice.getId(),
                 "{\"userId\":" + alice.getId() + ",\"roleId\":" + userRole.getId() + ",\"requirePasswordChange\":false}");
         String v0 = jwtUtils.createAccessToken(userRepository.findById(alice.getId()).map(u -> {

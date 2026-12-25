@@ -19,7 +19,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-// CrudServicesTest.md §1 — RoomTypeService, /api/manager/room-types.
 @Tag("mysql")
 class RoomTypeCrudTest extends CrudFixture {
     private static final String URL = "/api/manager/room-types";
@@ -156,7 +155,6 @@ class RoomTypeCrudTest extends CrudFixture {
     @Test
     void RT_12_update_samePrice_averagePriceUnchanged() throws Exception {
         RoomType type = newType(hotelA, "Avg", "800000.00");
-        // Sentinel: a recalculation would overwrite it with AVG(price) = 800000.
         jdbc.update("UPDATE hotels SET average_price = ? WHERE id = ?", new BigDecimal("1"), hotelA.getId());
         assertStatus(200, put(URL + "/" + type.getId(), managerA, body("Avg")));
         assertMoney("1", averagePrice(hotelA), "averagePrice must not be recalculated");
@@ -202,8 +200,6 @@ class RoomTypeCrudTest extends CrudFixture {
         assertEquals(1, count("SELECT COUNT(*) FROM room_types WHERE id = ?", type.getId()));
     }
 
-    // A booking always goes through a room of the type, so the type also has rooms here;
-    // the case asserts that the booking reason is reported and nothing is deleted.
     @Test
     void RT_16_delete_withBookings_returns409_notDeleted() throws Exception {
         RoomType type = newType(hotelA, "HasBooking");

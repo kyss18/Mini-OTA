@@ -12,9 +12,6 @@ import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 3: VAL-01..08. Every rejected case checks the 400
-// contract (error is an array of strings) and that the DB did not change
-// (POST: no new row; PUT: the discount reads back exactly as before).
 @Tag("mysql")
 class DiscountValidationTest extends DiscountFixture {
 
@@ -161,7 +158,6 @@ class DiscountValidationTest extends DiscountFixture {
         long countBefore = countAllFixtureDiscounts();
         String stateBefore = dbState(id);
 
-        // Unknown enum / wrong type / bad date -> unreadable body -> 400 (error is a single string).
         List<Map<String, Object>> unreadable = List.of(
                 valid(m -> m.put("discountUnit", "PERCENTAGE")),
                 valid(m -> m.put("discountValue", "abc")),
@@ -179,14 +175,12 @@ class DiscountValidationTest extends DiscountFixture {
         Resp malformed = post("/api/v1/discounts", admin, "{\"name\": ");
         assertEquals(400, malformed.status(), malformed.toString());
 
-        // `unit` instead of `discountUnit` -> unit missing.
         Map<String, Object> withUnit = valid(m -> {
             m.remove("discountUnit");
             m.put("unit", "PERCENT");
         });
         rejectBoth(id, withUnit, "Discount unit is required");
 
-        // PUT missing fields.
         rejectPut(id, valid(m -> m.remove("active")), "Active is required");
         rejectPut(id, valid(m -> m.remove("roomIds")), "Room ids are required");
         rejectPut(id, valid(m -> m.remove("name")), "Discount name is required");
@@ -198,7 +192,6 @@ class DiscountValidationTest extends DiscountFixture {
         assertEquals(countBefore, countAllFixtureDiscounts());
         assertEquals(stateBefore, dbState(id));
 
-        // PUT/DELETE on a missing id -> 404.
         long missing = Long.MAX_VALUE - 7;
         assertEquals(404, update(admin, missing, valid()).status());
         assertEquals(404, delete("/api/v1/discounts/" + missing, admin).status());

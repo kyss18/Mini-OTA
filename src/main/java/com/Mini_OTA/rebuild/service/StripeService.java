@@ -27,24 +27,20 @@ public class StripeService {
         this.userRepository = userRepository;
     }
     public String getOrCreateCustomer() throws StripeException {
-        // 1. User đã có Stripe Customer → reuse
         Long userId= JwtUtils.getIdUserLogin();
         User user = userRepository.findById(userId).get();
         if (user.getStripeCustomerId() != null
                 && !user.getStripeCustomerId().isBlank()) {
             return user.getStripeCustomerId();
         }
-        // 2. Chưa có → tạo Customer bên Stripe
         CustomerCreateParams params =
                 CustomerCreateParams.builder()
                         .setEmail(user.getEmail())
                         .setName(user.getFullName())
                         .build();
         Customer customer = Customer.create(params);
-        // 3. Lưu cus_xxx vào database của mình
         user.setStripeCustomerId(customer.getId());
         userRepository.save(user);
-        // 4. Return để SetupIntent dùng
         return customer.getId();
     }
     public StripeBalanceDTO getPlatformBalance()
@@ -84,30 +80,25 @@ public class StripeService {
         }
         PaymentMethod paymentMethod =
                 PaymentMethod.retrieve(paymentMethodId);
-        // Security: card này có thật sự thuộc user đang login không?
         if (!customerId.equals(paymentMethod.getCustomer())) {
             throw new IllegalArgumentException(
                     "Payment method does not belong to this customer"
             );
         }
-        // Remove khỏi Stripe Customer
         paymentMethod.detach();
     }
 
     public List<Map<String, Object>> getPaymentMethods() throws StripeException {
 
-        // 1. Lấy user đang login
         Long userId= JwtUtils.getIdUserLogin();
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
                         new RuntimeException("User not found with id: " + userId)
                 );
-        // 2. Lấy Stripe Customer ID
         String customerId = user.getStripeCustomerId();
         if (customerId == null || customerId.isBlank()) {
             return List.of();
         }
-        // 3. Query Stripe
         PaymentMethodListParams params =
                 PaymentMethodListParams.builder()
                         .setCustomer(customerId)
@@ -115,7 +106,6 @@ public class StripeService {
                         .build();
         PaymentMethodCollection paymentMethods =
                 PaymentMethod.list(params);
-        // 4. Chỉ trả những thông tin FE cần
         return paymentMethods.getData()
                 .stream()
                 .map(pm -> Map.<String, Object>of(

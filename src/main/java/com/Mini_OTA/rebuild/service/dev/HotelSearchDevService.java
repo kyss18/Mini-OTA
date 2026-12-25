@@ -28,54 +28,9 @@ import java.util.List;
 import java.text.Normalizer;
 import java.util.Locale;
 
-// Dev-only search-as-you-type over the Elasticsearch "hotels" index.
-//
-// Result types, tried in order (the first with a non-empty FULL result set wins):
-// 1. BROWSE      - blank name: location filter only, sorted by name, hotelId.
-// 2. NAME_MATCH  - input matches the beginning of ANY word in the name
-//                  (never the middle of a word). Ranked by tier:
-//                    3 = exact full name, 2 = name starts with input,
-//                    1 = a later word starts with input
-//                  each tier is a constant score, ties -> name, then hotelId.
-// 3. FUZZY_MATCH - typo match against ANY word of the name (input >= 3 chars,
-//                  shorter input skips straight to NEARBY). Constant scores:
-//                    20 = typo match on the first word (nameFirstWord),
-//                    10 = every input word typo-matches some word of the name;
-//                  both add up (30). Ties -> name, then hotelId.
-//                  Two passes: STRICT fuzziness first ("AUTO": 3-5 chars = 1 typo);
-//                  only if that finds nothing, LOOSE ("AUTO:3,5": 5+ chars = 2 typos,
-//                  the most Elasticsearch allows) so the closest names are still
-//                  suggested ("hateo" -> "Hotel ..."). Both passes are FUZZY_MATCH.
-// 4. NEARBY      - hotels within app.search.nearby-radius-km of the map center,
-//                  closest first. Empty when no center was sent.
-//
-// Location filter (same for every type):
-//   provinceId only        -> provinceId (the map is ignored, even if sent)
-//   wardId (+ provinceId)  -> wardId (+ provinceId) AND visible map box (if sent)
-//                             (wardId without provinceId is allowed)
-//   nothing selected       -> visible map box (if sent); no box -> no location filter
-// The map center is never a filter: it is only used for NEARBY.
-//
-// Whole-country fallback (nothing selected + map box sent, name typed only):
-//   NAME_MATCH in box -> NAME_MATCH anywhere -> FUZZY in box -> FUZZY anywhere -> NEARBY.
-//   A result found outside the box has outsideMapArea = true so the frontend can
-//   move the map to it ("nikko" with the map over Hanoi -> Hotel Nikko Saigon).
-//   BROWSE and NEARBY never widen; a selected province/ward never widens.
-//
-// Matching ignores case AND Vietnamese/other accents: the index folds names
-// (asciifolding) and the input is folded the same way (fold()), so "ho guom"
-// finds "Khách sạn Hồ Gươm" and "Đà" finds "Da Nang".
-//
-// Input is validated with the Bean Validation rules on ReqSearchHotelDTO (the
-// controller does it with @Valid; search() checks again so direct callers are safe),
-// then normalized: name trimmed + whitespace collapsed, ids trimmed, blank -> null.
-//
-// matchType is chosen from the full result set (total hits), so a page past
-// the end is empty but keeps the same matchType.
 @Service
 @Profile("dev")
 public class HotelSearchDevService {
-    // Elasticsearch refuses from + size beyond index.max_result_window (10,000).
     private static final int MAX_RESULT_WINDOW = 10_000;
 
     private static final float EXACT_SCORE = 3f;
@@ -115,8 +70,6 @@ public class HotelSearchDevService {
                     List.of(BY_NAME, BY_ID), false, false, page, size);
         }
 
-        // "All destinations" + a map: if the name matches nothing inside the map,
-        // search the same name over the whole country (outsideMapArea = true).
         boolean canWiden = req.getProvinceId() == null && req.getWardId() == null && req.hasViewport();
         List<Query> wideFilters = locationFilters(req, false);
         List<SortOptions> byScore = List.of(BY_SCORE, BY_NAME, BY_ID);
@@ -147,7 +100,6 @@ public class HotelSearchDevService {
         return result != null ? result : empty(SearchMatchType.NEARBY, page, size);
     }
 
-    // STRICT fuzziness first, LOOSE only if STRICT finds nothing (same filters).
     private ResSearchHotelDTO fuzzy(String name, List<Query> filters, boolean outsideMapArea, int page, int size) {
         for (String fuzziness : List.of(FUZZY_STRICT, FUZZY_LOOSE)) {
             ResSearchHotelDTO result = run(SearchMatchType.FUZZY_MATCH, fuzzyQuery(name, fuzziness), filters,
@@ -159,10 +111,6 @@ public class HotelSearchDevService {
         return null;
     }
 
-    // ---- validation + normalization ----
-
-    // Same rules as @Valid in the controller (annotations on ReqSearchHotelDTO), for
-    // callers that skip the controller. 400 via ExceptionMessageArrayList.
     private void validate(ReqSearchHotelDTO req) {
         List<String> errors = this.validator.validate(req).stream()
                 .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
@@ -174,7 +122,6 @@ public class HotelSearchDevService {
         }
     }
 
-    // Copy with name trimmed + inner whitespace collapsed, ids trimmed; blank -> null.
     static ReqSearchHotelDTO normalize(ReqSearchHotelDTO in) {
         ReqSearchHotelDTO out = new ReqSearchHotelDTO();
         out.setName(clean(in.getName() == null ? null : in.getName().replaceAll("\\s+", " ")));
@@ -199,16 +146,10 @@ public class HotelSearchDevService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    // ---- queries ----
-
-    // dis_max keeps the HIGHEST tier score (not the sum), so every hotel in a
-    // tier scores exactly the same.
     private static Query nameMatchQuery(String input) {
         String lower = fold(input);
         Query exact = Query.of(q -> q.term(t -> t.field("name.keyword").value(lower)));
         Query startsWith = Query.of(q -> q.prefix(p -> p.field("name.keyword").value(lower)));
-        // match_phrase on edge n-grams: every input word must be the start of a
-        // name word, in the same order ("Sparrow Pa" -> "Sparrow Passage ...").
         Query wordPrefix = Query.of(q -> q.matchPhrase(m -> m.field("name.prefix").query(input)));
         return Query.of(q -> q.disMax(d -> d
                 .queries(constant(exact, EXACT_SCORE))
@@ -216,10 +157,6 @@ public class HotelSearchDevService {
                 .queries(constant(wordPrefix, WORD_PREFIX_SCORE))));
     }
 
-    // Both clauses get the same normalized input. prefix_length 1: the first
-    // letter must be right (fewer, more relevant suggestions).
-    //   "oryginal" -> Fusion Original Saigon Centre (later word, 10)
-    //   "occean"   -> Ocean Pearl Hotel (first word + word, 30) before Blue Ocean Suites (10)
     private static Query fuzzyQuery(String input, String fuzziness) {
         String lower = fold(input);
         Query firstWord = Query.of(q -> q.fuzzy(f -> f
@@ -232,9 +169,6 @@ public class HotelSearchDevService {
                 .minimumShouldMatch("1")));
     }
 
-    // Lowercase + strip accents, like the index's lowercase + asciifolding, for the
-    // term-level queries (term / prefix / fuzzy) that send the value as-is.
-    // "đ" has no combining mark, so it is mapped by hand.
     public static String fold(String input) {
         String noMarks = Normalizer.normalize(input.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
@@ -261,8 +195,6 @@ public class HotelSearchDevService {
         return Query.of(q -> q.constantScore(c -> c.filter(filter).boost(score)));
     }
 
-    // Location filter shared by every result type; see the class comment.
-    // withViewport = false drops the map box (used for the whole-country fallback).
     private static List<Query> locationFilters(ReqSearchHotelDTO req, boolean withViewport) {
         List<Query> filters = new ArrayList<>();
         boolean province = req.getProvinceId() != null;
@@ -273,7 +205,6 @@ public class HotelSearchDevService {
         if (ward) {
             filters.add(term("wardId", req.getWardId()));
         }
-        // Province only = the whole province, ignore the map.
         boolean useMap = ward || !province;
         if (withViewport && useMap && req.hasViewport()) {
             filters.add(Query.of(q -> q.geoBoundingBox(g -> g
@@ -289,10 +220,6 @@ public class HotelSearchDevService {
         return Query.of(q -> q.term(t -> t.field(field).value(value)));
     }
 
-    // ---- execution ----
-
-    // Runs one result type. Returns null when the FULL result set is empty
-    // (except BROWSE), so the caller can fall through to the next type.
     private ResSearchHotelDTO run(SearchMatchType type, Query main, List<Query> filters,
                                  List<SortOptions> sorts, boolean withDistance, boolean outsideMapArea,
                                  int page, int size) {
@@ -302,7 +229,6 @@ public class HotelSearchDevService {
         NativeQuery query = NativeQuery.builder()
                 .withQuery(q -> q.bool(b -> b.must(main).filter(filters)))
                 .withSort(sorts)
-                // Past the 10k window only count the hits (page 0, size 1) and return an empty page.
                 .withPageable(beyondWindow ? PageRequest.of(0, 1) : PageRequest.of(page, size))
                 .withTrackTotalHits(true)
                 .build();
@@ -321,7 +247,6 @@ public class HotelSearchDevService {
         return new ResSearchHotelDTO(type, items, page, size, hasNext, outsideMapArea);
     }
 
-    // The geo-distance sort is the first sort for NEARBY, so its value is the distance in km.
     private static Double distanceKm(SearchHit<HotelsDocuments> hit) {
         List<Object> values = hit.getSortValues();
         if (values == null || values.isEmpty() || !(values.get(0) instanceof Number n)) {

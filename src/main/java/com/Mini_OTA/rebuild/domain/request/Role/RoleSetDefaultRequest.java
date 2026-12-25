@@ -17,8 +17,6 @@ public class RoleSetDefaultRequest {
     @JsonDeserialize(using = StrictLongDeserializer.class)
     private Long roleId;
 
-    // Accept only JSON integers; reject decimals (e.g. 5.5), strings, booleans, objects.
-    // Prevents a fractional value from being silently truncated into another role's ID.
     public static class StrictLongDeserializer extends StdDeserializer<Long> {
         public StrictLongDeserializer() {
             super(Long.class);

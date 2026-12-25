@@ -11,7 +11,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// CrudServicesTest.md §9 — ViewService, /api/v1/view, /api/v1/viewlist.
 @Tag("mysql")
 class ViewCrudTest extends CrudFixture {
     private static final String URL = "/api/v1/view";
@@ -42,7 +41,6 @@ class ViewCrudTest extends CrudFixture {
         assertEquals(1, viewsNamed(uname("Sea")));
     }
 
-    // [BUG] fixed by the refactor: used to throw a plain Exception.
     @Test
     void VW_02_create_duplicateNameAndIcon_returns409() throws Exception {
         View v = newView("Dup");
@@ -102,7 +100,6 @@ class ViewCrudTest extends CrudFixture {
         assertEquals(0, count("SELECT COUNT(*) FROM views WHERE id = ?", v.getId()));
     }
 
-    // Locks the CURRENT behaviour (known bug: duplicates are not skipped).
     @Test
     @Disabled("SKIPPED: views.name has a DB UNIQUE index (View @Column(unique=true)); spec expects duplicates allowed — needs a manual DROP INDEX migration, out of refactor scope")
     void VW_08_createList_withDuplicates_stillCreatesDuplicates() throws Exception {

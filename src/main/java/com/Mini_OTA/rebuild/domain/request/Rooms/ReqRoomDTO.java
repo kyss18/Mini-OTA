@@ -14,9 +14,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
-// Body của POST /api/manager/rooms và PUT /api/manager/rooms/{id} (PUT = thay
-// toàn bộ, viewIds thay cả tập view). KHÔNG có hotelId: hotel của phòng luôn
-// = roomType.hotel (RoomService tự gán). Setter tự trim / khử trùng.
 @Getter
 public class ReqRoomDTO {
     @NotBlank(message = "roomNumber is required")
@@ -33,7 +30,6 @@ public class ReqRoomDTO {
 
     private List<Long> viewIds = new ArrayList<>();
 
-    // null = AVAILABLE
     private RoomStatus status;
 
     public void setRoomNumber(String roomNumber) {

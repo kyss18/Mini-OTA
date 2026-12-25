@@ -10,10 +10,6 @@ import org.hibernate.annotations.OnDeleteAction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-// Snapshot giá TỪNG ĐÊM của 1 phòng trong 1 booking (rooms[].nightly[] của
-// ResBookingDTO): giá gốc, số tiền giảm, giá sau giảm và discount đã áp đêm đó.
-// Chốt lúc tạo booking; sửa/xoá discount sau đó không đổi các dòng này.
-// discountId là id gốc (không phải FK) nên vẫn còn sau khi discount bị xoá.
 @Entity
 @Table(name = "booking_room_nights")
 @Getter
@@ -23,7 +19,6 @@ public class BookingRoomNight {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // ON DELETE CASCADE: xoá booking_rooms (kể cả bằng SQL thô) kéo theo các đêm.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booking_room_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
@@ -42,7 +37,6 @@ public class BookingRoomNight {
     @Column(name = "final_price")
     private BigDecimal finalPrice;
 
-    // null = đêm đó không được giảm.
     @Column(name = "discount_id")
     private Long discountId;
 }

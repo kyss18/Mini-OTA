@@ -26,9 +26,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// docs/modules/Booking/RoomCalendarTest.md — G (CON), real MySQL. Each worker =
-// 1 thread + its own committed transaction (BookingService directly, no JWT ->
-// guest flow), like BookingIdempotencyIntegrationTest.
 class RoomCalendarConcurrencyIntegrationTest extends RoomCalendarFixture {
 
     private ReqCreateBookingDTO req(LocalDate in, LocalDate out, Room... rooms) {
@@ -42,7 +39,6 @@ class RoomCalendarConcurrencyIntegrationTest extends RoomCalendarFixture {
         return dto;
     }
 
-    // Runs the tasks together; each result is the return value or the thrown exception.
     private List<Object> race(List<Callable<Object>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch start = new CountDownLatch(1);
@@ -114,8 +110,6 @@ class RoomCalendarConcurrencyIntegrationTest extends RoomCalendarFixture {
         assertEquals(range(D, D.plusDays(4)), nights(calOfRooms(a)));
     }
 
-    // Not in RoomCalendarTest.md: different rooms never compete for the same
-    // room lock or calendar row, so concurrent bookings must all succeed.
     @Test
     @DisplayName("CON-EXTRA-01 (not in spec) 3 threads, different rooms, same nights -> all 201, no deadlock")
     void conExtra01_differentRoomsConcurrently() throws Exception {
@@ -179,8 +173,6 @@ class RoomCalendarConcurrencyIntegrationTest extends RoomCalendarFixture {
             BigDecimal amount = payableOf(first);
             expire(first);
             String key = newKey();
-            // Stagger one side a little more every round (payment on even rounds,
-            // booking on odd rounds) so both orders are exercised.
             long paymentDelayMs = round % 2 == 0 ? round * 4L : 0;
             long bookingDelayMs = round % 2 == 1 ? round * 4L : 0;
 
@@ -219,7 +211,6 @@ class RoomCalendarConcurrencyIntegrationTest extends RoomCalendarFixture {
                 assertEquals(range(in, out), nights(calOfBooking(second)), ctx);
                 reclaimWins++;
             }
-            // Never two holders of the same night.
             Set<String> seen = new HashSet<>();
             for (Cal row : calOfRooms(a)) {
                 assertTrue(seen.add(row.night().toString()), "night held twice: " + ctx);

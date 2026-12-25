@@ -14,9 +14,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// setDefalutRole_test.md — "Database and concurrency" table. Real MySQL,
-// each request on its own thread / transaction / connection (latched start),
-// committed state checked afterwards. Races are repeated over fresh fixtures.
 @Tag("mysql")
 public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
     private static final int ROUNDS = 4;
@@ -51,13 +48,13 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
     void db_rejects_two_concurrent_direct_default_writes_on_separate_connections() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
             if (round > 0) freshFixture();
-            jdbc.update("UPDATE roles SET is_default = 0 WHERE is_default = 1"); // committed: no default
+            jdbc.update("UPDATE roles SET is_default = 0 WHERE is_default = 1");
             assertTrue(defaultIds().isEmpty());
 
             List<String> results = race(List.<Callable<?>>of(
                     () -> tx().execute(st -> {
                         jdbc.update("UPDATE roles SET is_default = 1 WHERE roleid = ?", viewer.getId());
-                        sleepQuietly(200); // keep the transaction open so the writes overlap
+                        sleepQuietly(200);
                         return null;
                     }),
                     () -> tx().execute(st -> {
@@ -68,9 +65,6 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
 
             assertEquals(1, results.stream().filter("OK"::equals).count(), "round " + round + " " + results);
             String failed = results.stream().filter(r -> !r.equals("OK")).findFirst().orElseThrow();
-            // InnoDB rejects the overlapping write either with a duplicate-key
-            // error on the unique guard or by rolling it back as a deadlock
-            // victim while it waits on that same index entry.
             assertTrue(Set.of("DuplicateKeyException", "DataIntegrityViolationException",
                             "CannotAcquireLockException", "DeadlockLoserDataAccessException").contains(failed),
                     "round " + round + ": loser must be rejected by the database, got " + failed);
@@ -115,14 +109,12 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
             String set = results.get(0), del = results.get(1);
 
             if (set.equals("OK")) {
-                // default change first -> delete rejected, nothing deleted
                 assertEquals("Confict", del, "round " + round);
                 assertTrue(roleExists(editor.getId()));
                 assertEquals(List.of(editor.getId()), defaultIds());
                 assertEquals(editor.getId(), roleIdOfUser(editor1.getId()));
                 assertEquals(editor.getId(), roleIdOfUser(editor2.getId()));
             } else {
-                // delete first -> selecting Editor fails
                 assertEquals("OK", del, "round " + round + " set=" + set);
                 assertEquals("NotFound", set, "round " + round);
                 assertFalse(roleExists(editor.getId()));
@@ -173,7 +165,6 @@ public class RoleDefaultConcurrencyIntegrationTest extends RoleDefaultFixture {
     void create_user_while_deleting_former_default_role() throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
             if (round > 0) freshFixture();
-            // Editor served as default, then Member took over again.
             loginAs(adminUser);
             roleService.set_default_role(editor.getId());
             roleService.set_default_role(member.getId());

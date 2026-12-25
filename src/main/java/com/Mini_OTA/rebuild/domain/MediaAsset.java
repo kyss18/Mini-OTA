@@ -13,20 +13,11 @@ import lombok.Getter;
 import lombok.Setter;
 
 
-// Bảng ảnh DÙNG CHUNG cho cả Hotel lẫn Room — KHÔNG có khoá ngoại tới
-// hotels/rooms (chỉ lưu ownerType + ownerId dạng số thô), nên module media
-// này không phụ thuộc ngược vào domain Hotel/Room, đúng yêu cầu "module
-// riêng, độc lập". Việc "ownerId này có thật và người gọi có quyền sửa
-// không" do MediaService tự tra HotelRepository/RoomRepository khi cần, chứ
-// không qua JPA relation ở entity này.
 @Entity
 @Table(name = "media_assets")
 @Getter
 @Setter
 public class MediaAsset extends BaseAuditEntity {
-    // id = UUID do MediaService sinh lúc presign (dùng luôn làm tên file
-    // trên R2) — assigned identifier, không @GeneratedValue, cùng kiểu với
-    // Province/Ward.id trong dự án này.
     @Id
     private String id;
 
@@ -37,17 +28,13 @@ public class MediaAsset extends BaseAuditEntity {
     @Column(nullable = false)
     private Long ownerId;
 
-    // THUMBNAIL (1 ảnh, thay thế khi upload mới) hay PANORAMA (nhiều ảnh,
-    // chỉ ROOM) — xem MediaKind.
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MediaKind kind;
 
-    // Đường dẫn object thật trên R2, vd. hotels/3/rooms/12/panorama/<uuid>.jpg.
     @Column(nullable = false, unique = true)
     private String objectKey;
 
-    // URL public để FE hiển thị thẳng (r2.public-base-url + "/" + objectKey).
     @Column(nullable = false)
     private String url;
 

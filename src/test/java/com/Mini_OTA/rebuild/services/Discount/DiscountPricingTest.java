@@ -18,9 +18,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md BOOK-10..16 as pure unit tests of util/DiscountPricing
-// (no Spring, no DB). The same cases also run end-to-end through POST
-// /bookings in DiscountBookingIntegrationTest.
 class DiscountPricingTest {
     private static final LocalDate D = LocalDate.of(2031, 3, 10);
 
@@ -128,7 +125,6 @@ class DiscountPricingTest {
 
     @Test
     void nightly_oneEntryPerNight_withChosenDiscount() {
-        // BOOK-16 shape: F (150k fixed) on all 4 nights, P (20%) on the 2 middle nights.
         Discounts f = discount(1, DiscountUnit.FIXED_AMOUNT, "150000", D, D.plusDays(3), a1);
         Discounts p = discount(2, DiscountUnit.PERCENT, "20", D.plusDays(1), D.plusDays(2), a1);
         RoomPrice r = DiscountPricing.priceRoom(a1, D, D.plusDays(4), List.of(f, p));

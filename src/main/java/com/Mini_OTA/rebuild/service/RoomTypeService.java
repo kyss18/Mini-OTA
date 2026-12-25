@@ -21,13 +21,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
-// Loại phòng thuộc 1 hotel (docs/modules/Room/RemakeRelationship.md,
-// docs/modules/Room/RemakeRelationshipApi.md mục 1).
-//  - Manager: CRUD loại phòng của hotel mình (hotel lấy từ user đang đăng nhập,
-//    KHÔNG BAO GIỜ từ request). Loại phòng của hotel khác -> 404 (không lộ dữ liệu).
-//  - Công khai: danh sách loại phòng của 1 hotel (kèm số phòng trống khi có
-//    checkIn/checkOut) và chi tiết 1 loại phòng.
-// Hotel.averagePrice tính lại khi tạo / đổi giá / xoá loại phòng.
 @Service
 public class RoomTypeService
         extends BaseCrudService<RoomType, Long, ReqRoomTypeDTO, ReqRoomTypeDTO, ResRoomTypeDTO, ResRoomTypeDTO>
@@ -53,15 +46,6 @@ public class RoomTypeService
         this.currentUserHotel = currentUserHotel;
     }
 
-    // ===================== Manager (BaseCrudService hooks) =====================
-    // POST   /api/manager/room-types       -> create   (inherited)
-    // PUT    /api/manager/room-types/{id}  -> update   — full replace (amenityIds
-    //                                         replaces the whole set); OVERRIDDEN to recalculate
-    //                                         averagePrice only when the price changed.
-    // DELETE /api/manager/room-types/{id}  -> delete   (inherited) — 409 while rooms/bookings remain.
-    // GET    /api/manager/room-types/{id}  -> findById (inherited)
-
-    // Scoped to the caller's hotel: another hotel's room type -> 404 (no data leak).
     @Override
     protected RoomType getEntity(Long id) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
@@ -69,8 +53,6 @@ public class RoomTypeService
                 .orElseThrow(() -> new NotFound("Room type not found"));
     }
 
-    // Hotel comes from the logged-in manager (never from the request); resolved once, then
-    // name check (409) -> amenities (400), same order as before.
     @Override
     protected RoomType toEntity(ReqRoomTypeDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();
@@ -84,14 +66,11 @@ public class RoomTypeService
         return roomType;
     }
 
-    // A new room type recalculates the hotel's averagePrice.
     @Override
     protected void afterCreate(RoomType roomType) {
         this.roomService.recalculateAveragePrice(roomType.getHotel().getId());
     }
 
-    // OVERRIDES the template: averagePrice is recalculated only when the price really changed
-    // (compareTo: 1500000 and 1500000.00 are the same price) — hooks cannot see the old price.
     @Override
     @Transactional
     public ResRoomTypeDTO update(Long id, ReqRoomTypeDTO req) {
@@ -120,7 +99,6 @@ public class RoomTypeService
         applyFields(roomType, req, resolveRoomAmenities(req.getAmenityIds()));
     }
 
-    // Still has rooms or bookings -> 409 listing every reason; nothing is cascaded.
     @Override
     protected void validateDelete(RoomType roomType) {
         Long id = roomType.getId();
@@ -138,7 +116,6 @@ public class RoomTypeService
         }
     }
 
-    // Deletable -> drop its thumbnail media too.
     @Override
     protected void beforeDelete(RoomType roomType) {
         this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
@@ -159,13 +136,11 @@ public class RoomTypeService
         return toDTO(roomType);
     }
 
-    // Unscoped paging would list every hotel's room types — use getMine().
     @Override
     public Page<ResRoomTypeDTO> findAll(Pageable pageable) {
         throw new UnsupportedOperationException("RoomTypeService.findAll(Pageable) is not supported; use getMine()");
     }
 
-    // GET /api/manager/room-types — loại phòng của hotel đang quản lý.
     @Override
     @Transactional
     public List<ResRoomTypeDTO> getMine() {
@@ -173,10 +148,6 @@ public class RoomTypeService
         return this.roomService.toRoomTypeDTOs(this.roomTypeRepository.findByHotelIdOrderByIdAsc(hotelId), null, null);
     }
 
-    // ===================== Công khai =====================
-
-    // GET /api/v1/hotels/{id}/room-types?checkIn&checkOut — availableRooms chỉ
-    // có khi gửi đủ cả 2 ngày; gửi 1 ngày hoặc checkOut <= checkIn -> 400.
     @Override
     @Transactional
     public List<ResRoomTypeDTO> getByHotel(Long hotelId, LocalDate checkIn, LocalDate checkOut) {
@@ -187,7 +158,6 @@ public class RoomTypeService
         return this.roomService.toRoomTypeDTOs(this.roomTypeRepository.findByHotelIdOrderByIdAsc(hotelId), checkIn, checkOut);
     }
 
-    // GET /api/v1/room-types/{id}?checkIn&checkOut
     @Override
     @Transactional
     public ResRoomTypeDTO getDetail(Long id, LocalDate checkIn, LocalDate checkOut) {
@@ -196,8 +166,6 @@ public class RoomTypeService
                 .orElseThrow(() -> new NotFound("Room type not found"));
         return this.roomService.toRoomTypeDTOs(List.of(roomType), checkIn, checkOut).get(0);
     }
-
-    // ===================== Helpers =====================
 
     private static void validateDates(LocalDate checkIn, LocalDate checkOut) {
         if ((checkIn == null) != (checkOut == null)) {
@@ -208,7 +176,6 @@ public class RoomTypeService
         }
     }
 
-    // Chỉ tiện nghi scope = ROOM; id không tồn tại hoặc sai scope -> 400 nêu rõ id.
     private Set<Amenities> resolveRoomAmenities(List<Long> amenityIds) {
         if (amenityIds == null || amenityIds.isEmpty()) {
             return new HashSet<>();
@@ -225,7 +192,6 @@ public class RoomTypeService
         return new HashSet<>(found);
     }
 
-    // Gán toàn bộ field từ body (thay hẳn — PUT là full replace). Boolean null = false.
     private static void applyFields(RoomType roomType, ReqRoomTypeDTO req, Set<Amenities> amenities) {
         roomType.setName(req.getName());
         roomType.setPrice(req.getPrice());

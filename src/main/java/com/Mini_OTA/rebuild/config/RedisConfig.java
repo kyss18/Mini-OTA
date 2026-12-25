@@ -26,10 +26,7 @@ import java.util.List;
 
 @Configuration
 public class RedisConfig {
-    // @Cacheable(cacheManager = REDIS_CACHE_MANAGER, ...) stores in Redis; without it @Cacheable goes to
-    // the @Primary Caffeine manager (CacheConfig).
     public static final String REDIS_CACHE_MANAGER = "cacheManager";
-    // Provinces / wards (LocationService). Keys: location:provinces:all, location:wards:{provinceId}.
     public static final String PROVINCES = "provinces";
     public static final String WARDS = "wards";
 
@@ -61,7 +58,6 @@ public class RedisConfig {
                 .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(new GenericJackson2JsonRedisSerializer(redisObjectMapper())));
 
-        // SCAN (not KEYS) for @CacheEvict(allEntries = true).
         RedisCacheWriter writer = RedisCacheWriter.nonLockingRedisCacheWriter(factory, BatchStrategies.scan(100));
         return RedisCacheManager.builder(writer)
                 .cacheDefaults(config)
@@ -70,9 +66,7 @@ public class RedisConfig {
                 .build();
     }
 
-    // Typed serializer -> plain JSON list (no @class), readable in redis-cli and safe for List.of()/toList() results.
     private RedisCacheConfiguration locationCache(Duration ttl, Class<?> itemType) {
-        // Jackson 3 (tools.jackson) — the Jackson 2 serializers are deprecated in Spring Data Redis 4.
         tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
         tools.jackson.databind.JavaType listType = mapper.getTypeFactory().constructCollectionType(List.class, itemType);
         return RedisCacheConfiguration.defaultCacheConfig()

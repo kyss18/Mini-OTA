@@ -15,10 +15,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
-// Body của POST /api/manager/room-types và PUT /api/manager/room-types/{id}
-// (PUT = thay toàn bộ). KHÔNG có hotelId/id/audit/averagePrice — client gửi
-// thì Jackson bỏ qua (field lạ). Setter tự trim chuỗi (rỗng sau trim = null)
-// và khử trùng danh sách TRƯỚC khi Bean Validation chạy.
 @Getter
 public class ReqRoomTypeDTO {
     @NotBlank(message = "name is required")
@@ -35,7 +31,6 @@ public class ReqRoomTypeDTO {
     @Max(value = 20, message = "capacity must be between 1 and 20")
     private Integer capacity;
 
-    // null = false (service gán mặc định)
     private Boolean allowSmoking;
     private Boolean allowPets;
     private Boolean cancellationPolicy;
@@ -46,7 +41,6 @@ public class ReqRoomTypeDTO {
     @Size(max = 500, message = "thumbnail must be at most 500 characters")
     private String thumbnail;
 
-    // Chỉ nhận tiện nghi scope = ROOM; id lạ / sai scope -> 400 ở service.
     private List<Long> amenityIds = new ArrayList<>();
 
     public void setName(String name) {
@@ -81,7 +75,6 @@ public class ReqRoomTypeDTO {
         this.thumbnail = trimToNull(thumbnail);
     }
 
-    // Khử trùng + bỏ null; null/[] = không có tiện nghi nào.
     public void setAmenityIds(List<Long> amenityIds) {
         this.amenityIds = amenityIds == null ? new ArrayList<>()
                 : new ArrayList<>(new LinkedHashSet<>(amenityIds.stream().filter(Objects::nonNull).toList()));

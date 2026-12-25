@@ -26,8 +26,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Cron job: docs/modules/scheduler/Cronbookingremake.md — quét booking hết
-// hạn, 1 booking lỗi không chặn cả lượt.
 @ExtendWith(MockitoExtension.class)
 public class BookingSchedulerTest {
     @Mock
@@ -88,10 +86,6 @@ public class BookingSchedulerTest {
         verify(bookingExpirationService).reconcile(second);
     }
 
-    // Room calendar (docs/modules/Booking/RoomCalendar.md mục 4): booking hết hạn
-    // bị cron huỷ thì các đêm của nó được trả lại (release). Dùng
-    // BookingExpirationService + CaptureTransactionService thật, chỉ mock repo,
-    // Stripe và RoomCalendarService.
     @Test
     void cancelExpiredBookings_expiredWithoutIntent_releasesRoomCalendar() throws Exception {
         BookingRepository bookingRepository = org.mockito.Mockito.mock(BookingRepository.class);

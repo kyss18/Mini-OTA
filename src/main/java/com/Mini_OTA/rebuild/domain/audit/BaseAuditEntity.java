@@ -6,7 +6,6 @@ import jakarta.persistence.PreUpdate;
 
 import java.time.Instant;
 
-// Audit đầy đủ: tạo + sửa lần cuối (UML/OOP/Audit.drawio, Page-1).
 @MappedSuperclass
 public abstract class BaseAuditEntity extends BaseCreatedEntity {
 
@@ -24,7 +23,6 @@ public abstract class BaseAuditEntity extends BaseCreatedEntity {
         return updatedBy;
     }
 
-    // Không gắn @PrePersist: được gọi qua callback của BaseCreatedEntity.
     @Override
     protected void onCreate() {
         super.onCreate();
@@ -37,8 +35,6 @@ public abstract class BaseAuditEntity extends BaseCreatedEntity {
         touch();
     }
 
-    // Bump updatedAt/updatedBy thủ công cho trường hợp @PreUpdate không chạy,
-    // vd. chỉ đổi collection @ManyToMany (entity không "dirty").
     public void touch() {
         this.updatedAt = Instant.now();
         this.updatedBy = currentActor();

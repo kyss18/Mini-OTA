@@ -40,10 +40,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// docs/modules/Booking/Idempotency.md trên MySQL thật: khoá room FOR UPDATE,
-// UNIQUE idempotency_key và các request song song (mỗi request 1 thread + 1
-// transaction commit thật). Không @Transactional — tự xoá dữ liệu ở @AfterEach.
-// Thread không có JWT -> đi luồng khách vãng lai.
 @SpringBootTest
 @Tag("mysql")
 public class BookingIdempotencyIntegrationTest {
@@ -63,8 +59,6 @@ public class BookingIdempotencyIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
-    // Elasticsearch is not used by booking; mocked so the context starts
-    // without a search server on :9200 (same as RoomCalendarFixture).
     @MockitoBean
     private com.Mini_OTA.rebuild.search.repository.HotelSearchRepository hotelSearchRepository;
     @MockitoBean(name = "checkElasticsearch")
@@ -77,7 +71,6 @@ public class BookingIdempotencyIntegrationTest {
 
     @AfterEach
     void cleanUp() {
-        // room_calendar rows reference booking_rooms (docs/modules/Booking/RoomCalendar.md).
         for (Long roomId : roomIds) {
             jdbc.update("DELETE FROM room_calendar WHERE room_id = ?", roomId);
         }
@@ -99,7 +92,6 @@ public class BookingIdempotencyIntegrationTest {
         hotel = hotelRepository.save(hotel);
         hotelIds.add(hotel.getId());
 
-        // Giá/đêm, sức chứa, chính sách nằm ở RoomType (thuộc hotel).
         RoomType type = new RoomType();
         type.setName("IT Type " + UUID.randomUUID());
         type.setPrice(new BigDecimal("1000000"));
@@ -137,7 +129,6 @@ public class BookingIdempotencyIntegrationTest {
         return dto;
     }
 
-    // Chạy các task cùng lúc, trả về kết quả hoặc exception của từng task.
     private List<Object> race(List<Callable<Object>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch start = new CountDownLatch(1);
@@ -164,8 +155,6 @@ public class BookingIdempotencyIntegrationTest {
         }
     }
 
-    // Double-click / retry song song cùng key -> đúng 1 booking (201), các
-    // request còn lại nhận lại chính booking đó (200), không có 409.
     @Test
     void sameKeyConcurrently_createsOneBookingAndReplaysIt() throws Exception {
         Room room = newRoom();
@@ -192,7 +181,6 @@ public class BookingIdempotencyIntegrationTest {
         }
         assertEquals(1, created);
         assertTrue(bookingRepository.findByIdempotencyKey(key).isPresent());
-        // Replays never add calendar rows: one set of nights (40, 41).
         assertEquals(2, calendarRows(room));
     }
 
@@ -201,7 +189,6 @@ public class BookingIdempotencyIntegrationTest {
         return n == null ? 0 : n;
     }
 
-    // Khác key, cùng phòng/ngày -> khoá room xếp hàng: 1 thắng (201), còn lại 409.
     @Test
     void differentKeysSameRoomConcurrently_onlyOneBooks() throws Exception {
         Room room = newRoom();
@@ -219,8 +206,6 @@ public class BookingIdempotencyIntegrationTest {
         assertEquals(WORKERS - 1, conflicts, "results: " + results);
     }
 
-    // Cùng key nhưng khác phòng (bug FE) chạy song song: không tranh cùng
-    // khoá room -> 1 insert thắng, cái còn lại đụng UNIQUE -> đọc lại -> 422.
     @Test
     void sameKeyDifferentRoomsConcurrently_secondGets422() throws Exception {
         Room roomA = newRoom();
@@ -235,9 +220,6 @@ public class BookingIdempotencyIntegrationTest {
         assertEquals(1, results.stream().filter(r -> r instanceof UnprocessableEntity).count(), "results: " + results);
     }
 
-    // Pending đã hết hạn (cron chưa kịp huỷ) không chặn booking mới. Lịch phòng
-    // (room_calendar.expires_at) là thứ chặn ngày nên hết hạn cả ở đó; booking
-    // mới thu hồi các đêm đó (RoomCalendar.md mục 3).
     @Test
     void expiredPendingDoesNotBlockNewBooking() {
         Room room = newRoom();
@@ -267,7 +249,6 @@ public class BookingIdempotencyIntegrationTest {
         assertTrue(first.created());
         assertFalse(second.created());
         assertEquals(first.booking().getBookingId(), second.booking().getBookingId());
-        // Replay does not add calendar rows.
         assertEquals(2, calendarRows(room));
     }
 }

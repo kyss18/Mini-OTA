@@ -19,7 +19,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SqlSyntaxErrorHandlerTest {
     @RestController
     static class FailingController {
-        // Same nesting as a repository call: Spring exception -> (Hibernate) -> SQLSyntaxErrorException.
         @GetMapping("/fail")
         String fail() {
             throw new InvalidDataAccessResourceUsageException("could not execute [select * from rooms]",

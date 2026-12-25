@@ -9,8 +9,6 @@ import lombok.Setter;
 import java.util.HashSet;
 import java.util.Set;
 
-// @Getter/@Setter thay @Data: View nằm trong Set<View> của Room, hashCode của
-// @Data sẽ đi vòng qua rooms.
 @Entity
 @Table(name="views")
 @Getter

@@ -12,11 +12,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// docs/modules/Booking/RoomCalendarTest.md — H (MIG), real MySQL.
-// Legacy bookings are inserted without calendar rows (as before the table
-// existed), then RoomCalendarBackfill.run() is called directly. The backfill
-// scans the whole database (INSERT IGNORE, idempotent); assertions only look
-// at this fixture's rooms.
 class RoomCalendarBackfillIntegrationTest extends RoomCalendarFixture {
 
     @Autowired
@@ -49,9 +44,7 @@ class RoomCalendarBackfillIntegrationTest extends RoomCalendarFixture {
     @Test
     @DisplayName("MIG-02 Pending not expired -> expires_at = expirationTime (with and without booking_room_nights)")
     void mig02_pendingNotExpired() throws Exception {
-        // Legacy booking without booking_room_nights: nights generated from check_in..check_out-1.
         Booking legacy = insertLegacyBooking(D, D.plusDays(2), PaymentStatus.Pending, LocalDateTime.now().plusHours(1), a);
-        // Booking with booking_room_nights (created through the API), calendar rows removed.
         Long withNights = book(D, D.plusDays(3), b);
         jdbc.update("DELETE FROM room_calendar WHERE room_id = ?", b.getId());
 

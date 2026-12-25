@@ -7,9 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-// PUT /api/v1/discounts/{id} (docs/modules/Discount/DISCOUNT_API.md mục 3.4).
-// Body giống POST, gửi đủ field. hotelId (nếu có) bị bỏ qua — discount không
-// đổi hotel được. Validation do DiscountService làm (lỗi luôn là mảng chuỗi).
 @Data
 public class ReqUpdateDiscountDTO {
     private Long hotelId;

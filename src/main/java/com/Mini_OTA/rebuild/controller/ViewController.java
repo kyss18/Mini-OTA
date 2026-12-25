@@ -44,7 +44,6 @@ public class ViewController {
 
         return ResponseEntity.ok(this.viewService.update(reqUpdateViewDTO.getId(), reqUpdateViewDTO));
     }
-    // Public — cùng lý do ở AmenityController.get
     @GetMapping("/view")
     @ResponseBody
     @ApiMessage("Get all views")

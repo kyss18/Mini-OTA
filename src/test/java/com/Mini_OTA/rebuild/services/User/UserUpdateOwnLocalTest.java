@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @Transactional
@@ -45,8 +44,6 @@ public class UserUpdateOwnLocalTest {
         try (MockedStatic<JwtUtils> jwtMock =
 
                      Mockito.mockStatic(JwtUtils.class)) {
-
-            // JwtUtils giả vờ current user id = 1
 
             jwtMock.when(JwtUtils::getIdUserLogin)
                     .thenReturn(1L);

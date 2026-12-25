@@ -11,8 +11,6 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-// CrudServicesTest.md §7 — ReviewService, /api/v1/reviews/{id}, /api/v1/hotels/{id}/reviews,
-// /api/v1/rooms/{id}/reviews.
 @Tag("mysql")
 class ReviewCrudTest extends CrudFixture {
 
@@ -31,7 +29,6 @@ class ReviewCrudTest extends CrudFixture {
         return newUser(seededRole("ROLE_ADMIN"), null);
     }
 
-    // A user whose id is <= 127 (Long cache range): inserted with an explicit free id.
     private User userWithSmallId() {
         List<Long> taken = jdbc.queryForList("SELECT id FROM users WHERE id < 128", Long.class);
         Long free = null;
@@ -86,7 +83,6 @@ class ReviewCrudTest extends CrudFixture {
         assertEquals(5, count("SELECT rating FROM reviews WHERE id = ?", review.getId()));
     }
 
-    // [BUG] fixed by the refactor (Objects.equals instead of Long reference compare).
     @Test
     void RV_04_ownerUpdates_userIdAbove127_succeeds() throws Exception {
         assertTrue(customer.getId() > 127, "fixture user ids are expected above 127, was " + customer.getId());

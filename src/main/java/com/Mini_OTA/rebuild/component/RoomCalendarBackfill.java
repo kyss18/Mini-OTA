@@ -16,17 +16,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-// Backfill room_calendar from bookings created before the table existed
-// (docs/modules/Booking/RoomCalendar.md section 7). Called from StartupRunner.run
-// after Hibernate has created the table (like DiscountSchemaCleanup). Idempotent:
-// rows already owned by the same booking_room are skipped, and INSERT IGNORE
-// never overwrites a row of another booking. MySQL-specific SQL, one transaction.
-// "now" comes from the JVM clock so it matches every other expires_at comparison.
 @Component
 public class RoomCalendarBackfill {
     private static final Logger log = LoggerFactory.getLogger(RoomCalendarBackfill.class);
 
-    // Bookings that still hold their rooms: PROCESSING / Completed, or Pending not expired yet.
     private static final String ACTIVE_BOOKING = """
             (b.payment_status IN ('PROCESSING','Completed')
                OR (b.payment_status = 'Pending' AND b.expiration_time > ?))
@@ -55,7 +48,6 @@ public class RoomCalendarBackfill {
         Timestamp nowTs = Timestamp.valueOf(now);
         List<Row> rows = new ArrayList<>();
 
-        // 1. Bookings with per-night snapshots (booking_room_nights).
         for (Map<String, Object> r : jdbcTemplate.queryForList("""
                 SELECT br.room_id AS roomId, n.night_date AS night, br.id AS bookingRoomId,
                        CASE WHEN b.payment_status = 'Pending' THEN b.expiration_time ELSE NULL END AS expiresAt
@@ -71,8 +63,6 @@ public class RoomCalendarBackfill {
                     toLong(r.get("bookingRoomId")), toLocalDateTime(r.get("expiresAt"))));
         }
 
-        // 2. Legacy bookings without booking_room_nights: nights generated from
-        //    check_in .. check_out - 1. Only booking_rooms with no calendar row yet.
         for (Map<String, Object> r : jdbcTemplate.queryForList("""
                 SELECT br.room_id AS roomId, br.id AS bookingRoomId, b.check_in AS checkIn, b.check_out AS checkOut,
                        CASE WHEN b.payment_status = 'Pending' THEN b.expiration_time ELSE NULL END AS expiresAt
@@ -92,7 +82,6 @@ public class RoomCalendarBackfill {
         if (rows.isEmpty()) {
             return;
         }
-        // Same (room_id, night_date) order as RoomCalendarService.hold.
         rows.sort(Comparator.comparing(Row::roomId).thenComparing(Row::night));
 
         int[] counts = jdbcTemplate.batchUpdate(
@@ -107,7 +96,6 @@ public class RoomCalendarBackfill {
         int inserted = 0;
         for (int i = 0; i < counts.length; i++) {
             if (counts[i] == 0) {
-                // Already held by another booking (pre-existing double booking): keep the first one.
                 Row row = rows.get(i);
                 log.warn("RoomCalendarBackfill: room {} night {} already held by another booking, skipped booking_room {}",
                         row.roomId(), row.night(), row.bookingRoomId());

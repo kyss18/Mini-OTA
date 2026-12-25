@@ -35,7 +35,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// PanoramaScene.roomType luôn = room.roomType; null với scene cấp hotel.
 @ExtendWith(MockitoExtension.class)
 class TourSceneRoomTypeTest {
     @Mock private PanoramaSceneRepository sceneRepository;
@@ -98,7 +97,6 @@ class TourSceneRoomTypeTest {
         assertNull(scene.getRoomType());
     }
 
-    // Scene tạo trước khi có cột room_type_id được bù lúc khởi động.
     @Test
     void ensureAllScenes_backfillsRoomTypeOfOldScene_andTourReturnsIt() {
         MediaAsset media = panorama(MediaOwnerType.ROOM, 10L);

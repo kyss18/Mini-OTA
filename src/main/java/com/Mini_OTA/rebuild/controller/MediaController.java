@@ -24,10 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
-// Module ảnh (media) độc lập với HotelController/RoomController — chỉ biết
-// ownerType + ownerId, không đụng gì tới domain Hotel/Room. Quyền hạn vẫn
-// tái dùng ĐÚNG permission hiện có của hotel/room (xem
-// MediaService.assertCanEdit) để không mở thêm lỗ hổng bảo mật nào.
 @RestController
 @RequestMapping("/api/v1/media")
 public class MediaController {
@@ -51,10 +47,6 @@ public class MediaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(mediaService.confirm(req));
     }
 
-    // Public — xem ảnh hotel/room không cần đăng nhập, giống GET
-    // /hotels/**, /rooms/** (xem SecurityConfig.PUBLIC_GET_ENDPOINTS, đã
-    // thêm "/api/v1/media" vào đó). kind bỏ trống = trả tất cả (thumbnail +
-    // panorama), truyền kind để lọc riêng từng loại.
     @GetMapping
     public ResponseEntity<List<MediaAsset>> list(
             @RequestParam MediaOwnerType ownerType,
@@ -68,15 +60,10 @@ public class MediaController {
     @ApiMessage("Delete a media asset")
     public ResponseEntity<Void> delete(@PathVariable("id") String id,
                                        @RequestParam(defaultValue = "false") boolean cascade) throws Exception {
-        // cascade=false + ảnh đang được dùng (vd. hotspot trỏ tới) -> 409 kèm
-        // danh sách; cascade=true -> xoá luôn phần phụ thuộc. Xem MediaService.delete.
         mediaService.delete(id, cascade);
         return ResponseEntity.ok().build();
     }
 
-    // Công cụ dọn dữ liệu cũ: ảnh của hotel/room ĐÃ BỊ XOÁ từ trước khi xoá chủ biết dọn
-    // ảnh (xem MediaService.deleteAllOfOwner). Chỉ admin (quyền xoá mọi khách sạn).
-    // GET chỉ liệt kê để xem trước; DELETE mới xoá dòng DB + file R2 (không hoàn tác).
     @GetMapping("/orphans")
     @PreAuthorize("hasAuthority('HOTEL_DELETE_ALL')")
     @ApiMessage("List orphaned media assets")

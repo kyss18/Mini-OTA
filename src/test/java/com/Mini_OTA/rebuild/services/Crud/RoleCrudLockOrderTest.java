@@ -21,9 +21,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
-// CrudServicesTest.md RO-20 [!] — pure Mockito (no Spring context, runs with -PunitOnly):
-// RoleService.delete must lock the DEFAULT role row first, then the role being deleted
-// (same order as set_default_role / UserService.create), and only then reassign + delete.
 class RoleCrudLockOrderTest {
 
     @AfterEach
@@ -73,7 +70,6 @@ class RoleCrudLockOrderTest {
         order.verify(roleRepository).findByIdForUpdate(30L);
         order.verify(userRepository).reassignRole(target, def);
         order.verify(roleRepository).delete(target);
-        // The inherited (unlocked) lookup must not be used.
         verify(roleRepository, never()).findRoleById(anyLong());
         verify(roleRepository, never()).findById(any());
     }

@@ -29,12 +29,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// CrudServicesTest.md §11:
-//   BASE-07 — an exception thrown by afterCreate / afterUpdate / afterDelete rolls the WHOLE
-//             operation back (real Spring @Transactional proxy, real MySQL). A test-only
-//             BaseCrudService over ViewRepository is registered for this.
-//   BASE-10 — the Spring context starts and every controller receives the right service
-//             (through its <X>Crud interface).
 @Tag("mysql")
 @SpringBootTest
 @Import(BaseCrudContextTest.FailingConfig.class)
@@ -52,7 +46,6 @@ class BaseCrudContextTest {
 
     private String tag;
 
-    // ---- test-only service: every after* hook can be switched to throw ----
     public static class FailingViewService extends BaseCrudService<View, Long, String, String, View, View> {
         boolean failAfterCreate, failAfterUpdate, failAfterDelete;
 
@@ -120,7 +113,6 @@ class BaseCrudContextTest {
         jdbc.update("DELETE FROM views WHERE name LIKE 'CRUDIT\\_B07\\_%'");
     }
 
-    // Hook flags must be set on the TARGET: a CGLIB proxy has its own (unused) copy of the fields.
     private FailingViewService target() {
         return org.springframework.test.util.AopTestUtils.getTargetObject(failing);
     }
@@ -132,8 +124,6 @@ class BaseCrudContextTest {
     private long viewsNamed(String n) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM views WHERE name = ?", Long.class, n);
     }
-
-    // ------------------------------------------------------------------ BASE-07
 
     @Test
     void BASE_07_afterCreateThrows_rollsBack() {
@@ -170,8 +160,6 @@ class BaseCrudContextTest {
         assertThrows(BadRequestException.class, () -> failing.delete(id));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM views WHERE id = ?", Long.class, id), "delete must be rolled back");
     }
-
-    // ------------------------------------------------------------------ BASE-10
 
     private void assertWired(Class<?> controllerType, String field, Class<?> crudInterface, Class<?> serviceType) throws Exception {
         Object controller = context.getBean(controllerType);

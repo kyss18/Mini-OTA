@@ -21,13 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// CrudServicesTest.md §11 BASE-01..09 — pure Mockito, no Spring context (runs with -PunitOnly).
-// A recording subclass of BaseCrudService logs every hook call; the repository is a mock that
-// logs save / delete into the same journal, so the exact order of the template is asserted.
-// BASE-07 (rollback) and BASE-10 (context wiring) need Spring: BaseCrudContextTest.
 class BaseCrudServiceTest {
 
-    // ---- tiny domain for the template ----
     static final class Item {
         Long id;
         String name;
@@ -54,7 +49,6 @@ class BaseCrudServiceTest {
     private final JpaRepository<Item, Long> repository = mock(JpaRepository.class);
     private final List<String> journal = new ArrayList<>();
 
-    // Overrides EVERY optional hook and records it; each can be told to throw.
     class RecordingService extends BaseCrudService<Item, Long, CreateReq, UpdateReq, WriteRes, ReadRes> {
         RuntimeException failValidateCreate, failValidateUpdate, failValidateDelete, failValidateRead;
         RuntimeException failAfterCreate, failAfterUpdate, failAfterDelete;
@@ -141,7 +135,6 @@ class BaseCrudServiceTest {
         }
     }
 
-    // Overrides ONLY the abstract mapping methods (BASE-09).
     class MinimalService extends BaseCrudService<Item, Long, CreateReq, UpdateReq, WriteRes, ReadRes> {
         MinimalService(JpaRepository<Item, Long> repo) {
             super(repo);
@@ -236,8 +229,6 @@ class BaseCrudServiceTest {
         verify(repository, never()).deleteById(any());
     }
 
-    // BASE-07 at unit level: an after* failure propagates out of the template (so the
-    // surrounding @Transactional rolls back — proven against MySQL in BaseCrudContextTest).
     @Test
     void BASE_07_afterHookThrows_exceptionPropagates_noResponseBuilt() {
         service.failAfterCreate = new BadRequestException("after create");

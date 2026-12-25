@@ -9,8 +9,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// RemakeRelationShipTest.md mục 5 (Amenities) + RemakeRelationshipApi.md mục 3
-// (PUT /api/manager/hotel/amenities).
 @Tag("mysql")
 class AmenityApiIntegrationTest extends RoomFixture {
 
@@ -23,8 +21,6 @@ class AmenityApiIntegrationTest extends RoomFixture {
         if (scope != null) m.put("scope", scope);
         return m;
     }
-
-    // ------------------------------------------------------------------ admin CRUD
 
     @Test
     void adminCrud_createReadUpdateDelete() throws Exception {
@@ -94,7 +90,6 @@ class AmenityApiIntegrationTest extends RoomFixture {
 
     @Test
     void create_sameNameInOtherScope_isAllowed() throws Exception {
-        // roomWifi (ROOM) có sẵn -> cùng tên ở HOTEL vẫn tạo được.
         Resp r = post(URL, admin, amenityBody(roomWifi.getName(), "HOTEL"));
         assertStatus(201, r);
         assertEquals("HOTEL", r.data().get("scope").asText());
@@ -150,8 +145,6 @@ class AmenityApiIntegrationTest extends RoomFixture {
         assertEquals(List.of(hotelA.getId()), ids(h.data().get("hotelIds")));
         assertEquals(0, count("SELECT COUNT(*) FROM hotel_amenities WHERE hotel_id = ?", hotelA.getId()));
     }
-
-    // ------------------------------------------------------------------ hotel amenities
 
     @Test
     void setHotelAmenities_acceptsHotelScope_andReplacesWholeSet() throws Exception {

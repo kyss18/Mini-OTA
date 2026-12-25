@@ -46,10 +46,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Booking/RoomCalendarTest.md — unit (Mockito) side of CAL / LIFE /
-// LATE / READ: RoomCalendarService against a mocked repository, and the callers
-// (BookingService SePay, CaptureTransactionService, RoomService) against a
-// mocked RoomCalendarService. The DB side is in RoomCalendar*IntegrationTest.
 class RoomCalendarLocalTest {
     private static final LocalDate D = LocalDate.now().plusDays(20);
 
@@ -86,8 +82,6 @@ class RoomCalendarLocalTest {
         row.setId(new RoomCalendarId(roomId, night));
         return row;
     }
-
-    // ------------------------------------------------------------------ RoomCalendarService
 
     @Nested
     @ExtendWith(MockitoExtension.class)
@@ -146,7 +140,6 @@ class RoomCalendarLocalTest {
         @Test
         @DisplayName("LIFE-03 confirm: true when every room x night was updated")
         void confirm_allRows_true() {
-            // Rooms given unsorted: they are locked in id order (same as createLocked).
             Booking booking = booking(PaymentStatus.Pending, D, D.plusDays(3), room(2), room(1));
             when(repository.confirmByBookingRoomIds(List.of(70L, 71L))).thenReturn(6);
 
@@ -194,7 +187,6 @@ class RoomCalendarLocalTest {
             when(repository.findExpiredIds(List.of(1L), D, D.plusDays(2), now)).thenReturn(List.of(
                     new RoomCalendarId(1L, D), new RoomCalendarId(1L, D.plusDays(1))));
             when(repository.deleteExpiredById(1L, D, now)).thenReturn(1);
-            // Row became active again between SELECT and DELETE (guard in the DELETE) -> not counted.
             when(repository.deleteExpiredById(1L, D.plusDays(1), now)).thenReturn(0);
 
             assertEquals(1, service.reclaimExpired(List.of(1L), D, D.plusDays(2), now));
@@ -210,8 +202,6 @@ class RoomCalendarLocalTest {
             verifyNoInteractions(repository);
         }
     }
-
-    // ------------------------------------------------------------------ BookingService (SePay)
 
     @Nested
     @ExtendWith(MockitoExtension.class)
@@ -326,8 +316,6 @@ class RoomCalendarLocalTest {
         }
     }
 
-    // ------------------------------------------------------------------ CaptureTransactionService
-
     @Nested
     @ExtendWith(MockitoExtension.class)
     class Capture {
@@ -423,8 +411,6 @@ class RoomCalendarLocalTest {
         }
     }
 
-    // ------------------------------------------------------------------ RoomService (read API)
-
     @Nested
     @ExtendWith(MockitoExtension.class)
     class Read {
@@ -448,7 +434,6 @@ class RoomCalendarLocalTest {
             LocalDate maxDate = LocalDate.now().plusMonths(2);
             when(roomRepository.findAllById(anyList())).thenReturn(List.of(room(1), room(2)));
             LocalDate base = minDate.plusDays(8);
-            // 8->10 and 10->12 on room 1 (unsorted on purpose) + a gap, room 2 free.
             when(roomCalendarService.findActive(anyList(), eq(minDate), eq(maxDate), any())).thenReturn(List.of(
                     row(1, base.plusDays(3)), row(1, base), row(1, base.plusDays(1)), row(1, base.plusDays(2)),
                     row(1, base.plusDays(6))));

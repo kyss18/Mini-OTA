@@ -15,12 +15,6 @@ import org.springframework.data.elasticsearch.annotations.Setting;
 import org.springframework.data.elasticsearch.annotations.WriteTypeHint;
 import org.springframework.data.elasticsearch.core.geo.GeoPoint;
 
-// Search-side copy of a Hotel, stored in the Elasticsearch index "hotels".
-// MySQL stays the source of truth; this document is rebuilt from the saved
-// Hotel entity via HotelsDocuments.from(hotel).
-// storeIdInSource = false: the id lives only in ES "_id", not duplicated in _source.
-// writeTypeHint = FALSE: don't write the "_class" field into each document.
-// Analyzers/normalizer live in resources/elasticsearch/hotels-settings.json.
 @Data
 @Document(indexName = "hotels", storeIdInSource = false, writeTypeHint = WriteTypeHint.FALSE)
 @Setting(settingPath = "/elasticsearch/hotels-settings.json")
@@ -29,17 +23,9 @@ public class HotelsDocuments {
     @Id
     private String id;
 
-    // Numeric copy of the id for tie-break sorting (string _id sorts "10" before "2").
     @Field(type = FieldType.Long)
     private Long hotelId;
 
-    // Every name field is lowercased AND accent-folded (asciifolding), so
-    // "ho guom", "Hồ Gươm" and "HỒ GƯƠM" all match "Khách sạn Hồ Gươm".
-    // name          : full text (typo matching)
-    // name.keyword  : whole name lowercased + folded -> exact match, "starts with", sorting
-    // name.prefix   : edge n-grams of every word at index time, plain folded
-    //                 words at search time -> matches the beginning of any word
-    // Changing these needs POST /api/v1/dev/hotels/index/rebuild.
     @MultiField(
             mainField = @Field(type = FieldType.Text, analyzer = "name_folded"),
             otherFields = {
@@ -49,14 +35,12 @@ public class HotelsDocuments {
             })
     private String name;
 
-    // First word of the name, lowercased + folded -> typo (fuzzy) matching.
     @Field(type = FieldType.Keyword, normalizer = "lowercase_normalizer")
     private String nameFirstWord;
 
     @Field(type = FieldType.Text)
     private String address;
 
-    // Ward/Province ids are String codes in this codebase, so Keyword (exact match).
     @Field(type = FieldType.Keyword)
     private String wardId;
 
@@ -72,8 +56,6 @@ public class HotelsDocuments {
     @GeoPointField
     private GeoPoint location;
 
-    // Static factory: map a saved (MySQL) Hotel to its search document.
-    // Call it inside the transaction so the lazy ward/province are still loadable.
     public static HotelsDocuments from(Hotel h) {
         HotelsDocuments d = new HotelsDocuments();
         d.setId(String.valueOf(h.getId()));
@@ -93,7 +75,6 @@ public class HotelsDocuments {
             }
         }
 
-        // Hotel stores lat/lng as String; only set location when both parse.
         Double lat = toDouble(h.getLatitude());
         Double lon = toDouble(h.getLongitude());
         if (lat != null && lon != null) {

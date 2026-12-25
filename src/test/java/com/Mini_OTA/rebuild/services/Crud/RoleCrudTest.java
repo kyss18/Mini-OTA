@@ -17,11 +17,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 
-// CrudServicesTest.md §2 — RoleService, /api/v1/roles. Smaller level = more privilege.
-// Caller = fixture `admin` (level 2, every permission). Lock order (RO-20) is checked in
-// RoleCrudLockOrderTest (pure Mockito).
-//
-// The default role is global: the real default is un-flagged for the test and restored after.
 @Tag("mysql")
 class RoleCrudTest extends CrudFixture {
     private static final String URL = "/api/v1/roles";
@@ -83,8 +78,6 @@ class RoleCrudTest extends CrudFixture {
         return Boolean.parseBoolean(String.valueOf(v));
     }
 
-    // ------------------------------------------------------------------ create
-
     @Test
     void RO_01_createLevel3_succeeds() throws Exception {
         Resp r = post(URL, admin, createBody("L3", 3, List.of(permId("WISHLIST_READ"))));
@@ -127,8 +120,6 @@ class RoleCrudTest extends CrudFixture {
         assertEquals(0, rolesNamed(uname("BadPerm")));
     }
 
-    // ------------------------------------------------------------------ update
-
     @Test
     void RO_07_updateLevel3_onlyDescription_levelAndActiveKept() throws Exception {
         Role role = newRole("U7", 3, "WISHLIST_READ");
@@ -166,8 +157,6 @@ class RoleCrudTest extends CrudFixture {
         assertEquals(4, ((Number) roleRow(role.getId()).get("level")).intValue());
     }
 
-    // ------------------------------------------------------------------ read
-
     @Test
     void RO_11_read_includesPermissions() throws Exception {
         Role role = newRole("R11", 30, "WISHLIST_READ", "VIEW_READ");
@@ -183,8 +172,6 @@ class RoleCrudTest extends CrudFixture {
         assertError(404, "Role not found", get(URL + "/987654321", admin));
         assertError(404, "Role not found", patch(URL + "/987654321", admin, Map.of("description", "x")));
     }
-
-    // ------------------------------------------------------------------ delete
 
     @Test
     void RO_13_deleteEqualOrHigherLevel_returns403() throws Exception {
@@ -213,7 +200,7 @@ class RoleCrudTest extends CrudFixture {
 
     @Test
     void RO_16_defaultHasHigherPrivilegeThanDeleted_returns409() throws Exception {
-        Role role = newRole("D16", 45, "WISHLIST_READ"); // default is level 40 (< 45 = more privilege)
+        Role role = newRole("D16", 45, "WISHLIST_READ");
         User u = newUser(role, null);
         assertError(409, "higher privilege", delete(URL + "/" + role.getId(), admin));
         assertTrue(roleExists(role.getId()));
@@ -222,7 +209,7 @@ class RoleCrudTest extends CrudFixture {
 
     @Test
     void RO_17_defaultHasPermissionDeletedLacks_returns409() throws Exception {
-        Role role = newRole("D17", 30, "VIEW_READ"); // default has WISHLIST_READ
+        Role role = newRole("D17", 30, "VIEW_READ");
         assertError(409, "grants permissions", delete(URL + "/" + role.getId(), admin));
         assertTrue(roleExists(role.getId()));
     }
@@ -254,8 +241,6 @@ class RoleCrudTest extends CrudFixture {
         assertFalse(roleExists(role.getId()));
         assertEquals(List.of(defaultRole.getId()), jdbc.queryForList("SELECT roleid FROM roles WHERE is_default = 1", Long.class));
     }
-
-    // RO-20 (lock order) -> RoleCrudLockOrderTest.
 
     @Test
     void RO_21_deleteAndSetDefaultConcurrently_noDeadlock_consistent() throws Exception {

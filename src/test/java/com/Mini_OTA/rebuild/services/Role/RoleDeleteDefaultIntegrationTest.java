@@ -18,9 +18,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// setDefalutRole_test.md — "Delete role" table (rollback row lives in
-// RoleDefaultRollbackIntegrationTest). DELETE /api/v1/roles/{id} through the
-// real security chain.
 @Tag("mysql")
 public class RoleDeleteDefaultIntegrationTest extends RoleDefaultFixture {
 
@@ -95,7 +92,6 @@ public class RoleDeleteDefaultIntegrationTest extends RoleDefaultFixture {
 
     @Test
     void lower_ranked_fallback_that_grants_a_missing_permission_is_rejected() throws Exception {
-        // Editor (L3) loses WISHLIST_READ; Member (L4, ranks lower) still grants it.
         tx().executeWithoutResult(s -> {
             Role e = roleRepository.findById(editor.getId()).orElseThrow();
             Set<Permission> perms = new HashSet<>(e.getPermissions());

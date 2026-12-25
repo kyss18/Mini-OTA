@@ -51,24 +51,6 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// Shared fixture for docs/modules/Refactor/CrudServicesTest.md (9 CRUD services + CM-*).
-//
-// Real MySQL (application.properties / .env) + Redis, MockMvc with real JWTs
-// (JwtUtils.createAccessToken): security filter chain, @PreAuthorize,
-// Global_exception and FormatResponse all run. No @Transactional: every request
-// commits; everything this fixture (or the API under test) creates carries the
-// CRUDIT_ / crudit. prefix and is purged before and after each test.
-//
-// External systems are mocked and verified:
-//   - Elasticsearch: HotelSearchRepository (+ the startup ES check)
-//   - media / R2 storage: MediaService
-//   - auth cache (Redis): AuthCacheService is a SPY (real behaviour, calls verifiable)
-//
-// Per test:
-//   hotelA, hotelB, system (id 0)
-//   managerA (hotel A), managerB (hotel B): MANAGER perms (rooms, room types, own hotel, discounts, reviews)
-//   admin (hotel 0, level 2): every permission
-//   customer (no hotel, level 50): reviews, wishlist, own profile
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -92,7 +74,6 @@ public abstract class CrudFixture {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
-    // ---- external systems ----
     @MockitoBean
     protected HotelSearchRepository hotelSearchRepository;
     @MockitoBean(name = "checkElasticsearch")
@@ -153,13 +134,10 @@ public abstract class CrudFixture {
         purgeAll();
     }
 
-    // ------------------------------------------------------------------ cleanup
-
     protected TransactionTemplate tx() {
         return new TransactionTemplate(transactionManager);
     }
 
-    // Deletes every row carrying the fixture prefix (this run and crashed runs).
     protected void purgeAll() {
         List<Long> hotels = jdbc.queryForList("SELECT id FROM hotels WHERE name LIKE 'CRUDIT\\_%'", Long.class);
         List<Long> users = jdbc.queryForList("SELECT id FROM users WHERE email LIKE 'crudit.%'", Long.class);
@@ -200,7 +178,6 @@ public abstract class CrudFixture {
                     jdbc.update("DELETE FROM discounts WHERE discountid IN (" + d + ")");
                 }
             }
-            // Legacy discounts without hotel created by this fixture.
             List<Long> orphanDiscounts = jdbc.queryForList(
                     "SELECT discountid FROM discounts WHERE name LIKE 'CRUDIT\\_%'", Long.class);
             if (!orphanDiscounts.isEmpty()) {
@@ -249,8 +226,6 @@ public abstract class CrudFixture {
     static String in(Collection<Long> ids) {
         return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
-
-    // ------------------------------------------------------------------ builders
 
     protected String uname(String label) {
         return PREFIX + tag + "_" + label;
@@ -351,7 +326,6 @@ public abstract class CrudFixture {
         return roomRepository.save(room);
     }
 
-    // Booking (guest) of one room in [checkIn, checkOut); hold = also write room_calendar nights.
     protected Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut, PaymentStatus status, boolean hold) {
         return tx().execute(s -> {
             Booking booking = new Booking();
@@ -407,13 +381,9 @@ public abstract class CrudFixture {
         return reviewRepository.save(r);
     }
 
-    // ------------------------------------------------------------------ dates
-
     protected static LocalDate today() {
         return LocalDate.now();
     }
-
-    // ------------------------------------------------------------------ HTTP
 
     record Resp(int status, JsonNode body, String raw) {
         JsonNode data() {
@@ -458,8 +428,6 @@ public abstract class CrudFixture {
         try {
             result = mockMvc.perform(req).andReturn();
         } catch (Exception e) {
-            // Unhandled exception (no @ExceptionHandler): MockMvc rethrows it; the real
-            // server would answer 500.
             Throwable root = e;
             while (root.getCause() != null && root.getCause() != root) {
                 root = root.getCause();
@@ -504,10 +472,6 @@ public abstract class CrudFixture {
         return send(HttpMethod.DELETE, url, as, null, params);
     }
 
-    // ------------------------------------------------------------------ service-level auth
-
-    // Service calls read the caller via JwtUtils (SecurityContext) — set it like the
-    // resource server does (JwtAuthenticationToken, "user.id" claim, subject = email).
     protected static void loginAs(User user, String... authorities) {
         Jwt jwt = Jwt.withTokenValue("test-token")
                 .header("alg", "HS512")
@@ -520,8 +484,6 @@ public abstract class CrudFixture {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, auths));
     }
 
-    // Runs the tasks at the same moment, each on its own thread. Returns the results
-    // (or the exception's simple name).
     protected List<Object> race(List<Callable<?>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch ready = new CountDownLatch(tasks.size());
@@ -553,9 +515,6 @@ public abstract class CrudFixture {
         }
     }
 
-    // ------------------------------------------------------------------ assertions
-
-    // "error" (string or array) -> list of messages.
     static List<String> errors(Resp r) {
         JsonNode error = r.body().get("error");
         List<String> out = new ArrayList<>();

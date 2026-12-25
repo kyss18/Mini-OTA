@@ -7,10 +7,6 @@ import jakarta.persistence.PrePersist;
 
 import java.time.Instant;
 
-// Audit cho entity chỉ cần biết "ai tạo, lúc nào" (UML/OOP/Audit.drawio, Page-1).
-// Chỉ dùng JPA lifecycle callback — không @EnableJpaAuditing / AuditorAware.
-// Cột để nullable ở mức DB: ddl-auto=update thêm cột NOT NULL vào bảng đã có
-// dữ liệu sẽ lỗi trên MySQL; callback luôn gán giá trị cho bản ghi mới.
 @MappedSuperclass
 public abstract class BaseCreatedEntity {
 
@@ -30,9 +26,6 @@ public abstract class BaseCreatedEntity {
         return createdBy;
     }
 
-    // Lớp con override (vd. Room gán status mặc định) thì KHÔNG gắn lại
-    // @PrePersist — Hibernate gọi method của lớp cha qua reflection, dispatch
-    // ảo tới bản override nên chỉ chạy đúng 1 lần.
     @PrePersist
     protected void onCreate() {
         this.createdAt = Instant.now();

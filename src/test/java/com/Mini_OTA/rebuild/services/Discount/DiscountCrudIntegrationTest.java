@@ -9,7 +9,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 2: CRUD-01..07, LIST-01..04.
 @Tag("mysql")
 class DiscountCrudIntegrationTest extends DiscountFixture {
 

@@ -21,11 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-// Module tour 360° — chỉ lo HOTSPOT và metadata của panorama (tên, điểm bắt đầu).
-// Upload/xoá panorama nằm ở module media (trang quản lý hotel/room); scene tự sinh
-// theo ảnh nên không có API tạo/chuyển/xoá scene. GET tour công khai
-// (SecurityConfig.PUBLIC_GET_ENDPOINTS: /api/v1/tours/hotels/*); mọi thao tác sửa
-// cần HOTEL_UPDATE_OWN/ALL và TourService còn tự kiểm đúng hotel của caller.
 @RestController
 @RequestMapping("/api/v1/tours")
 public class TourController {
@@ -44,8 +39,6 @@ public class TourController {
         return ResponseEntity.ok(tourService.getTour(hotelId, roomId));
     }
 
-    // Editor gọi endpoint này thay cho GET: bảo đảm mọi ảnh panorama của hotel đều
-    // có scene rồi trả tour (cũng dùng để làm mới khi tab editor lấy lại focus).
     @PostMapping("/hotels/{hotelId}/sync")
     @PreAuthorize(CAN_EDIT)
     @ApiMessage("Sync panorama scenes of a hotel and return its tour")

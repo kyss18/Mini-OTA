@@ -37,15 +37,9 @@ public class CustomUserDetailloading implements UserDetails {
     public String getEmail() {
         return user.getEmail();
     }
-    // users.token_version as loaded from the DB at login (JwtUtils puts it in the "tokenVersion" claim).
     public int getTokenVersion() {
         return user.getTokenVersion();
     }
-    // 0 = admin toàn hệ thống (hotel "hệ thống" id=0, xem
-    // StartupRunner.seedSystemHotel), != 0 = owner/staff của đúng hotel đó,
-    // null = customer (không gán hotel lúc tạo tài khoản — xem
-    // UserService.create_user). FE dùng field này để quyết định có cho vào
-    // /admin hay không, không cần gọi thăm dò 1 API riêng nữa.
     public Long getHotelId() {
         return user.getHotel() != null ? user.getHotel().getId() : null;
     }

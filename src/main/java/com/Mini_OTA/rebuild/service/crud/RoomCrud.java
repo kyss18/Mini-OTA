@@ -13,17 +13,11 @@ import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
-/**
- * What RoomController sees of RoomService. {@code findById} is the PUBLIC room detail.
- * Blocked: {@code delete(Long)} (use {@link #delete(Long, boolean)}) and
- * {@code findAll(Pageable)} (would list every hotel's rooms).
- */
 public interface RoomCrud extends CrudService<Long, ReqRoomDTO, ReqRoomDTO, ResRoomDTO, ResRoomDetailDTO> {
     List<ResRoomDTO> createBulk(ReqBulkRoomDTO req);
 
     ResRoomDTO updateStatus(Long id, ReqRoomStatusDTO req);
 
-    /** Manager delete: booking/hotspot checks; {@code cascade} also removes external hotspots. */
     void delete(Long id, boolean cascade);
 
     List<ResRoomDTO> getMine(Long roomTypeId);

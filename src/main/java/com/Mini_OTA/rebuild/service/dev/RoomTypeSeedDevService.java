@@ -20,24 +20,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-// Dev-only, 1 click: tạo 3 loại phòng mẫu (Standard / Deluxe / Suite) cho MỌI
-// hotel chưa có loại phòng nào. KHÔNG tạo phòng vật lý (Room) — manager tự
-// thêm phòng sau qua /api/manager/rooms.
-//
-// Giá cố định theo loại, cộng thêm 0..4 x 50.000đ tuỳ theo hotel id (hotelId % 5)
-// -> mỗi hotel hơi khác nhau nhưng gọi lại vẫn ra cùng 1 kết quả.
-// Tiện nghi: lấy các tiện nghi scope ROOM theo id tăng dần, loại càng cao gắn
-// càng nhiều (3 / 5 / 8). Chưa có tiện nghi ROOM nào thì để trống.
-//
-// Gọi lại an toàn: hotel đã có >= 1 loại phòng bị bỏ qua -> lần 2 tạo 0.
-// averagePrice của hotel được tính lại từ giá các loại phòng vừa tạo.
 @Service
 @Profile("dev")
 public class RoomTypeSeedDevService {
     private static final BigDecimal PRICE_STEP = BigDecimal.valueOf(50_000);
 
-    // Mẫu cho từng loại phòng: tên, giá gốc (VND), sức chứa, hút thuốc, thú
-    // cưng, cho huỷ miễn phí, số tiện nghi, mô tả.
     private record Template(String name, long basePrice, int capacity, boolean allowSmoking, boolean allowPets,
                             boolean cancellationPolicy, int amenityCount, String description) {
     }
@@ -66,14 +53,11 @@ public class RoomTypeSeedDevService {
         this.roomService = roomService;
     }
 
-    // hotels = số hotel được thêm loại phòng, createdRoomTypes = số loại phòng
-    // tạo mới, skippedHotels = số hotel đã có loại phòng nên bỏ qua.
     public record SeedResult(int hotels, int createdRoomTypes, int skippedHotels) {
     }
 
     @Transactional
     public SeedResult seed() {
-        // Id các hotel đã có ít nhất 1 loại phòng — 1 query thay vì đếm từng hotel.
         Set<Long> hotelsWithTypes = new HashSet<>(this.entityManager
                 .createQuery("select distinct rt.hotel.id from RoomType rt", Long.class)
                 .getResultList());
@@ -112,7 +96,6 @@ public class RoomTypeSeedDevService {
         rt.setDescription(t.description());
         rt.setHotel(hotel);
 
-        // picsum seed cố định theo hotel + loại -> ảnh ổn định giữa các lần chạy.
         String seed = "h" + hotel.getId() + "-" + t.name().toLowerCase();
         rt.setThumbnail("https://picsum.photos/seed/" + seed + "/640/420");
 

@@ -6,13 +6,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-// Điền dữ liệu cho booking tạo trước khi có các cột mới (ddl-auto=update chỉ
-// thêm cột, dòng cũ = NULL). Gọi từ StartupRunner.run. Idempotent: chỉ đụng
-// dòng còn NULL. Câu lệnh MySQL riêng.
-//  1. hotel_id (Booking.hotel, Hotel 1 — Booking n): lấy từ phòng đầu tiên
-//     của booking (mọi phòng trong 1 booking cùng 1 hotel).
-//  2. created_at / created_by (audit): created_at = BookingDate, created_by =
-//     email tài khoản đặt, không có thì guest email, không có nữa thì "System".
 @Component
 public class BookingBackfill {
     private static final Logger log = LoggerFactory.getLogger(BookingBackfill.class);

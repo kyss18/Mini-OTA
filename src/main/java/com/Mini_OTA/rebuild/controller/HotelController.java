@@ -46,15 +46,6 @@ public class HotelController {
 
         return ResponseEntity.ok(this.hotelService.update(reqUpdateHotelDTO.getId(), reqUpdateHotelDTO));
     }
-//    @GetMapping("/hotels/{id}/thumbnail")
-//    @ResponseBody
-//    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
-//        return this.hotelService.getImg(id);
-//    }
-    // Public — khách chưa đăng nhập vẫn xem được khách sạn (chỉ chặn ở
-    // SecurityConfig.PUBLIC_GET_ENDPOINTS theo GET, không phải mở toang
-    // @PreAuthorize kiểu path chung, POST/PUT/DELETE /hotels vẫn giữ nguyên).
-    // Công khai nhờ "/api/v1/hotels/*" trong SecurityConfig.PUBLIC_GET_ENDPOINTS.
     @GetMapping("/hotels/nearby")
     @ResponseBody
     public ResponseEntity<List<ResHotelDTo>> nearby(@RequestParam double lat, @RequestParam double lng,

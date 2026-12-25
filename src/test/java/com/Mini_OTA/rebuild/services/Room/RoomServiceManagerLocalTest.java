@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-// RemakeRelationShipTest.md mục 4 — RoomService (API manager) với Mockito.
 @ExtendWith(MockitoExtension.class)
 class RoomServiceManagerLocalTest {
     private static final long HOTEL_A = 1L;
@@ -90,12 +89,9 @@ class RoomServiceManagerLocalTest {
         return r;
     }
 
-    // Giá nằm ở RoomType -> thao tác trên phòng không bao giờ đụng averagePrice.
     private void assertAveragePriceUntouched() {
         verify(roomTypeRepository, never()).avgPriceByHotel(any());
     }
-
-    // ---------------- create ----------------
 
     @Test
     void create_roomHotelEqualsRoomTypeHotel() {
@@ -128,7 +124,6 @@ class RoomServiceManagerLocalTest {
 
     @Test
     void create_sameNumberInAnotherHotel_isOk() {
-        // existsByHotelIdAndRoomNumber chỉ được hỏi theo hotel của manager.
         lenient().when(roomRepository.existsByHotelIdAndRoomNumber(HOTEL_B, "101")).thenReturn(true);
         assertDoesNotThrow(() -> roomService.create(req("101", 10L)));
         verify(roomRepository).existsByHotelIdAndRoomNumber(HOTEL_A, "101");
@@ -166,8 +161,6 @@ class RoomServiceManagerLocalTest {
         assertAveragePriceUntouched();
     }
 
-    // ---------------- update ----------------
-
     @Test
     void update_changingToAnotherRoomTypeOfSameHotel_keepsHotel() {
         Room room = existingRoom(5L, "101");
@@ -175,7 +168,6 @@ class RoomServiceManagerLocalTest {
         roomService.update(5L, req("101", 11L));
         assertSame(suiteA, room.getRoomType());
         assertSame(hotelA, room.getHotel());
-        // Scene 360° của phòng đi theo loại phòng mới.
         verify(panoramaSceneRepository).updateRoomTypeByRoomId(5L, suiteA);
         assertAveragePriceUntouched();
     }
@@ -212,8 +204,6 @@ class RoomServiceManagerLocalTest {
         assertThrows(Confict.class, () -> roomService.update(5L, req("102", 10L)));
         assertEquals("101", room.getRoomNumber());
     }
-
-    // ---------------- bulk ----------------
 
     @Test
     void bulk_oneDuplicateNumber_returns409_andSavesNothing() {
@@ -254,8 +244,6 @@ class RoomServiceManagerLocalTest {
         }
         assertAveragePriceUntouched();
     }
-
-    // ---------------- delete ----------------
 
     @Test
     void delete_withUpcomingBooking_returns409() {

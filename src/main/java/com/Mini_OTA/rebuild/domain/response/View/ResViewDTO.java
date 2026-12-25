@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-// View gọn trong response phòng / loại phòng (không kèm danh sách phòng).
 @Getter
 @Setter
 @NoArgsConstructor

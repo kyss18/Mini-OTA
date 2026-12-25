@@ -23,8 +23,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Payment/Stripe/AuthenticationPayment.md mục 8 (verify) +
-// test #37 (retry dùng đúng idempotency key).
 public class StripePaymentServiceTest {
     private static final String PI = "pi_123";
 
@@ -41,7 +39,7 @@ public class StripePaymentServiceTest {
     private PaymentIntent intent() {
         PaymentIntent intent = new PaymentIntent();
         intent.setId(PI);
-        intent.setAmount(1500000L); // VND, zero-decimal: no ×100
+        intent.setAmount(1500000L);
         intent.setCurrency("vnd");
         intent.setMetadata(Map.of("bookingId", "1"));
         return intent;
@@ -52,7 +50,6 @@ public class StripePaymentServiceTest {
         assertTrue(stripePaymentService.verify(booking(), intent()));
     }
 
-    // #28
     @Test
     void verify_wrongIntentId_false() {
         PaymentIntent intent = intent();
@@ -60,7 +57,6 @@ public class StripePaymentServiceTest {
         assertFalse(stripePaymentService.verify(booking(), intent));
     }
 
-    // #29
     @Test
     void verify_wrongMetadataBookingId_false() {
         PaymentIntent intent = intent();
@@ -75,7 +71,6 @@ public class StripePaymentServiceTest {
         assertFalse(stripePaymentService.verify(booking(), intent));
     }
 
-    // #30
     @Test
     void verify_wrongAmount_false() {
         PaymentIntent intent = intent();
@@ -83,7 +78,6 @@ public class StripePaymentServiceTest {
         assertFalse(stripePaymentService.verify(booking(), intent));
     }
 
-    // #31
     @Test
     void verify_wrongCurrency_false() {
         PaymentIntent intent = intent();
@@ -91,7 +85,6 @@ public class StripePaymentServiceTest {
         assertFalse(stripePaymentService.verify(booking(), intent));
     }
 
-    // #37: 2 lần capture (retry sau timeout / reclaim) dùng CÙNG 1 idempotency key.
     @Test
     void capture_retry_usesSameIdempotencyKey() throws Exception {
         PaymentIntent remote = mock(PaymentIntent.class);

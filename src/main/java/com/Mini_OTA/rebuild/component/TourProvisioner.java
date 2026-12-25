@@ -7,9 +7,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-// Lắng nghe sự kiện của module media: 1 ảnh PANORAMA vừa được confirm -> tự sinh
-// scene tương ứng. Nuốt mọi lỗi (chỉ log) để không bao giờ làm hỏng bước upload;
-// scene thiếu sẽ được TourService.ensureScenes bù khi mở editor/khởi động lại.
 @Component
 public class TourProvisioner {
     private static final Logger log = LoggerFactory.getLogger(TourProvisioner.class);

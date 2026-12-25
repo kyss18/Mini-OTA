@@ -5,21 +5,11 @@ import org.springframework.http.HttpStatus;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Base of every custom (unchecked) API exception. Global_exception renders all of them
- * with one handler: {@code statuscode = status}, {@code error = errors} (a single string
- * when there is one error, an array when there are several or {@link #isAlwaysArray()}),
- * {@code message = responseMessage}.
- * <p>
- * Being a RuntimeException, it needs no {@code throws} clause and makes Spring roll back
- * the surrounding {@code @Transactional} method.
- */
 public abstract class AppException extends RuntimeException {
     public static final String DEFAULT_RESPONSE_MESSAGE = "Call API failed";
 
     private final HttpStatus status;
     private final List<String> errors;
-    // Compatibility knobs so the legacy exceptions keep their exact JSON.
     private final String responseMessage;
     private final boolean alwaysArray;
 

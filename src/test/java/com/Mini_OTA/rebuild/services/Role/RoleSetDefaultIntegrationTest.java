@@ -16,9 +16,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// setDefalutRole_test.md — "Set default role" table (rollback row lives in
-// RoleDefaultRollbackIntegrationTest). PUT /api/v1/roles/default through the
-// real security chain (real JWT, permissions loaded from DB).
 @Tag("mysql")
 public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
 
@@ -36,8 +33,6 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
         assertEquals(List.of(member.getId()), defaultIds(), "Member must stay the only default");
     }
 
-    // Rejected requests: Member stays the only default AND no role flag or
-    // user assignment moved.
     private void assertRejectedWithoutChanges(Map<Long, Boolean> flagsBefore, Map<Long, Long> usersBefore) {
         assertMemberStillOnlyDefault();
         assertEquals(flagsBefore, roleFlagSnapshot(), "role default flags must be unchanged");
@@ -110,7 +105,6 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
 
     @Test
     void caller_selects_already_default_role_at_or_above_own_privilege_is_rejected() throws Exception {
-        // Same level as Member (4) and one level less privileged (5), both with ROLE_UPDATE.
         Role lead = newRoleCommitted("LEAD", 4, "ROLE_UPDATE", "ROLE_READ");
         Role junior = newRoleCommitted("JUNIOR", 5, "ROLE_UPDATE", "ROLE_READ");
         User leadUser = newUserCommitted(lead);
@@ -138,7 +132,6 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
         putDefault(caller, viewer.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
-        // Also when the target is the current default (no-op request).
         putDefault(caller, member.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
@@ -167,11 +160,9 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
         Map<Long, Boolean> flags = roleFlagSnapshot();
         Map<Long, Long> users = userRoleSnapshot();
 
-        // HTTP: no role -> no permissions -> @PreAuthorize denies.
         putDefault(noRole, viewer.getId())
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.statuscode").value(403));
-        // Service: the level check itself refuses a caller without a role.
         loginAs(noRole);
         assertThrows(Forbidden.class, () -> roleService.set_default_role(viewer.getId()));
 
@@ -184,7 +175,6 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
         Map<Long, Boolean> flags = roleFlagSnapshot();
         Map<Long, Long> users = userRoleSnapshot();
         String vid = String.valueOf(viewer.getId());
-        // missing / null -> bean validation message
         for (String body : List.of("{}", "{\"roleId\":null}")) {
             putDefault(auth, body)
                     .andExpect(status().isBadRequest())
@@ -192,17 +182,16 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
                     .andExpect(jsonPath("$.error").value("Role ID is required"));
             assertRejectedWithoutChanges(flags, users);
         }
-        // wrong type / invalid format -> unreadable body
         for (String body : List.of(
                 "{\"roleId\":true}",
                 "{\"roleId\":false}",
                 "{\"roleId\":\"abc\"}",
-                "{\"roleId\":\"" + vid + "\"}",           // numeric string is not a JSON integer
+                "{\"roleId\":\"" + vid + "\"}",
                 "{\"roleId\":{}}",
                 "{\"roleId\":[" + vid + "]}",
-                "{\"roleId\":" + vid + "e0}",               // exponent form -> float token
-                "{\"roleId\":99999999999999999999999}",     // overflows a long
-                "{\"roleId\":}",                             // malformed JSON
+                "{\"roleId\":" + vid + "e0}",
+                "{\"roleId\":99999999999999999999999}",
+                "{\"roleId\":}",
                 "not json",
                 "")) {
             putDefault(auth, body)
@@ -214,8 +203,6 @@ public class RoleSetDefaultIntegrationTest extends RoleDefaultFixture {
 
     @Test
     void decimal_roleId_is_validation_error() throws Exception {
-        // A fractional value is not a valid ID; it must not be truncated to
-        // some other role's ID.
         Map<Long, Boolean> flags = roleFlagSnapshot();
         Map<Long, Long> users = userRoleSnapshot();
         for (String num : List.of(viewer.getId() + ".5", viewer.getId() + ".0", viewer.getId() - 1 + ".9")) {

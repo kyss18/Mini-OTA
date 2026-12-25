@@ -47,19 +47,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-// Shared fixture for docs/modules/Booking/RoomCalendarTest.md (DB tests).
-//
-// Real MySQL (application.properties / .env), MockMvc for the public endpoints
-// (POST /api/v1/bookings, GET /api/v1/rooms/{id}, POST /api/v1/rooms/unavailable-ranges)
-// so HTTP codes are the real ones. NOT @Transactional: every request commits,
-// everything is deleted in @AfterEach (and leftovers of crashed runs in @BeforeEach).
-//
-// Stripe is mocked. Elasticsearch is not needed by this feature: its repository
-// and the startup connection check are mocked so the context starts without
-// an Elasticsearch server on :9200.
-//
-// Fresh per test: hotel H with one room type T (1,000,000/night) and rooms a, b, c;
-// hotel H2 with room x. D = today + 20 (inside the [now+36h, now+2 months] window).
 @SpringBootTest
 @AutoConfigureMockMvc
 @Tag("mysql")
@@ -115,8 +102,6 @@ abstract class RoomCalendarFixture {
         hotelIds.clear();
     }
 
-    // ------------------------------------------------------------------ cleanup
-
     private void purgeLeftovers() {
         List<Long> hotels = jdbc.queryForList("SELECT id FROM hotels WHERE name LIKE 'RCALIT\\_%'", Long.class);
         if (!hotels.isEmpty()) {
@@ -125,7 +110,6 @@ abstract class RoomCalendarFixture {
         jdbc.update("DELETE FROM users WHERE email LIKE ?", EMAIL_PREFIX + "%");
     }
 
-    // Only rows of this fixture's hotels (RCALIT_ prefix) are touched.
     protected void purge(List<Long> hotels) {
         if (hotels.isEmpty()) {
             return;
@@ -171,8 +155,6 @@ abstract class RoomCalendarFixture {
         return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
-    // ------------------------------------------------------------------ builders
-
     protected Hotel newHotel(String label) {
         Hotel h = new Hotel();
         h.setName(PREFIX + tag + "_" + label);
@@ -205,8 +187,6 @@ abstract class RoomCalendarFixture {
         return roomRepository.save(room);
     }
 
-    // Booking inserted directly (no BookingService, no calendar rows, no
-    // booking_room_nights) — legacy data for the backfill.
     protected Booking insertLegacyBooking(LocalDate in, LocalDate out, PaymentStatus status,
                                           LocalDateTime expirationTime, Room... rooms) {
         Booking booking = new Booking();
@@ -230,8 +210,6 @@ abstract class RoomCalendarFixture {
         booking.setBookingRooms(brs);
         return bookingRepository.save(booking);
     }
-
-    // ------------------------------------------------------------------ HTTP
 
     record Resp(int status, JsonNode body, String raw) {
         JsonNode data() {
@@ -282,7 +260,6 @@ abstract class RoomCalendarFixture {
         return postBooking(newKey(), bookingBody(in, out, rooms));
     }
 
-    // Creates a booking that must succeed (201) and returns its id.
     protected Long book(LocalDate in, LocalDate out, Room... rooms) throws Exception {
         Resp resp = postBooking(in, out, rooms);
         assertEquals(201, resp.status(), "booking must be created: " + resp);
@@ -310,8 +287,6 @@ abstract class RoomCalendarFixture {
     protected String newKey() {
         return "rcalit-" + UUID.randomUUID();
     }
-
-    // ------------------------------------------------------------------ calendar (JDBC)
 
     record Cal(long roomId, LocalDate night, long bookingRoomId, LocalDateTime expiresAt) {
     }
@@ -356,10 +331,6 @@ abstract class RoomCalendarFixture {
         return out;
     }
 
-    // Make a Pending booking expired: bookings.expiration_time AND its calendar
-    // rows' expires_at (the calendar is what blocks rooms) = now - 1 minute.
-    // 1 minute < BookingExpirationService.NO_INTENT_GRACE_MINUTES (2), so the
-    // real 30s cron running in this context does not cancel it meanwhile.
     protected LocalDateTime expire(Long bookingId) {
         LocalDateTime past = LocalDateTime.now().minusMinutes(1).withNano(0);
         Timestamp ts = Timestamp.valueOf(past);

@@ -13,11 +13,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-// Provinces / wards are seeded reference data (StartupRunner) — cached in Redis:
-//   location:provinces:all       -> GET /api/v1/provinces
-//   location:wards:{provinceId}  -> GET /api/v1/wards/provinces/{id}
-// First call: ">>> Loading ... from DB" + stored; later calls: Redis only (TimingFilter shows provinces:HIT / wards:HIT).
-// X-No-Cache: true (dev) or app.cache.enabled=false -> always DB.
 @Service
 public class LocationService {
     private static final Logger log = LoggerFactory.getLogger(LocationService.class);
@@ -39,7 +34,6 @@ public class LocationService {
                 .toList();
     }
 
-    // Empty result (unknown province id) is not cached, so random ids don't fill Redis.
     @Cacheable(cacheManager = RedisConfig.REDIS_CACHE_MANAGER, cacheNames = RedisConfig.WARDS,
             key = "#provinceId", condition = "!@cacheBypass.isOn()", unless = "#result.isEmpty()")
     public List<ResWardItemDTO> getWardsByProvince(String provinceId) {
@@ -49,7 +43,6 @@ public class LocationService {
                 .toList();
     }
 
-    // StartupRunner calls this after (re)seeding provinces/wards — Redis outlives app restarts.
     @CacheEvict(cacheManager = RedisConfig.REDIS_CACHE_MANAGER,
             cacheNames = {RedisConfig.PROVINCES, RedisConfig.WARDS}, allEntries = true)
     public void evictAll() {

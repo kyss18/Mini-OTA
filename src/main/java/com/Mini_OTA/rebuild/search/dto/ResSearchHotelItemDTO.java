@@ -3,7 +3,6 @@ package com.Mini_OTA.rebuild.search.dto;
 import com.Mini_OTA.rebuild.search.documents.HotelsDocuments;
 import lombok.Data;
 
-// One hotel in a search result. lat/lon are for drawing map markers.
 @Data
 public class ResSearchHotelItemDTO {
     private Long hotelId;
@@ -13,10 +12,8 @@ public class ResSearchHotelItemDTO {
     private String wardName;
     private String provinceId;
     private String provinceName;
-    // null when the hotel has no coordinates
     private Double lat;
     private Double lon;
-    // Distance from the map center in km; only for NEARBY, null otherwise.
     private Double distanceKm;
 
     public static ResSearchHotelItemDTO from(HotelsDocuments d, Double distanceKm) {

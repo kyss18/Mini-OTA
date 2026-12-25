@@ -14,8 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// Booking @PrePersist/@PreUpdate: JWT -> email người gọi; không JWT (cron,
-// webhook) -> "System"; tạo bởi khách vãng lai -> guestEmail.
 public class BookingAuditTest {
     private MockedStatic<JwtUtils> jwt;
 

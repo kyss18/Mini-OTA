@@ -18,8 +18,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
-// CrudServicesTest.md §6 — RoomService, /api/manager/rooms, /api/v1/rooms/{id}.
-// MediaService is mocked: findOwnerBlockers -> [] unless stubbed, deleteAllOfOwner verified.
 @Tag("mysql")
 class RoomCrudTest extends CrudFixture {
     private static final String URL = "/api/manager/rooms";
@@ -38,8 +36,6 @@ class RoomCrudTest extends CrudFixture {
     private void setAveragePrice(String value) {
         jdbc.update("UPDATE hotels SET average_price = ? WHERE id = ?", value == null ? null : new BigDecimal(value), hotelA.getId());
     }
-
-    // ------------------------------------------------------------------ create
 
     @Test
     void RM_01_create_valid_roomHotelIsRoomTypeHotel() throws Exception {
@@ -96,11 +92,10 @@ class RoomCrudTest extends CrudFixture {
         assertEquals("AVAILABLE", jdbc.queryForObject("SELECT status FROM rooms WHERE id = ?", String.class, r.data().get("id").asLong()));
     }
 
-    // Price lives on RoomType: creating / updating / deleting rooms never recalculates.
     @Test
     void RM_08_createUpdateDelete_averagePriceUntouched() throws Exception {
         RoomType type = newType(hotelA, "T", "1000000");
-        setAveragePrice("1"); // sentinel
+        setAveragePrice("1");
         Resp r = post(URL, managerA, body("108", type.getId()));
         assertStatus(201, r);
         String url = URL + "/" + r.data().get("id").asLong();
@@ -108,8 +103,6 @@ class RoomCrudTest extends CrudFixture {
         assertStatus(200, delete(url, managerA));
         assertMoney("1", averagePrice(hotelA), "averagePrice");
     }
-
-    // ------------------------------------------------------------------ update
 
     @Test
     void RM_09_updateOtherHotelsRoom_returns404() throws Exception {
@@ -182,8 +175,6 @@ class RoomCrudTest extends CrudFixture {
         assertEquals(List.of(garden.getId()), jdbc.queryForList("SELECT view_id FROM room_views WHERE room_id = ?", Long.class, id));
     }
 
-    // ------------------------------------------------------------------ delete
-
     @Test
     void RM_18_deleteWithHeldNightsFromToday_returns409() throws Exception {
         Room room = newRoom(newType(hotelA, "T"), "118");
@@ -230,8 +221,6 @@ class RoomCrudTest extends CrudFixture {
         assertEquals(0, count("SELECT COUNT(*) FROM rooms WHERE id = ?", room.getId()));
         verify(mediaService).deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
     }
-
-    // ------------------------------------------------------------------ public read
 
     @Test
     void RM_24_publicRead_noToken_succeeds_notWishlisted() throws Exception {

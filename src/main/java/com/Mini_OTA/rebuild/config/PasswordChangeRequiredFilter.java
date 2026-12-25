@@ -23,14 +23,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-// Runs right after the Bearer token was verified (signature + expiry). Checks, in order:
-//   1. not a JWT authentication -> pass through;
-//   2. auth:user snapshot missing, or the token's "tokenVersion" claim missing / different from the
-//      snapshot's tokenVersion -> 401 TOKEN_REVOKED (applies to every path, whitelisted or not);
-//   3. requirePasswordChange and the request is not one of the endpoints needed to finish the forced
-//      change -> 403 PASSWORD_CHANGE_REQUIRED;
-//   4. otherwise pass through.
-// Deliberately not a @Component: SecurityConfig creates it, so it isn't also registered as a plain servlet filter.
 public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
     private static final Set<String> ALLOWED_POST_PATHS = Set.of(
             "/api/v1/users/me/password-change-session",
@@ -59,7 +51,6 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
 
         Jwt jwt = jwtAuth.getToken();
         Long userId = userId(jwt);
-        // Redis HIT: CustomJwtAuthenticationConverter just loaded auth:user:{id} for this request.
         Optional<AuthUserSnapshot> snapshot = userId == null ? Optional.empty() : this.authCacheService.getUser(userId);
         Integer tokenVersion = JwtUtils.getTokenVersion(jwt);
         if (snapshot.isEmpty() || tokenVersion == null
@@ -89,7 +80,6 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
         }
     }
 
-    // Project envelope: {"statuscode":..,"error":..,"message":..,"data":null}
     private void writeError(HttpServletResponse response, HttpStatus status, String error, String message) throws IOException {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("statuscode", status.value());

@@ -14,12 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
-// Loại phòng theo hotel (docs/modules/Room/RemakeRelationshipApi.md mục 1).
-//  - /api/manager/room-types/**: manager quản lý loại phòng của CHÍNH hotel
-//    mình (hotel lấy từ user đăng nhập, không nhận hotelId từ request).
-//    SecurityConfig bắt buộc đăng nhập cho /api/manager/**.
-//  - /api/v1/hotels/{id}/room-types, /api/v1/room-types/{id}: công khai (xem
-//    SecurityConfig.PUBLIC_GET_ENDPOINTS), không @PreAuthorize.
 @RestController
 @RequestMapping("/api")
 public class RoomTypeController {
@@ -51,7 +45,6 @@ public class RoomTypeController {
         return ResponseEntity.ok().build();
     }
 
-    // Chỉ cần đăng nhập + thuộc 1 hotel (403 nếu không) — giống GET /rooms/me.
     @GetMapping("/manager/room-types")
     @ApiMessage("Get room types of my hotel")
     public ResponseEntity<List<ResRoomTypeDTO>> getMine() {
@@ -64,7 +57,6 @@ public class RoomTypeController {
         return ResponseEntity.ok(this.roomTypeService.findById(id));
     }
 
-    // Public — availableRooms chỉ có khi gửi đủ checkIn + checkOut (yyyy-MM-dd).
     @GetMapping("/v1/hotels/{id}/room-types")
     @ApiMessage("Get room types of a hotel")
     public ResponseEntity<List<ResRoomTypeDTO>> getByHotel(
@@ -74,7 +66,6 @@ public class RoomTypeController {
         return ResponseEntity.ok(this.roomTypeService.getByHotel(hotelId, checkIn, checkOut));
     }
 
-    // Public
     @GetMapping("/v1/room-types/{id}")
     @ApiMessage("Get a room type")
     public ResponseEntity<ResRoomTypeDTO> getDetail(

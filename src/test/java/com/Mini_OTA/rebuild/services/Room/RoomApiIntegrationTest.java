@@ -14,9 +14,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// RemakeRelationshipApi.md mục 2 (Room) + RemakeRelationShipTest.md mục 4, 6:
-// mọi quy tắc trong bảng field, 409 trùng số phòng, 404 khác hotel, hotelId
-// trong body bị bỏ qua, bulk all-or-nothing, PUT/PATCH/DELETE.
 @Tag("mysql")
 class RoomApiIntegrationTest extends RoomFixture {
 
@@ -34,8 +31,6 @@ class RoomApiIntegrationTest extends RoomFixture {
     private long roomsInHotel(long hotelId) {
         return count("SELECT COUNT(*) FROM rooms WHERE hotel_id = ?", hotelId);
     }
-
-    // ------------------------------------------------------------------ create
 
     @Test
     void create_shouldReturn201_withDtoShape_andHotelFromRoomType() throws Exception {
@@ -71,7 +66,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertEquals(0, roomsInHotel(hotelB.getId()));
     }
 
-    // Giá/ảnh không còn là field của phòng: client cũ gửi lên thì bị bỏ qua.
     @Test
     void create_shouldIgnorePriceAndImagesInBody() throws Exception {
         Map<String, Object> body = roomBody("101", deluxeA.getId());
@@ -114,7 +108,7 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertBadRequest(post(URL, managerA, roomBody("1".repeat(21), deluxeA.getId())),
                 "roomNumber must be at most 20 characters");
         createRoom(managerA, roomBody("A-" + "1".repeat(18), deluxeA.getId()));
-        createRoom(managerA, roomBody("  B-2  ", deluxeA.getId())); // trimmed
+        createRoom(managerA, roomBody("  B-2  ", deluxeA.getId()));
         assertEquals(1, count("SELECT COUNT(*) FROM rooms WHERE hotel_id = ? AND room_number = 'B-2'", hotelA.getId()));
     }
 
@@ -163,7 +157,6 @@ class RoomApiIntegrationTest extends RoomFixture {
     void create_shouldReturn409_whenRoomNumberDuplicateInSameHotel() throws Exception {
         createRoom(managerA, roomBody("101", deluxeA.getId()));
         assertStatus(409, post(URL, managerA, roomBody("101", suiteA.getId())));
-        // MySQL so sánh không phân biệt hoa thường -> "a1" trùng "A1": 409, không 500.
         createRoom(managerA, roomBody("A1", deluxeA.getId()));
         assertStatus(409, post(URL, managerA, roomBody("a1", deluxeA.getId())));
         assertEquals(2, roomsInHotel(hotelA.getId()));
@@ -182,8 +175,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertStatus(403, post(URL, readOnlyA, roomBody("101", deluxeA.getId())));
         assertStatus(403, post(URL, noHotel, roomBody("101", deluxeA.getId())));
     }
-
-    // ------------------------------------------------------------------ bulk
 
     private Map<String, Object> bulkBody(Long typeId, Object numbers) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -261,8 +252,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertEquals(0, roomsInHotel(hotelA.getId()));
     }
 
-    // ------------------------------------------------------------------ update
-
     @Test
     void update_shouldReplaceFields_andAllowChangingToSameHotelType() throws Exception {
         Room room = newRoom(deluxeA, "101", seaView, cityView);
@@ -330,8 +319,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertBadRequest(r, "floor must be between -5 and 200");
     }
 
-    // ------------------------------------------------------------------ status
-
     @Test
     void patchStatus_shouldChangeOnlyStatus() throws Exception {
         Room room = newRoom(deluxeA, "101", seaView);
@@ -345,12 +332,10 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertStatus(400, patch(URL + "/" + room.getId() + "/status", managerA, Map.of("status", "NOPE")));
     }
 
-    // ------------------------------------------------------------------ delete
-
     @Test
     void delete_shouldDeleteRoomWithoutBookings() throws Exception {
-        Room room = newRoom(deluxeA, "101", seaView);   // 1,000,000
-        newRoom(suiteA, "102");                          // 2,000,000
+        Room room = newRoom(deluxeA, "101", seaView);
+        newRoom(suiteA, "102");
         assertStatus(200, delete(URL + "/" + room.getId(), managerA));
         assertEquals(0, count("SELECT COUNT(*) FROM rooms WHERE id = ?", room.getId()));
         assertEquals(0, count("SELECT COUNT(*) FROM room_views WHERE room_id = ?", room.getId()));
@@ -376,9 +361,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertTrue(errors(r).stream().anyMatch(e -> e.contains("upcoming")), r.toString());
     }
 
-    // Quyết định của Agent 1 (chặt hơn spec): booking_rooms.room_id là khoá
-    // ngoại NOT NULL và không còn cascade xoá lịch sử -> mọi booking (kể cả đã
-    // qua / đã huỷ) đều chặn 409, gợi ý chuyển MAINTENANCE. Không bao giờ 500.
     @Test
     void delete_shouldReturn409_notServerError_whenRoomOnlyHasPastOrCancelledBookings() throws Exception {
         Room past = newRoom(deluxeA, "101");
@@ -400,8 +382,6 @@ class RoomApiIntegrationTest extends RoomFixture {
         Room room = newRoom(deluxeA, "101");
         assertStatus(403, delete(URL + "/" + room.getId(), readOnlyA));
     }
-
-    // ------------------------------------------------------------------ reads
 
     @Test
     void managerList_returnsOnlyOwnHotelRooms_andFiltersByRoomType() throws Exception {
@@ -451,12 +431,10 @@ class RoomApiIntegrationTest extends RoomFixture {
         assertMoney("1000000", page.data().get("result").get(0).get("roomType").get("price"), "roomType.price");
     }
 
-    // ?sort= trên trang phòng của hotel: price = giá của loại phòng, name (tên cũ)
-    // được map sang roomNumber; thuộc tính lạ -> 400, không bao giờ 500.
     @Test
     void hotelRoomPage_sortByLegacyPriceAndName_isMapped_unknownPropertyIs400() throws Exception {
-        Room cheap = newRoom(deluxeA, "B200");   // 1,000,000
-        Room pricey = newRoom(suiteA, "A100");   // 2,000,000
+        Room cheap = newRoom(deluxeA, "B200");
+        Room pricey = newRoom(suiteA, "A100");
         String url = "/api/v1/hotel/" + hotelA.getId() + "/rooms";
 
         Resp byPriceDesc = get(url, null, Map.of("page", "1", "size", "10", "sort", "price,desc"));

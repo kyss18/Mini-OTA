@@ -34,12 +34,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Real DB + real JPQL — the Mockito-based RoomFetchIdUnavailableBookingLocalTest
-// stubs RoomCalendarService.findActive. This test seeds real Room/Booking rows
-// and their room_calendar rows (RoomCalendarService.hold, as BookingService does;
-// docs/modules/Booking/RoomCalendar.md) in a rolled-back transaction, and checks
-// the window [minDate, maxDate) and the merging of consecutive nights.
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @Transactional
@@ -57,17 +51,14 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
     @Autowired
     private RoomCalendarService roomCalendarService;
 
-    // Elasticsearch is not used here; mocked so the context starts without :9200.
     @MockitoBean
     private com.Mini_OTA.rebuild.search.repository.HotelSearchRepository hotelSearchRepository;
     @MockitoBean(name = "checkElasticsearch")
     private CommandLineRunner checkElasticsearch;
 
-    // The booking window RoomService.fetch_id will compute for this run.
     private final LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
     private final LocalDate maxDate = LocalDate.now().plusMonths(2);
 
-    // Room cần hotel + roomType (NOT NULL); giá/đêm nằm ở RoomType.
     private Room newRoom() {
         Hotel hotel = new Hotel();
         hotel.setName("IT Hotel " + UUID.randomUUID());
@@ -94,8 +85,6 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         return newBooking(room, checkIn, checkOut, PaymentStatus.Pending, LocalDateTime.now().plusHours(1));
     }
 
-    // Booking + its calendar rows: only statuses that hold the room get rows
-    // (Pending -> expires_at = expirationTime, PROCESSING / Completed -> NULL).
     private Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut,
                                PaymentStatus status, LocalDateTime expirationTime) {
         Booking booking = new Booking();
@@ -123,13 +112,9 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
     void overlapping_bookings_are_filtered_and_clamped_to_the_window() throws Exception {
         Room room = newRoom();
 
-        // (a) fully before the window -> excluded
         newBooking(room, minDate.minusDays(10), minDate.minusDays(5));
-        // (b) straddles minDate -> clamped start = minDate
         newBooking(room, minDate.minusDays(2), minDate.plusDays(1));
-        // (c) fully inside -> unchanged
         newBooking(room, minDate.plusDays(5), minDate.plusDays(8));
-        // (d) straddles maxDate -> clamped end = maxDate
         newBooking(room, maxDate.minusDays(3), maxDate.plusDays(10));
 
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
@@ -144,7 +129,6 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
             List<ResUnavailableRange> ranges = dto.getUnavailableRanges();
             assertEquals(3, ranges.size(), "booking fully before the window must be excluded");
 
-            // ordered by start date
             assertEquals(minDate, ranges.get(0).getStartDate());
             assertEquals(minDate.plusDays(1), ranges.get(0).getEndDate());
             assertEquals(minDate.plusDays(5), ranges.get(1).getStartDate());
@@ -183,19 +167,15 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         }
     }
 
-    // ---- Chỉ booking còn giữ phòng mới chặn ngày (cancelbooking.md) ----
-
     @Test
     void only_bookings_still_holding_the_room_block_dates() throws Exception {
         Room room = newRoom();
         LocalDateTime future = LocalDateTime.now().plusHours(1);
         LocalDateTime past = LocalDateTime.now().minusMinutes(1);
-        // Không chặn: đã huỷ, Pending hết hạn, đã hoàn / chờ hoàn tiền.
         newBooking(room, minDate.plusDays(1), minDate.plusDays(2), PaymentStatus.Cancelled, future);
         newBooking(room, minDate.plusDays(3), minDate.plusDays(4), PaymentStatus.Pending, past);
         newBooking(room, minDate.plusDays(5), minDate.plusDays(6), PaymentStatus.REFUND_PENDING, future);
         newBooking(room, minDate.plusDays(7), minDate.plusDays(8), PaymentStatus.REFUNDED, future);
-        // Chặn: Pending còn hạn, PROCESSING, Completed (kể cả đã quá hạn thanh toán).
         newBooking(room, minDate.plusDays(10), minDate.plusDays(11), PaymentStatus.Pending, future);
         newBooking(room, minDate.plusDays(12), minDate.plusDays(13), PaymentStatus.PROCESSING, past);
         newBooking(room, minDate.plusDays(14), minDate.plusDays(15), PaymentStatus.Completed, past);
@@ -221,7 +201,6 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
             assertEquals(1, roomService.findById(room.getId()).getUnavailableRanges().size());
 
-            // Every cancel path releases the calendar (RoomCalendar.md mục 4).
             booking.setPaymentStatus(PaymentStatus.Cancelled);
             bookingRepository.save(booking);
             roomCalendarService.release(booking);
@@ -230,7 +209,6 @@ public class RoomFetchIdUnavailableBookingIntegrationTest {
         }
     }
 
-    // Hai booking liền nhau (2->4, 4->6) gộp thành 1 khoảng (RoomCalendar.md mục 5).
     @Test
     void adjacent_bookings_are_merged_into_one_range() throws Exception {
         Room room = newRoom();

@@ -38,8 +38,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// GET /api/v1/manager/bookings — hotel luôn lấy từ người gọi (CurrentUserHotel),
-// filter truyền thẳng xuống repository, trả DTO (không trả entity).
 @ExtendWith(MockitoExtension.class)
 public class BookingManagerListTest {
     @Mock
@@ -125,10 +123,8 @@ public class BookingManagerListTest {
         assertEquals("101", guest.getRooms().get(0).getRoomNumber());
         assertEquals(3L, guest.getRooms().get(0).getRoomTypeId());
         assertEquals("Deluxe", guest.getRooms().get(0).getRoomTypeName());
-        // Giá chốt lúc đặt (100), không phải giá hiện tại của loại phòng (999).
         assertEquals(new BigDecimal("100"), guest.getRooms().get(0).getPricePerNight());
         assertEquals(guestBooking.getExpirationTime(), guest.getExpirationTime());
-        // Booking cũ không có snapshot payable: 100 x 2 đêm.
         assertEquals(new BigDecimal("200"), guest.getPayableAmount());
         assertNull(guest.getPaymentProvider());
         ResManagerBookingDTO account = result.get(1);

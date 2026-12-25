@@ -79,11 +79,9 @@ public class FileService {
             return;
 
         }
-//printf path
         try (Stream<Path> paths = Files.walk(path)) {
 
             paths
-//sort file trees
                     .sorted(Comparator.reverseOrder())
 
                     .forEach(file -> {
@@ -188,11 +186,6 @@ public class FileService {
                 throw new RuntimeException(e);
             };
             return "/api/v1/rooms/"+roomId+"/images/"+imageId;
-//        String fileName = file.getOriginalFilename();
-//        String extension = fileName.substring(fileName.lastIndexOf("."));
-//        String destinationfile="thumbnail"+extension;
-//        Path destination=root.resolve(destinationfile);
-//        file.transferTo(destination);
     }
     public ResponseEntity<Resource> get_roomImg (Long hotelId, Long roomId, Long imageId){
         Path root=this.roomStorage.room(hotelId,roomId).resolve("images");
@@ -233,8 +226,6 @@ public class FileService {
             }
 
         }
-        //Path thumbnail = root.resolve(imageId.toString()+".*");
-
     }
 }
 
