@@ -39,9 +39,9 @@ class DiscountPricingTest {
         Room r = new Room();
         r.setId(id);
         r.setHotel(hotel);
-        r.setPrice(new BigDecimal(price));
         RoomType type = new RoomType();
         type.setId(100L + id);
+        type.setPrice(new BigDecimal(price));
         type.setHotel(hotel);
         r.setRoomType(type);
         return r;

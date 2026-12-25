@@ -49,7 +49,7 @@ public class StartupRunner implements ApplicationRunner {
     private final TourService tourService;
     private final DiscountSchemaCleanup discountSchemaCleanup;
     private final RoomCalendarBackfill roomCalendarBackfill;
-    private final RoomPriceMigration roomPriceMigration;
+    private final RoomTypePriceMigration roomTypePriceMigration;
     private final BookingBackfill bookingBackfill;
     private final LocationService locationService;
     private final AuthCacheService authCacheService;
@@ -90,8 +90,8 @@ public class StartupRunner implements ApplicationRunner {
         discountSchemaCleanup.run();
         // Fill room_calendar from bookings created before the table existed (see RoomCalendarBackfill).
         roomCalendarBackfill.run();
-        // Giá + ảnh chuyển từ room_types sang rooms (xem RoomPriceMigration).
-        roomPriceMigration.run();
+        // Giá nằm ở room_types: bỏ rooms.price + room_images (xem RoomTypePriceMigration).
+        roomTypePriceMigration.run();
         // hotel_id + created_at/created_by cho booking cũ (xem BookingBackfill).
         bookingBackfill.run();
         seedSystemHotel();

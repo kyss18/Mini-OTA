@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Response phòng vật lý cho API manager (/api/manager/rooms...), GET
-// /rooms/me và danh sách phòng trong hotel. Có giá/đêm + ảnh của phòng;
+// /rooms/me và danh sách phòng trong hotel. Giá/đêm nằm ở roomType.price;
 // tiện nghi/chính sách thuộc roomType (xem ResRoomTypeDTO).
 @Getter
 @Setter
@@ -23,8 +23,6 @@ public class ResRoomDTO {
     private String roomNumber;
     private Integer floor;
     private RoomStatus status;
-    private BigDecimal price;
-    private List<String> images = new ArrayList<>();
     private RoomTypeRef roomType;
     private List<ResViewDTO> views = new ArrayList<>();
 
@@ -42,5 +40,6 @@ public class ResRoomDTO {
     public static class RoomTypeRef {
         private Long id;
         private String name;
+        private BigDecimal price;
     }
 }

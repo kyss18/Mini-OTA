@@ -14,9 +14,10 @@ import org.hibernate.annotations.OnDeleteAction;
 
 // 1 scene = 1 ảnh 360° (một media_assets kind PANORAMA) nằm trong đồ thị tour
 // của 1 hotel. room == null: scene cấp hotel (hành lang, sảnh...); room != null:
-// scene của phòng đó (phòng khách, phòng ngủ, phòng tắm...).
+// scene của phòng đó (phòng khách, phòng ngủ, phòng tắm...). roomType luôn đi theo
+// room.roomType (null với scene cấp hotel) — TourService/RoomService tự gán.
 //
-// Cả 3 khoá ngoại đều ON DELETE CASCADE ở tầng DB (@OnDelete): xoá ảnh
+// Khoá ngoại media/hotel/room đều ON DELETE CASCADE ở tầng DB (@OnDelete): xoá ảnh
 // panorama / xoá room / xoá hotel thì scene (và kéo theo hotspot của nó) tự
 // biến mất, không cần MediaService/RoomService biết gì về module tour.
 @Entity
@@ -42,6 +43,12 @@ public class PanoramaScene {
     @JoinColumn(name = "room_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Room room;
+
+    // Xoá loại phòng không kéo theo scene (SET NULL).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "room_type_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private RoomType roomType;
 
     // Song ngữ: nameEn để trống thì FE tự lùi về nameVi.
     @Column(nullable = false)

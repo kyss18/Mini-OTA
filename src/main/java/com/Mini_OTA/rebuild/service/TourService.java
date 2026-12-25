@@ -8,6 +8,7 @@ import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.PanoramaHotspot;
 import com.Mini_OTA.rebuild.domain.PanoramaScene;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Tour.SaveHotspotsRequest;
 import com.Mini_OTA.rebuild.domain.request.Tour.UpdateSceneRequest;
@@ -284,10 +285,18 @@ public class TourService {
             PanoramaScene scene = byMediaId.get(m.getId());
             if (scene == null) {
                 createSceneFor(m, hotel, room);
-            } else if (!Objects.equals(idOf(scene.getRoom()), idOf(room))) {
+            } else if (Objects.equals(idOf(scene.getRoom()), idOf(room))) {
+                // Scene có từ trước khi có room_type_id, hoặc phòng đã đổi loại.
+                RoomType roomType = roomTypeOf(room);
+                if (!Objects.equals(idOf(scene.getRoomType()), idOf(roomType))) {
+                    scene.setRoomType(roomType);
+                    sceneRepository.save(scene);
+                }
+            } else {
                 log.warn("Panorama {} lệch phạm vi (scene: {}, chủ ảnh: {}) — sửa theo chủ ảnh",
                         m.getId(), idOf(scene.getRoom()), idOf(room));
                 scene.setRoom(room);
+                scene.setRoomType(roomTypeOf(room));
                 sceneRepository.save(scene);
             }
         }
@@ -305,6 +314,7 @@ public class TourService {
         scene.setMedia(media);
         scene.setHotel(hotel);
         scene.setRoom(room);
+        scene.setRoomType(roomTypeOf(room));
         scene.setNameVi(defaultName);
         scene.setNameEn(defaultName);
         scene.setEntry(scope.isEmpty());
@@ -352,6 +362,14 @@ public class TourService {
                 .orElseThrow(() -> new NotFound("Panorama đích không còn tồn tại, hãy tải lại trang"));
     }
 
+    private static RoomType roomTypeOf(Room room) {
+        return room == null ? null : room.getRoomType();
+    }
+
+    private static Long idOf(RoomType roomType) {
+        return roomType == null ? null : roomType.getId();
+    }
+
     private static Long idOf(Room room) {
         return room == null ? null : room.getId();
     }
@@ -382,7 +400,7 @@ public class TourService {
 
     private SceneDto toDto(PanoramaScene s, List<HotspotDto> hotspots) {
         return new SceneDto(s.getId(), s.getMedia().getId(), s.getMedia().getUrl(),
-                s.getRoom() == null ? null : s.getRoom().getId(),
+                idOf(s.getRoom()), idOf(s.getRoomType()),
                 s.getNameVi(), s.getNameEn(), s.isEntry(), s.getSortOrder(), hotspots);
     }
 

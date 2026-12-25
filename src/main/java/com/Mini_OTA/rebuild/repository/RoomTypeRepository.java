@@ -30,6 +30,11 @@ public interface RoomTypeRepository extends JpaRepository<RoomType, Long>, JpaSp
     @Query("select distinct rt from RoomType rt left join fetch rt.amenities where rt.id in :ids")
     List<RoomType> fetchAmenities(@Param("ids") Collection<Long> ids);
 
+    // Hotel.averagePrice = AVG(RoomType.price) của hotel (bỏ qua loại chưa có giá).
+    // JPQL AVG() luôn trả Double, null nếu không có loại phòng nào có giá.
+    @Query("select avg(rt.price) from RoomType rt where rt.hotel.id = :hotelId")
+    Double avgPriceByHotel(@Param("hotelId") Long hotelId);
+
     // Số booking (mọi trạng thái) đang tham chiếu tới phòng của loại phòng này
     // — RoomTypeService.delete chặn 409 nếu > 0.
     @Query("select count(br) from BookingRoom br where br.room.roomType.id = :roomTypeId")

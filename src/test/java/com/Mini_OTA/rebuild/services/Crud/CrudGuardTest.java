@@ -37,6 +37,7 @@ class CrudGuardTest {
     private final MediaService mediaService = mock(MediaService.class);
     private final CurrentUserHotel currentUserHotel = mock(CurrentUserHotel.class);
     private final RoomCalendarService roomCalendarService = mock(RoomCalendarService.class);
+    private final PanoramaSceneRepository panoramaSceneRepository = mock(PanoramaSceneRepository.class);
     private final AmenityRepository amenityRepository = mock(AmenityRepository.class);
     private final ReviewRepository reviewRepository = mock(ReviewRepository.class);
     private final RoleRepository roleRepository = mock(RoleRepository.class);
@@ -51,7 +52,8 @@ class CrudGuardTest {
 
     private RoomService roomService() {
         return new RoomService(roomRepository, hotelRepository, roomTypeRepository, viewRepository, userRepository,
-                wishlistRepository, bookingRepository, bookingRoomRepository, mediaService, currentUserHotel, roomCalendarService);
+                wishlistRepository, bookingRepository, bookingRoomRepository, mediaService, currentUserHotel, roomCalendarService,
+                panoramaSceneRepository);
     }
 
     private void assertNoRepositoryTouched() {

@@ -27,6 +27,7 @@ class RoomTypeCrudTest extends CrudFixture {
     private Map<String, Object> body(String label, Long... amenityIds) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("name", label == null ? null : uname(label));
+        m.put("price", 800000);
         m.put("capacity", 2);
         m.put("amenityIds", List.of(amenityIds));
         return m;
@@ -153,13 +154,25 @@ class RoomTypeCrudTest extends CrudFixture {
     }
 
     @Test
-    void RT_12_update_averagePriceUnchanged() throws Exception {
-        RoomType type = newType(hotelA, "Avg", "800000");
-        newRoom(type, "101");
-        jdbc.update("UPDATE hotels SET average_price = ? WHERE id = ?", new BigDecimal("800000"), hotelA.getId());
-        Resp r = put(URL + "/" + type.getId(), managerA, body("Avg"));
-        assertStatus(200, r);
-        assertMoney("800000", averagePrice(hotelA), "averagePrice");
+    void RT_12_update_samePrice_averagePriceUnchanged() throws Exception {
+        RoomType type = newType(hotelA, "Avg", "800000.00");
+        // Sentinel: a recalculation would overwrite it with AVG(price) = 800000.
+        jdbc.update("UPDATE hotels SET average_price = ? WHERE id = ?", new BigDecimal("1"), hotelA.getId());
+        assertStatus(200, put(URL + "/" + type.getId(), managerA, body("Avg")));
+        assertMoney("1", averagePrice(hotelA), "averagePrice must not be recalculated");
+    }
+
+    @Test
+    void RT_12b_createUpdateDelete_recalculateAveragePrice() throws Exception {
+        RoomType type = newType(hotelA, "Avg", "1000000");
+        Resp created = post(URL, managerA, body("Avg2"));
+        assertStatus(201, created);
+        assertMoney("900000", averagePrice(hotelA), "after create");
+        assertStatus(200, put(URL + "/" + type.getId(), managerA, body("Avg")));
+        assertMoney("800000", averagePrice(hotelA), "after price change");
+        assertStatus(200, delete(URL + "/" + type.getId(), managerA));
+        assertStatus(200, delete(URL + "/" + created.data().get("id").asLong(), managerA));
+        assertNull(averagePrice(hotelA), "no room type left");
     }
 
     @Test

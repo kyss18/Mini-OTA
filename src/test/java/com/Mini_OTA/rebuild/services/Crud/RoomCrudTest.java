@@ -24,11 +24,10 @@ import static org.mockito.Mockito.*;
 class RoomCrudTest extends CrudFixture {
     private static final String URL = "/api/manager/rooms";
 
-    private Map<String, Object> body(String number, Long roomTypeId, Object price) {
+    private Map<String, Object> body(String number, Long roomTypeId) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("roomNumber", number);
         m.put("roomTypeId", roomTypeId);
-        m.put("price", price);
         return m;
     }
 
@@ -45,7 +44,7 @@ class RoomCrudTest extends CrudFixture {
     @Test
     void RM_01_create_valid_roomHotelIsRoomTypeHotel() throws Exception {
         RoomType type = newType(hotelA, "T");
-        Resp r = post(URL, managerA, body("101", type.getId(), 500000));
+        Resp r = post(URL, managerA, body("101", type.getId()));
         assertStatus(201, r);
         long id = r.data().get("id").asLong();
         assertEquals(hotelA.getId(), count("SELECT hotel_id FROM rooms WHERE id = ?", id));
@@ -55,7 +54,7 @@ class RoomCrudTest extends CrudFixture {
     @Test
     void RM_02_create_roomTypeOfOtherHotel_returns404() throws Exception {
         RoomType other = newType(hotelB, "TB");
-        assertError(404, "Room type not found", post(URL, managerA, body("102", other.getId(), 500000)));
+        assertError(404, "Room type not found", post(URL, managerA, body("102", other.getId())));
         assertEquals(0, roomsNumbered(hotelA.getId(), "102"));
         assertEquals(0, roomsNumbered(hotelB.getId(), "102"));
     }
@@ -63,7 +62,7 @@ class RoomCrudTest extends CrudFixture {
     @Test
     void RM_03_create_unknownViewId_returns400() throws Exception {
         RoomType type = newType(hotelA, "T");
-        Map<String, Object> b = body("103", type.getId(), 500000);
+        Map<String, Object> b = body("103", type.getId());
         b.put("viewIds", List.of(987_654_321L));
         assertError(400, "987654321", post(URL, managerA, b));
         assertEquals(0, roomsNumbered(hotelA.getId(), "103"));
@@ -73,7 +72,7 @@ class RoomCrudTest extends CrudFixture {
     void RM_04_create_duplicateNumberSameHotel_returns409() throws Exception {
         RoomType type = newType(hotelA, "T");
         newRoom(type, "104");
-        assertError(409, "already exists", post(URL, managerA, body("104", type.getId(), 500000)));
+        assertError(409, "already exists", post(URL, managerA, body("104", type.getId())));
         assertEquals(1, roomsNumbered(hotelA.getId(), "104"));
     }
 
@@ -81,7 +80,7 @@ class RoomCrudTest extends CrudFixture {
     void RM_05_create_duplicateNumberOtherHotel_succeeds() throws Exception {
         newRoom(newType(hotelB, "TB"), "105");
         RoomType type = newType(hotelA, "T");
-        assertStatus(201, post(URL, managerA, body("105", type.getId(), 500000)));
+        assertStatus(201, post(URL, managerA, body("105", type.getId())));
         assertEquals(1, roomsNumbered(hotelA.getId(), "105"));
         assertEquals(1, roomsNumbered(hotelB.getId(), "105"));
     }
@@ -89,7 +88,7 @@ class RoomCrudTest extends CrudFixture {
     @Test
     void RM_06_create_nullStatus_available() throws Exception {
         RoomType type = newType(hotelA, "T");
-        Map<String, Object> b = body("106", type.getId(), 500000);
+        Map<String, Object> b = body("106", type.getId());
         b.put("status", null);
         Resp r = post(URL, managerA, b);
         assertStatus(201, r);
@@ -97,25 +96,17 @@ class RoomCrudTest extends CrudFixture {
         assertEquals("AVAILABLE", jdbc.queryForObject("SELECT status FROM rooms WHERE id = ?", String.class, r.data().get("id").asLong()));
     }
 
+    // Price lives on RoomType: creating / updating / deleting rooms never recalculates.
     @Test
-    void RM_07_create_withImages_roomImagesCreated() throws Exception {
-        RoomType type = newType(hotelA, "T");
-        Map<String, Object> b = body("107", type.getId(), 500000);
-        b.put("images", List.of("https://example.com/1.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"));
-        Resp r = post(URL, managerA, b);
-        assertStatus(201, r);
-        long id = r.data().get("id").asLong();
-        assertEquals(3, count("SELECT COUNT(*) FROM room_images WHERE room_id = ?", id));
-        assertEquals(3, r.data().get("images").size());
-    }
-
-    @Test
-    void RM_08_create_recalculatesAveragePrice() throws Exception {
+    void RM_08_createUpdateDelete_averagePriceUntouched() throws Exception {
         RoomType type = newType(hotelA, "T", "1000000");
-        newRoom(type, "201");
-        setAveragePrice("1000000");
-        assertStatus(201, post(URL, managerA, body("108", type.getId(), 500000)));
-        assertMoney("750000", averagePrice(hotelA), "averagePrice");
+        setAveragePrice("1"); // sentinel
+        Resp r = post(URL, managerA, body("108", type.getId()));
+        assertStatus(201, r);
+        String url = URL + "/" + r.data().get("id").asLong();
+        assertStatus(200, put(url, managerA, body("108B", type.getId())));
+        assertStatus(200, delete(url, managerA));
+        assertMoney("1", averagePrice(hotelA), "averagePrice");
     }
 
     // ------------------------------------------------------------------ update
@@ -124,14 +115,14 @@ class RoomCrudTest extends CrudFixture {
     void RM_09_updateOtherHotelsRoom_returns404() throws Exception {
         RoomType tb = newType(hotelB, "TB");
         Room room = newRoom(tb, "109");
-        assertError(404, "Room not found", put(URL + "/" + room.getId(), managerA, body("109X", tb.getId(), 1)));
+        assertError(404, "Room not found", put(URL + "/" + room.getId(), managerA, body("109X", tb.getId())));
         assertEquals("109", jdbc.queryForObject("SELECT room_number FROM rooms WHERE id = ?", String.class, room.getId()));
     }
 
     @Test
     void RM_10_updateUnknownId_returns404() throws Exception {
         RoomType type = newType(hotelA, "T");
-        assertError(404, "Room not found", put(URL + "/987654321", managerA, body("110", type.getId(), 1)));
+        assertError(404, "Room not found", put(URL + "/987654321", managerA, body("110", type.getId())));
     }
 
     @Test
@@ -139,7 +130,7 @@ class RoomCrudTest extends CrudFixture {
         RoomType ta = newType(hotelA, "TA");
         RoomType tb = newType(hotelB, "TB");
         Room room = newRoom(ta, "111");
-        assertError(404, "Room type not found", put(URL + "/" + room.getId(), managerA, body("111", tb.getId(), 1000000)));
+        assertError(404, "Room type not found", put(URL + "/" + room.getId(), managerA, body("111", tb.getId())));
         assertEquals(ta.getId(), count("SELECT room_type_id FROM rooms WHERE id = ?", room.getId()));
     }
 
@@ -148,7 +139,7 @@ class RoomCrudTest extends CrudFixture {
         RoomType type = newType(hotelA, "T");
         newRoom(type, "112A");
         Room room = newRoom(type, "112B");
-        assertError(409, "already exists", put(URL + "/" + room.getId(), managerA, body("112A", type.getId(), 1000000)));
+        assertError(409, "already exists", put(URL + "/" + room.getId(), managerA, body("112A", type.getId())));
         assertEquals("112B", jdbc.queryForObject("SELECT room_number FROM rooms WHERE id = ?", String.class, room.getId()));
     }
 
@@ -156,7 +147,7 @@ class RoomCrudTest extends CrudFixture {
     void RM_13_updateKeepOwnNumber_succeeds() throws Exception {
         RoomType type = newType(hotelA, "T");
         Room room = newRoom(type, "113");
-        Map<String, Object> b = body("113", type.getId(), 1000000);
+        Map<String, Object> b = body("113", type.getId());
         b.put("floor", 7);
         assertStatus(200, put(URL + "/" + room.getId(), managerA, b));
         assertEquals(7, count("SELECT floor FROM rooms WHERE id = ?", room.getId()));
@@ -167,7 +158,7 @@ class RoomCrudTest extends CrudFixture {
         RoomType type = newType(hotelA, "T");
         Room room = newRoom(type, "114");
         jdbc.update("UPDATE rooms SET status = 'MAINTENANCE' WHERE id = ?", room.getId());
-        Map<String, Object> b = body("114", type.getId(), 1000000);
+        Map<String, Object> b = body("114", type.getId());
         b.put("status", null);
         Resp r = put(URL + "/" + room.getId(), managerA, b);
         assertStatus(200, r);
@@ -175,45 +166,20 @@ class RoomCrudTest extends CrudFixture {
     }
 
     @Test
-    void RM_15_updateViewsAndImages_replacedWhole_oldImagesDeleted() throws Exception {
+    void RM_15_updateViews_replacedWhole() throws Exception {
         View sea = newView("Sea");
         View city = newView("City");
         View garden = newView("Garden");
         RoomType type = newType(hotelA, "T");
-        Map<String, Object> create = body("115", type.getId(), 1000000);
+        Map<String, Object> create = body("115", type.getId());
         create.put("viewIds", List.of(sea.getId(), city.getId()));
-        create.put("images", List.of("https://example.com/old1.jpg", "https://example.com/old2.jpg"));
         long id = post(URL, managerA, create).data().get("id").asLong();
 
-        Map<String, Object> upd = body("115", type.getId(), 1000000);
+        Map<String, Object> upd = body("115", type.getId());
         upd.put("viewIds", List.of(garden.getId()));
-        upd.put("images", List.of("https://example.com/new.jpg"));
         Resp r = put(URL + "/" + id, managerA, upd);
         assertStatus(200, r);
         assertEquals(List.of(garden.getId()), jdbc.queryForList("SELECT view_id FROM room_views WHERE room_id = ?", Long.class, id));
-        assertEquals(List.of("https://example.com/new.jpg"),
-                jdbc.queryForList("SELECT image FROM room_images WHERE room_id = ?", String.class, id));
-        assertEquals(0, count("SELECT COUNT(*) FROM room_images WHERE image LIKE 'https://example.com/old%' AND (room_id = ? OR room_id IS NULL)", id));
-    }
-
-    @Test
-    void RM_16_updatePrice_recalculatesAveragePrice() throws Exception {
-        RoomType type = newType(hotelA, "T", "1000000");
-        Room room = newRoom(type, "116");
-        newRoom(type, "116B");
-        setAveragePrice("1000000");
-        assertStatus(200, put(URL + "/" + room.getId(), managerA, body("116", type.getId(), 2000000)));
-        assertMoney("1500000", averagePrice(hotelA), "averagePrice");
-    }
-
-    @Test
-    void RM_17_updatePrice100To100_00_noRecalculation() throws Exception {
-        RoomType type = newType(hotelA, "T", "100");
-        Room room = newRoom(type, "117");
-        // Sentinel: a recalculation would overwrite it with AVG(price) = 100.
-        setAveragePrice("1");
-        assertStatus(200, put(URL + "/" + room.getId(), managerA, body("117", type.getId(), new BigDecimal("100.00"))));
-        assertMoney("1", averagePrice(hotelA), "averagePrice must not be recalculated");
     }
 
     // ------------------------------------------------------------------ delete
@@ -257,24 +223,12 @@ class RoomCrudTest extends CrudFixture {
     }
 
     @Test
-    void RM_22_deleteValid_mediaCleaned_averagePriceRecalculated() throws Exception {
+    void RM_22_deleteValid_mediaCleaned() throws Exception {
         RoomType type = newType(hotelA, "T", "1000000");
         Room room = newRoom(type, "122");
-        Room cheap = newRoom(type, "122B");
-        jdbc.update("UPDATE rooms SET price = 500000 WHERE id = ?", cheap.getId());
-        setAveragePrice("750000");
         assertStatus(200, delete(URL + "/" + room.getId(), managerA));
         assertEquals(0, count("SELECT COUNT(*) FROM rooms WHERE id = ?", room.getId()));
         verify(mediaService).deleteAllOfOwner(MediaOwnerType.ROOM, room.getId());
-        assertMoney("500000", averagePrice(hotelA), "averagePrice");
-    }
-
-    @Test
-    void RM_23_deleteLastRoom_noErrorWhenAvgHasNoData() throws Exception {
-        Room room = newRoom(newType(hotelA, "T"), "123");
-        setAveragePrice("1000000");
-        assertStatus(200, delete(URL + "/" + room.getId(), managerA));
-        assertNull(averagePrice(hotelA));
     }
 
     // ------------------------------------------------------------------ public read

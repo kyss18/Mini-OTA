@@ -6,12 +6,14 @@ import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.repository.AmenityRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
+import com.Mini_OTA.rebuild.service.RoomService;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -22,41 +24,46 @@ import java.util.Set;
 // hotel chưa có loại phòng nào. KHÔNG tạo phòng vật lý (Room) — manager tự
 // thêm phòng sau qua /api/manager/rooms.
 //
-// Giá và ảnh nằm ở từng Room nên loại phòng mẫu không có giá/ảnh.
+// Giá cố định theo loại, cộng thêm 0..4 x 50.000đ tuỳ theo hotel id (hotelId % 5)
+// -> mỗi hotel hơi khác nhau nhưng gọi lại vẫn ra cùng 1 kết quả.
 // Tiện nghi: lấy các tiện nghi scope ROOM theo id tăng dần, loại càng cao gắn
 // càng nhiều (3 / 5 / 8). Chưa có tiện nghi ROOM nào thì để trống.
 //
 // Gọi lại an toàn: hotel đã có >= 1 loại phòng bị bỏ qua -> lần 2 tạo 0.
-// averagePrice không đổi (chỉ tính từ giá phòng vật lý).
+// averagePrice của hotel được tính lại từ giá các loại phòng vừa tạo.
 @Service
 @Profile("dev")
 public class RoomTypeSeedDevService {
-    // Mẫu cho từng loại phòng: tên, sức chứa, hút thuốc, thú
+    private static final BigDecimal PRICE_STEP = BigDecimal.valueOf(50_000);
+
+    // Mẫu cho từng loại phòng: tên, giá gốc (VND), sức chứa, hút thuốc, thú
     // cưng, cho huỷ miễn phí, số tiện nghi, mô tả.
-    private record Template(String name, int capacity, boolean allowSmoking, boolean allowPets,
+    private record Template(String name, long basePrice, int capacity, boolean allowSmoking, boolean allowPets,
                             boolean cancellationPolicy, int amenityCount, String description) {
     }
 
     private static final List<Template> TEMPLATES = List.of(
-            new Template("Standard", 2, false, false, false, 3,
+            new Template("Standard", 800_000, 2, false, false, false, 3,
                     "Phòng tiêu chuẩn 22m², 1 giường đôi, phòng tắm riêng, phù hợp cho 2 khách."),
-            new Template("Deluxe", 2, false, false, true, 5,
+            new Template("Deluxe", 1_500_000, 2, false, false, true, 5,
                     "Phòng Deluxe 32m², giường king, cửa sổ lớn, khu vực làm việc riêng; miễn phí huỷ."),
-            new Template("Suite", 4, false, true, true, 8,
+            new Template("Suite", 3_000_000, 4, false, true, true, 8,
                     "Phòng Suite 55m², phòng khách riêng, 2 giường lớn, bồn tắm; cho phép mang thú cưng, miễn phí huỷ."));
 
     private final HotelRepository hotelRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final AmenityRepository amenityRepository;
     private final EntityManager entityManager;
+    private final RoomService roomService;
 
     public RoomTypeSeedDevService(HotelRepository hotelRepository, RoomTypeRepository roomTypeRepository,
                                   AmenityRepository amenityRepository,
-                                  EntityManager entityManager) {
+                                  EntityManager entityManager, RoomService roomService) {
         this.hotelRepository = hotelRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.amenityRepository = amenityRepository;
         this.entityManager = entityManager;
+        this.roomService = roomService;
     }
 
     // hotels = số hotel được thêm loại phòng, createdRoomTypes = số loại phòng
@@ -87,6 +94,7 @@ public class RoomTypeSeedDevService {
                 roomTypes.add(toRoomType(t, hotel, roomAmenities));
             }
             this.roomTypeRepository.saveAll(roomTypes);
+            this.roomService.recalculateAveragePrice(hotel.getId());
             created += roomTypes.size();
             hotels++;
         }
@@ -96,6 +104,7 @@ public class RoomTypeSeedDevService {
     private static RoomType toRoomType(Template t, Hotel hotel, List<Amenities> roomAmenities) {
         RoomType rt = new RoomType();
         rt.setName(t.name());
+        rt.setPrice(BigDecimal.valueOf(t.basePrice()).add(PRICE_STEP.multiply(BigDecimal.valueOf(hotel.getId() % 5))));
         rt.setCapacity(t.capacity());
         rt.setAllowSmoking(t.allowSmoking());
         rt.setAllowPets(t.allowPets());

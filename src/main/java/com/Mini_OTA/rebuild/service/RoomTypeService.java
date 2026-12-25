@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -54,9 +55,9 @@ public class RoomTypeService
 
     // ===================== Manager (BaseCrudService hooks) =====================
     // POST   /api/manager/room-types       -> create   (inherited)
-    // PUT    /api/manager/room-types/{id}  -> update   (inherited) — full replace (amenityIds
-    //                                         replaces the whole set). Price lives on Room, so
-    //                                         averagePrice is never touched here.
+    // PUT    /api/manager/room-types/{id}  -> update   — full replace (amenityIds
+    //                                         replaces the whole set); OVERRIDDEN to recalculate
+    //                                         averagePrice only when the price changed.
     // DELETE /api/manager/room-types/{id}  -> delete   (inherited) — 409 while rooms/bookings remain.
     // GET    /api/manager/room-types/{id}  -> findById (inherited)
 
@@ -81,6 +82,29 @@ public class RoomTypeService
         roomType.setHotel(this.hotelRepository.getReferenceById(hotelId));
         applyFields(roomType, req, amenities);
         return roomType;
+    }
+
+    // A new room type recalculates the hotel's averagePrice.
+    @Override
+    protected void afterCreate(RoomType roomType) {
+        this.roomService.recalculateAveragePrice(roomType.getHotel().getId());
+    }
+
+    // OVERRIDES the template: averagePrice is recalculated only when the price really changed
+    // (compareTo: 1500000 and 1500000.00 are the same price) — hooks cannot see the old price.
+    @Override
+    @Transactional
+    public ResRoomTypeDTO update(Long id, ReqRoomTypeDTO req) {
+        RoomType roomType = getEntity(id);
+        validateUpdate(roomType, req);
+        BigDecimal oldPrice = roomType.getPrice();
+        updateEntity(roomType, req);
+        boolean priceChanged = oldPrice == null || oldPrice.compareTo(roomType.getPrice()) != 0;
+        RoomType saved = this.roomTypeRepository.save(roomType);
+        if (priceChanged) {
+            this.roomService.recalculateAveragePrice(saved.getHotel().getId());
+        }
+        return toWriteResponse(saved);
     }
 
     @Override
@@ -118,6 +142,11 @@ public class RoomTypeService
     @Override
     protected void beforeDelete(RoomType roomType) {
         this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM_TYPE, roomType.getId());
+    }
+
+    @Override
+    protected void afterDelete(RoomType roomType) {
+        this.roomService.recalculateAveragePrice(roomType.getHotel().getId());
     }
 
     @Override
@@ -199,6 +228,7 @@ public class RoomTypeService
     // Gán toàn bộ field từ body (thay hẳn — PUT là full replace). Boolean null = false.
     private static void applyFields(RoomType roomType, ReqRoomTypeDTO req, Set<Amenities> amenities) {
         roomType.setName(req.getName());
+        roomType.setPrice(req.getPrice());
         roomType.setCapacity(req.getCapacity());
         roomType.setAllowSmoking(Boolean.TRUE.equals(req.getAllowSmoking()));
         roomType.setAllowPets(Boolean.TRUE.equals(req.getAllowPets()));

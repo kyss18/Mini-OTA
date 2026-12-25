@@ -8,14 +8,15 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 // Loại phòng CỦA 1 hotel (không còn là nhãn dùng chung toàn hệ thống). Sức
-// chứa, chính sách, mô tả, thumbnail và tiện nghi nằm ở đây; giá và ảnh nằm
-// ở từng Room (docs/modules/Room/remake-entity.md).
+// chứa, chính sách, mô tả, thumbnail, tiện nghi và GIÁ/ĐÊM nằm ở đây; Room
+// chỉ là phòng vật lý trỏ về loại phòng này.
 // Dùng @Getter/@Setter thay cho @Data: equals/hashCode/toString của Lombok sẽ
 // đi vòng qua rooms/amenities -> lặp vô hạn hoặc kéo lazy collection.
 // hibernateLazyInitializer/handler: bỏ qua field của proxy khi Room (wishlist,
@@ -33,6 +34,11 @@ public class RoomType extends BaseAuditEntity {
 
     @Column(nullable = false, length = 100)
     private String name;
+
+    // Giá 1 đêm, dùng chung cho mọi phòng thuộc loại này. Request bắt buộc price;
+    // cột DB nullable vì loại phòng cũ chưa có giá -> chưa đặt được (BookingService, 409).
+    @Column(precision = 17, scale = 2)
+    private BigDecimal price;
 
     @Column(nullable = false)
     private Integer capacity;

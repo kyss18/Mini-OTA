@@ -5,7 +5,7 @@ Source: [HotelController.java](../../src/main/java/com/Mini_OTA/rebuild/controll
 
 > Listing a hotel's rooms is **`GET /api/v1/hotel/{id_hotel}/rooms`** — served by
 > `RoomController`, documented in [RoomController](RoomController.md#get-apiv1hotelid_hotelrooms).
-> A hotel's room types (price, images, amenities, availability) are
+> A hotel's room types (price, amenities, availability) are
 > **`GET /api/v1/hotels/{id}/room-types`** — see [RoomTypeController](RoomTypeController.md).
 > Hotel amenities are set with **`PUT /api/manager/hotel/amenities`** — see [AmenityController](AmenityController.md).
 
@@ -68,7 +68,7 @@ Source: [HotelController.java](../../src/main/java/com/Mini_OTA/rebuild/controll
     "amenities": [{ "id": 13, "name": "Hồ bơi", "icon": "ho-boi", "scope": "HOTEL" }]
   }
   ```
-  - `rooms`: physical rooms as `ResRoomDTO` plus `discounts` (active, not-ended discount tags of that room, `[]` when none — DISCOUNT_API.md section 4). No price: read it from the room type (`GET /api/v1/room-types/{id}` or `GET /api/v1/hotels/{id}/room-types`). The same `rooms[]` shape is used by `GET /api/v1/hotels` and `GET /api/v1/hotels/nearby`.
+  - `rooms`: physical rooms as `ResRoomDTO` plus `discounts` (active, not-ended discount tags of that room, `[]` when none — DISCOUNT_API.md section 4). The price is in `roomType.price` (full room type: `GET /api/v1/room-types/{id}` or `GET /api/v1/hotels/{id}/room-types`). The same `rooms[]` shape is used by `GET /api/v1/hotels` and `GET /api/v1/hotels/nearby`.
   - `averagePrice`: AVG of the hotel's room type prices; `null` when the hotel has no room type.
   - `amenities`: HOTEL-scope amenities (list endpoints return `[]` here).
 

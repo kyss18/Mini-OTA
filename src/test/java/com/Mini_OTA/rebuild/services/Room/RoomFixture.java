@@ -175,7 +175,6 @@ abstract class RoomFixture {
                 jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM reviews WHERE room_id IN (" + r + ")");
-                jdbc.update("DELETE FROM room_images WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + r + ")");
             }
@@ -277,21 +276,16 @@ abstract class RoomFixture {
         return viewRepository.save(v);
     }
 
-    // Giá/đêm mặc định cho phòng tạo bằng newRoom, theo id loại phòng.
-    private final Map<Long, BigDecimal> roomPriceByType = new HashMap<>();
-
     // RoomType thẳng qua repository (không qua API) — dùng để dựng dữ liệu.
-    // roomPrice: giá/đêm gán cho mọi phòng tạo sau đó bằng newRoom(type, ...)
-    // (giá nằm ở Room, RoomType không có giá).
-    protected RoomType newType(Hotel hotel, String label, String roomPrice, Amenities... amenities) {
+    // price: giá/đêm của loại phòng, dùng chung cho mọi phòng thuộc loại.
+    protected RoomType newType(Hotel hotel, String label, String price, Amenities... amenities) {
         RoomType type = new RoomType();
         type.setName(uname(label));
+        type.setPrice(new BigDecimal(price));
         type.setCapacity(2);
         type.setHotel(hotel);
         type.setAmenities(new HashSet<>(Arrays.asList(amenities)));
-        type = roomTypeRepository.save(type);
-        roomPriceByType.put(type.getId(), new BigDecimal(roomPrice));
-        return type;
+        return roomTypeRepository.save(type);
     }
 
     protected Room newRoom(RoomType type, String number, RoomStatus status, View... views) {
@@ -301,7 +295,6 @@ abstract class RoomFixture {
         room.setHotel(type.getHotel());
         room.setStatus(status);
         room.setViews(new HashSet<>(Arrays.asList(views)));
-        room.setPrice(roomPriceByType.getOrDefault(type.getId(), new BigDecimal("1000000")));
         return roomRepository.save(room);
     }
 
@@ -332,23 +325,19 @@ abstract class RoomFixture {
 
     // ------------------------------------------------------------------ request bodies
 
+    // Giá mặc định 1.000.000 — giá/đêm nằm ở RoomType (bắt buộc).
     protected Map<String, Object> typeBody(String label, Object capacity) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("name", label == null ? null : uname(label));
+        m.put("price", 1000000);
         m.put("capacity", capacity);
         return m;
     }
 
-    // Giá mặc định 1.000.000 — giá/đêm nằm ở Room (bắt buộc).
     protected Map<String, Object> roomBody(String number, Long roomTypeId) {
-        return roomBody(number, roomTypeId, 1000000);
-    }
-
-    protected Map<String, Object> roomBody(String number, Long roomTypeId, Object price) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("roomNumber", number);
         m.put("roomTypeId", roomTypeId);
-        m.put("price", price);
         return m;
     }
 

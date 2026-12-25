@@ -1,7 +1,9 @@
 package com.Mini_OTA.rebuild.repository;
 
 import com.Mini_OTA.rebuild.domain.PanoramaScene;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -24,6 +26,11 @@ public interface PanoramaSceneRepository extends JpaRepository<PanoramaScene, St
     // Xem TourMediaDeleteHook.findBlockers.
     @Query("select s.id from PanoramaScene s where s.media.id = :mediaId")
     Optional<String> findIdByMediaId(@Param("mediaId") String mediaId);
+
+    // Phòng đổi loại -> scene của phòng đổi theo (RoomService.updateEntity).
+    @Modifying
+    @Query("update PanoramaScene s set s.roomType = :roomType where s.room.id = :roomId")
+    void updateRoomTypeByRoomId(@Param("roomId") Long roomId, @Param("roomType") RoomType roomType);
 
     // room == null: các scene cấp hotel.
     List<PanoramaScene> findByHotel_IdAndRoomIsNull(Long hotelId);

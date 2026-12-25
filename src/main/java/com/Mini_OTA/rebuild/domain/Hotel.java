@@ -26,8 +26,8 @@ public class Hotel extends BaseAuditEntity {
     private String latitude;
     private String longitude;
     // Giá phòng trung bình (VNĐ) — KHÔNG cho sửa tay, tự tính lại = AVG(price)
-    // của các Room thuộc hotel này mỗi khi 1 phòng được tạo/đổi giá/xoá
-    // (RoomService.recalculateAveragePrice). null nếu hotel chưa có phòng nào
+    // của các RoomType thuộc hotel này mỗi khi 1 loại phòng được tạo/đổi giá/xoá
+    // (RoomService.recalculateAveragePrice). null nếu chưa có loại phòng nào có giá
     // — FE tự ẩn badge giá khi null, không hiện "0 ₫".
     private BigDecimal averagePrice;
     @ManyToOne

@@ -48,12 +48,14 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
     private final MediaService mediaService;
     private final CurrentUserHotel currentUserHotel;
     private final RoomCalendarService roomCalendarService;
+    private final PanoramaSceneRepository panoramaSceneRepository;
 
     public RoomService(RoomRepository roomRepository, HotelRepository hotelRepository,
                        RoomTypeRepository roomTypeRepository, ViewRepository viewRepository,
                        UserRepository userRepository, WishlistRepository wishlistRepository, BookingRepository bookingRepository,
                        BookingRoomRepository bookingRoomRepository, MediaService mediaService,
-                       CurrentUserHotel currentUserHotel, RoomCalendarService roomCalendarService) {
+                       CurrentUserHotel currentUserHotel, RoomCalendarService roomCalendarService,
+                       PanoramaSceneRepository panoramaSceneRepository) {
         super(roomRepository);
         this.roomRepository = roomRepository;
         this.hotelRepository = hotelRepository;
@@ -66,11 +68,12 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         this.mediaService = mediaService;
         this.currentUserHotel = currentUserHotel;
         this.roomCalendarService = roomCalendarService;
+        this.panoramaSceneRepository = panoramaSceneRepository;
     }
 
     // ===================== Manager: /api/manager/rooms (BaseCrudService hooks) =====================
     // POST   /api/manager/rooms       -> create   (inherited)
-    // PUT    /api/manager/rooms/{id}  -> update   (OVERRIDDEN: recalc averagePrice only on price change)
+    // PUT    /api/manager/rooms/{id}  -> update   (inherited)
     // DELETE /api/manager/rooms/{id}  -> delete(id, cascade) (inherited delete(id) is BLOCKED)
     // GET    /api/v1/rooms/{id}       -> findById (OVERRIDDEN: public detail, not hotel-scoped, 400)
 
@@ -100,15 +103,7 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         room.setRoomType(roomType);
         room.setHotel(roomType.getHotel());
         room.setViews(views);
-        room.setPrice(req.getPrice());
-        applyImages(room, req.getImages());
         return room;
-    }
-
-    // Adding a room recalculates the hotel's averagePrice.
-    @Override
-    protected void afterCreate(Room room) {
-        recalculateAveragePrice(room.getHotel().getId());
     }
 
     // PUT, full replace: new roomType of the same hotel (404), views (400), number unique
@@ -126,28 +121,13 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         if (req.getStatus() != null) {
             room.setStatus(req.getStatus());
         }
+        // Panorama scenes of the room follow its room type.
+        if (!roomType.getId().equals(room.getRoomType().getId())) {
+            this.panoramaSceneRepository.updateRoomTypeByRoomId(room.getId(), roomType);
+        }
         room.setRoomType(roomType);
         room.getViews().clear();
         room.getViews().addAll(views);
-        room.setPrice(req.getPrice());
-        applyImages(room, req.getImages());
-    }
-
-    // OVERRIDES the template: averagePrice is recalculated only when the price really changed
-    // (compareTo: 1500000 and 1500000.00 are the same price) — hooks cannot see the old price.
-    @Override
-    @Transactional
-    public ResRoomDTO update(Long id, ReqRoomDTO req) {
-        Room room = getEntity(id);
-        validateUpdate(room, req);
-        BigDecimal oldPrice = room.getPrice();
-        updateEntity(room, req);
-        boolean priceChanged = oldPrice == null || oldPrice.compareTo(room.getPrice()) != 0;
-        Room saved = this.roomRepository.save(room);
-        if (priceChanged) {
-            recalculateAveragePrice(saved.getHotel().getId());
-        }
-        return toWriteResponse(saved);
     }
 
     @Override
@@ -211,15 +191,12 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
             room.setRoomType(roomType);
             room.setHotel(roomType.getHotel());
             room.setViews(new HashSet<>(views));
-            room.setPrice(req.getPrice());
-            applyImages(room, req.getImages());
             rooms.add(room);
         }
         List<ResRoomDTO> result = new ArrayList<>();
         for (Room saved : this.roomRepository.saveAll(rooms)) {
             result.add(toRoomDTO(saved));
         }
-        recalculateAveragePrice(hotelId);
         return result;
     }
 
@@ -239,12 +216,11 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
     //  - cascade = false: panorama của phòng đang được hotspot ngoài phòng trỏ
     //    tới -> 409 kèm danh sách; cascade = true: xoá luôn các hotspot đó.
     // Xoá phòng kéo theo toàn bộ ảnh của phòng (file R2 xoá sau commit) và tour
-    // của phòng (khoá ngoại ON DELETE CASCADE). Tính lại averagePrice của hotel.
+    // của phòng (khoá ngoại ON DELETE CASCADE). KHÔNG đụng averagePrice (giá nằm ở RoomType).
     @Override
     @Transactional
     public void delete(Long id, boolean cascade) {
         Room room = getEntity(id);
-        Long hotelId = this.currentUserHotel.currentUserHotelId();
         if (this.roomRepository.countUpcomingBookings(id, LocalDate.now(), LocalDateTime.now()) > 0) {
             throw new Confict("Room has upcoming bookings and cannot be deleted");
         }
@@ -260,21 +236,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         this.mediaService.deleteAllOfOwner(MediaOwnerType.ROOM, id);
         this.roomRepository.delete(room);
         this.roomRepository.flush();
-        recalculateAveragePrice(hotelId);
-    }
-
-    // PUT thay toàn bộ ảnh: clear + add lại -> orphanRemoval xoá ảnh cũ.
-    private static void applyImages(Room room, List<String> urls) {
-        room.getImages().clear();
-        if (urls == null) {
-            return;
-        }
-        for (String url : urls) {
-            RoomImage image = new RoomImage();
-            image.setImage(url);
-            image.setRoom(room);
-            room.getImages().add(image);
-        }
     }
 
     // GET /api/manager/rooms (?roomTypeId=) — phòng của hotel đang quản lý.
@@ -345,12 +306,12 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
 
     // ===================== averagePrice =====================
 
-    // Hotel.averagePrice = AVG(Room.price) của mọi phòng thuộc hotel — tự tính
-    // lại (KHÔNG cho sửa tay) khi 1 phòng được tạo / đổi giá / xoá. Luôn tính
-    // lại từ đầu bằng AVG() thay vì cộng/trừ dần. null nếu hotel chưa có phòng
-    // — FE tự ẩn badge giá.
+    // Hotel.averagePrice = AVG(RoomType.price) của hotel — tự tính lại (KHÔNG cho
+    // sửa tay) khi 1 loại phòng được tạo / đổi giá / xoá (RoomTypeService). Thêm hay
+    // xoá phòng vật lý KHÔNG gọi hàm này. Luôn tính lại từ đầu bằng AVG() thay vì
+    // cộng/trừ dần. null nếu chưa có loại phòng nào có giá — FE tự ẩn badge giá.
     public void recalculateAveragePrice(Long hotelId) {
-        Double avg = this.roomRepository.avgPriceByHotel(hotelId);
+        Double avg = this.roomTypeRepository.avgPriceByHotel(hotelId);
         this.hotelRepository.findById(hotelId).ifPresent(hotel -> {
             hotel.setAveragePrice(avg == null ? null : BigDecimal.valueOf(avg));
             this.hotelRepository.save(hotel);
@@ -364,7 +325,7 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
 
     // ===================== Public =====================
 
-    // GET /api/v1/rooms/{id} — công khai. Giá/ảnh là của phòng; tiện nghi nằm trong roomType.
+    // GET /api/v1/rooms/{id} — công khai. Giá, tiện nghi nằm trong roomType.
     // OVERRIDES the template: the public read is not hotel-scoped (findDetail, not getEntity)
     // and a missing room is 400 "This room is not exist".
     @Override
@@ -433,7 +394,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
             List<Long> ids = rooms.stream().map(Room::getId).toList();
             this.roomRepository.fetchRoomType(ids);
             this.roomRepository.fetchViews(ids);
-            this.roomRepository.fetchImages(ids);
             typeDtos = toRoomTypeDTOMap(rooms.stream().map(Room::getRoomType).toList());
             tagsByRoom = findDiscountTags(ids);
         }
@@ -458,7 +418,7 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         return res;
     }
 
-    // ?sort= của GET /api/v1/hotel/{id}/rooms. Room không còn name/capacity
+    // ?sort= của GET /api/v1/hotel/{id}/rooms. Room không còn name/price/capacity
     // (đã chuyển sang RoomType) -> map tên cũ sang thuộc tính mới để
     // FE cũ vẫn chạy; thuộc tính lạ -> 400 thay vì PropertyReferenceException (500).
     private static final Map<String, String> ROOM_SORT_PROPERTIES = Map.ofEntries(
@@ -469,7 +429,8 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
             Map.entry("status", "status"),
             Map.entry("createdAt", "createdAt"),
             Map.entry("updatedAt", "updatedAt"),
-            Map.entry("price", "price"),
+            Map.entry("price", "roomType.price"),
+            Map.entry("roomType.price", "roomType.price"),
             Map.entry("capacity", "roomType.capacity"),
             Map.entry("roomType.capacity", "roomType.capacity"),
             Map.entry("roomType.name", "roomType.name"));
@@ -621,10 +582,9 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         dto.setRoomNumber(room.getRoomNumber());
         dto.setFloor(room.getFloor());
         dto.setStatus(room.getStatus());
-        dto.setPrice(room.getPrice());
-        dto.setImages(toImageUrls(room));
         if (room.getRoomType() != null) {
-            dto.setRoomType(new ResRoomDTO.RoomTypeRef(room.getRoomType().getId(), room.getRoomType().getName()));
+            dto.setRoomType(new ResRoomDTO.RoomTypeRef(room.getRoomType().getId(), room.getRoomType().getName(),
+                    room.getRoomType().getPrice()));
         }
         dto.setViews(toViewDTOs(room.getViews()));
         return dto;
@@ -638,7 +598,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         List<Long> ids = rooms.stream().map(Room::getId).toList();
         this.roomRepository.fetchRoomType(ids);
         this.roomRepository.fetchViews(ids);
-        this.roomRepository.fetchImages(ids);
         List<ResRoomDTO> result = new ArrayList<>();
         for (Room room : rooms) {
             result.add(toRoomDTO(room));
@@ -667,8 +626,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         dto.setRoomNumber(room.getRoomNumber());
         dto.setFloor(room.getFloor());
         dto.setStatus(room.getStatus());
-        dto.setPrice(room.getPrice());
-        dto.setImages(toImageUrls(room));
         dto.setRoomType(room.getRoomType() == null ? null : typeDtos.get(room.getRoomType().getId()));
         dto.setViews(toViewDTOs(room.getViews()));
         dto.setCreatedAt(room.getCreatedAt());
@@ -676,13 +633,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         dto.setCreatedBy(room.getCreatedBy());
         dto.setUpdatedBy(room.getUpdatedBy());
         return dto;
-    }
-
-    private static List<String> toImageUrls(Room room) {
-        if (room.getImages() == null) {
-            return new ArrayList<>();
-        }
-        return room.getImages().stream().map(RoomImage::getImage).toList();
     }
 
     private static List<ResViewDTO> toViewDTOs(Collection<View> views) {
@@ -696,7 +646,7 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
     }
 
     // RoomType -> ResRoomTypeDTO theo lô, số query cố định (không phụ thuộc số
-    // loại phòng): amenities, giá thấp nhất, tổng phòng, view gộp, tag khuyến mãi, và
+    // loại phòng): amenities, tổng phòng, view gộp, tag khuyến mãi, và
     // số phòng trống khi có checkIn/checkOut (null = không tính, availableRooms = null).
     // Gọi trong transaction (các collection LAZY được init trên instance đang managed).
     public List<ResRoomTypeDTO> toRoomTypeDTOs(List<RoomType> types, LocalDate checkIn, LocalDate checkOut) {
@@ -706,10 +656,6 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
         }
         List<Long> ids = types.stream().map(RoomType::getId).distinct().toList();
         this.roomTypeRepository.fetchAmenities(ids);
-        Map<Long, BigDecimal> minPrices = new HashMap<>();
-        for (Object[] row : this.roomRepository.minPriceByRoomTypeIds(ids)) {
-            minPrices.put((Long) row[0], (BigDecimal) row[1]);
-        }
         Map<Long, Long> totals = toCountMap(this.roomRepository.countByRoomTypeIds(ids));
         Map<Long, Long> available = checkIn != null && checkOut != null
                 ? toCountMap(this.roomRepository.countAvailableByRoomTypeIds(ids, checkIn, checkOut, LocalDateTime.now()))
@@ -729,7 +675,7 @@ public class RoomService extends BaseCrudService<Room, Long, ReqRoomDTO, ReqRoom
             ResRoomTypeDTO dto = new ResRoomTypeDTO();
             dto.setId(type.getId());
             dto.setName(type.getName());
-            dto.setMinPrice(minPrices.get(type.getId()));
+            dto.setPrice(type.getPrice());
             dto.setCapacity(type.getCapacity());
             dto.setAllowSmoking(type.getAllowSmoking());
             dto.setAllowPets(type.getAllowPets());

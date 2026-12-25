@@ -4,6 +4,8 @@ import com.Mini_OTA.rebuild.error.exception.AppException;
 import com.Mini_OTA.rebuild.error.exception.TooManyRequestException;
 import com.Mini_OTA.rebuild.error.exception.UnauthorizedException;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.beans.TypeMismatchException;
@@ -28,11 +30,14 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.sql.SQLSyntaxErrorException;
 import java.util.List;
 import java.util.Map;
 
 @RestControllerAdvice
 public class Global_exception {
+    private static final Logger log = LoggerFactory.getLogger(Global_exception.class);
+
     // One handler for every custom exception (AppException and the legacy
     // domain.* names that extend it). Reproduces the per-class JSON of the old
     // handlers:
@@ -94,6 +99,18 @@ public class Global_exception {
         res.setError(messages);
         res.setMessage("Call API failed");
         res.setStatuscode(HttpStatus.INTERNAL_SERVER_ERROR .value());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
+    }
+    // Missing table/column (e.g. tables dropped while the app is running). Spring wraps
+    // it (InvalidDataAccessResourceUsageException, BadSqlGrammarException...), and
+    // @ExceptionHandler also matches on the cause. The SQL is logged, never sent to the client.
+    @ExceptionHandler(SQLSyntaxErrorException.class)
+    public ResponseEntity<RestResponse<Object>> sql_syntax_error(SQLSyntaxErrorException ex){
+        log.error("SQL syntax error: {}", ex.getMessage(), ex);
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError("No data");
+        res.setMessage("Call API failed");
+        res.setStatuscode(HttpStatus.INTERNAL_SERVER_ERROR.value());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
     }
     @ExceptionHandler(value={HttpMessageNotReadableException.class,

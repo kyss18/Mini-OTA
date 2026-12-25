@@ -238,6 +238,18 @@ public class BookingService {
             throw new Confict(maintenanceErrors);
         }
 
+        // Loại phòng chưa có giá: không được để rơi xuống DiscountPricing (null -> 0),
+        // vì payable = 0 sẽ tự thành Completed = khách ở miễn phí.
+        Set<String> unpricedErrors = new LinkedHashSet<>();
+        for (Room room : rooms) {
+            if (room.getRoomType().getPrice() == null) {
+                unpricedErrors.add("Room type " + room.getRoomType().getName() + " has no price yet");
+            }
+        }
+        if (!unpricedErrors.isEmpty()) {
+            throw new Confict(new ArrayList<>(unpricedErrors));
+        }
+
         // Room calendar (docs/modules/Booking/RoomCalendar.md section 3): first
         // reclaim expired temporary holds (bookings without a Stripe intent), then
         // check. Any active row in [checkIn, checkOut) rejects the whole booking
@@ -315,8 +327,8 @@ public class BookingService {
             BookingRoom bookingRoom = new BookingRoom();
             bookingRoom.setBooking(booking);
             bookingRoom.setRoom(room);
-            // Giá/đêm lấy từ chính phòng (room.price, null -> 0 trong DiscountPricing),
-            // snapshot vào booking để đổi giá phòng sau này không ảnh hưởng booking cũ.
+            // Giá/đêm lấy từ loại phòng (roomType.price, đã chặn null ở trên),
+            // snapshot vào booking để đổi giá loại phòng sau này không ảnh hưởng booking cũ.
             // TODO: đặt phòng theo RoomType (khách chọn loại phòng, hệ thống tự xếp phòng trống).
             bookingRoom.setPricePerNight(price.pricePerNight());
             bookingRoom.setDiscountAmount(price.discountAmount());
@@ -725,6 +737,9 @@ public class BookingService {
                 ? ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut())
                 : 0L);
         res.setPaymentStatus(booking.getPaymentStatus());
+        res.setExpirationTime(booking.getExpirationTime());
+        res.setPayableAmount(booking.resolvePayableAmount());
+        res.setPaymentProvider(booking.getPaymentProvider());
         // Cùng quy tắc với toDTO: có tài khoản thì lấy từ User, vãng lai thì Booking.guest*.
         if (booking.getUser() != null) {
             res.setCustomerName(booking.getUser().getFullName());
@@ -739,9 +754,16 @@ public class BookingService {
         if (booking.getBookingRooms() != null) {
             for (BookingRoom bookingRoom : booking.getBookingRooms()) {
                 ResManagerBookingDTO.RoomItem item = new ResManagerBookingDTO.RoomItem();
+                item.setBookingRoomId(bookingRoom.getId());
                 item.setRoomId(bookingRoom.getRoom().getId());
                 item.setRoomNumber(bookingRoom.getRoom().getRoomNumber());
                 item.setRoomName(Room.displayName(bookingRoom.getRoom()));
+                RoomType roomType = bookingRoom.getRoom().getRoomType();
+                if (roomType != null) {
+                    item.setRoomTypeId(roomType.getId());
+                    item.setRoomTypeName(roomType.getName());
+                }
+                item.setPricePerNight(bookingRoom.getPricePerNight());
                 rooms.add(item);
             }
         }

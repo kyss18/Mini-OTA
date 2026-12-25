@@ -14,6 +14,7 @@ public record TourResponse(Long hotelId, String startSceneId, List<SceneDto> sce
             String mediaId,
             String imageUrl,
             Long roomId,
+            Long roomTypeId,
             String nameVi,
             String nameEn,
             boolean entry,

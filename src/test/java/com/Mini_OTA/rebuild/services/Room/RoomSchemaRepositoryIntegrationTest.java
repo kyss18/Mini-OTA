@@ -3,6 +3,8 @@ package com.Mini_OTA.rebuild.services.Room;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.Mini_OTA.rebuild.util.constant.RoomStatus;
 import jakarta.persistence.EntityManager;
@@ -35,6 +37,7 @@ class RoomSchemaRepositoryIntegrationTest {
     @Autowired private AmenityRepository amenityRepository;
     @Autowired private ViewRepository viewRepository;
     @Autowired private BookingRepository bookingRepository;
+    @Autowired private PanoramaSceneRepository panoramaSceneRepository;
     @Autowired private com.Mini_OTA.rebuild.service.RoomCalendarService roomCalendarService;
     // Elasticsearch is not used here; mocked so the context starts without :9200.
     @org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -69,17 +72,13 @@ class RoomSchemaRepositoryIntegrationTest {
         return viewRepository.save(v);
     }
 
-    // Giá/đêm cho phòng tạo bằng room(type, ...) — giá nằm ở Room.
-    private final Map<Long, BigDecimal> roomPriceByType = new HashMap<>();
-
-    private RoomType type(Hotel hotel, String name, String roomPrice) {
+    private RoomType type(Hotel hotel, String name, String price) {
         RoomType t = new RoomType();
         t.setName(name);
+        t.setPrice(new BigDecimal(price));
         t.setCapacity(2);
         t.setHotel(hotel);
-        t = roomTypeRepository.saveAndFlush(t);
-        roomPriceByType.put(t.getId(), new BigDecimal(roomPrice));
-        return t;
+        return roomTypeRepository.saveAndFlush(t);
     }
 
     private Room room(RoomType type, String number, RoomStatus status, View... views) {
@@ -89,7 +88,6 @@ class RoomSchemaRepositoryIntegrationTest {
         r.setHotel(type.getHotel());
         r.setStatus(status);
         r.setViews(new HashSet<>(Arrays.asList(views)));
-        r.setPrice(roomPriceByType.getOrDefault(type.getId(), new BigDecimal("1000000")));
         return roomRepository.saveAndFlush(r);
     }
 
@@ -245,17 +243,56 @@ class RoomSchemaRepositoryIntegrationTest {
     }
 
     @Test
-    void avgPriceByHotel_averageOfRoomPrices_nullWithoutRooms() {
+    void avgPriceByHotel_averageOfRoomTypePrices_nullWithoutPricedType() {
+        assertNull(roomTypeRepository.avgPriceByHotel(hotelA.getId()), "no room type");
         RoomType t1 = type(hotelA, tag + "_T1", "1000000");
-        RoomType t2 = type(hotelA, tag + "_T2", "2500000");
-        RoomType t3 = type(hotelB, tag + "_T3", "9000000");
-        assertNull(roomRepository.avgPriceByHotel(hotelA.getId()), "room types alone have no price");
+        type(hotelA, tag + "_T2", "2500000");
+        type(hotelB, tag + "_T3", "9000000");
+        RoomType unpriced = type(hotelA, tag + "_T4", "1");
+        unpriced.setPrice(null);
+        roomTypeRepository.saveAndFlush(unpriced);
         room(t1, "A1");
         room(t1, "A2");
-        room(t2, "A3");
-        room(t3, "B1");
-        // AVG(1000000, 1000000, 2500000) — phòng, không phải loại phòng.
-        assertEquals(1500000.0, roomRepository.avgPriceByHotel(hotelA.getId()), 0.001);
+        // AVG(1000000, 2500000) — loại phòng, không phải phòng; loại chưa có giá bị bỏ qua.
+        assertEquals(1750000.0, roomTypeRepository.avgPriceByHotel(hotelA.getId()), 0.001);
+    }
+
+    // Scene của phòng đổi loại theo phòng; scene phòng khác / cấp hotel giữ nguyên.
+    @Test
+    void updateRoomTypeByRoomId_changesOnlyScenesOfThatRoom() {
+        RoomType t1 = type(hotelA, tag + "_T1", "1000000");
+        RoomType t2 = type(hotelA, tag + "_T2", "2500000");
+        PanoramaScene ofRoom = scene(room(t1, "A1"));
+        PanoramaScene ofOther = scene(room(t1, "A2"));
+        PanoramaScene ofHotel = scene(null);
+        em.flush();
+
+        panoramaSceneRepository.updateRoomTypeByRoomId(ofRoom.getRoom().getId(), t2);
+        em.clear();
+
+        assertEquals(t2.getId(), panoramaSceneRepository.findById(ofRoom.getId()).orElseThrow().getRoomType().getId());
+        assertEquals(t1.getId(), panoramaSceneRepository.findById(ofOther.getId()).orElseThrow().getRoomType().getId());
+        assertNull(panoramaSceneRepository.findById(ofHotel.getId()).orElseThrow().getRoomType());
+    }
+
+    private PanoramaScene scene(Room room) {
+        MediaAsset media = new MediaAsset();
+        media.setId(UUID.randomUUID().toString());
+        media.setOwnerType(room == null ? MediaOwnerType.HOTEL : MediaOwnerType.ROOM);
+        media.setOwnerId(room == null ? hotelA.getId() : room.getId());
+        media.setKind(MediaKind.PANORAMA);
+        media.setObjectKey(tag + "/" + media.getId());
+        media.setUrl("https://example.com/" + media.getId());
+        em.persist(media);
+        PanoramaScene scene = new PanoramaScene();
+        scene.setId(UUID.randomUUID().toString());
+        scene.setMedia(media);
+        scene.setHotel(hotelA);
+        scene.setRoom(room);
+        scene.setRoomType(room == null ? null : room.getRoomType());
+        scene.setNameVi("Panorama");
+        em.persist(scene);
+        return scene;
     }
 
     @Test

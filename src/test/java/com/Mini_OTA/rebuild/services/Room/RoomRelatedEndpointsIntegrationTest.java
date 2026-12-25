@@ -51,8 +51,8 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
         JsonNode type = room.get("roomType");
         assertNotNull(type, list.raw());
         assertEquals(uname("Deluxe"), type.get("name").asText());
-        assertMoney("1200000", room.get("price"), "room.price");
-        assertNull(type.get("price"), "price lives on Room");
+        assertMoney("1200000", type.get("price"), "roomType.price");
+        assertNull(room.get("price"), "price lives on RoomType");
         assertNull(type.get("hotel"));
         assertNull(type.get("rooms"));
         assertTrue(room.get("discounts").isArray());
@@ -163,11 +163,11 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
     }
 
     @Test
-    void booking_pricesFromRoom_andNamesRoomByTypeAndNumber() throws Exception {
+    void booking_pricesFromRoomType_andNamesRoomByTypeAndNumber() throws Exception {
         LocalDate in = LocalDate.now().plusDays(10);
         Resp r = book(room101, in, in.plusDays(2));
         assertStatus(201, r);
-        assertMoney("2400000", r.data().get("subtotalAmount"), "subtotal = 2 nights x Room.price");
+        assertMoney("2400000", r.data().get("subtotalAmount"), "subtotal = 2 nights x RoomType.price");
         JsonNode line = r.data().get("rooms").get(0);
         assertMoney("1200000", line.get("pricePerNight"), "pricePerNight");
         assertEquals(uname("Deluxe") + " - 101", line.get("roomName").asText());
@@ -181,5 +181,16 @@ class RoomRelatedEndpointsIntegrationTest extends RoomFixture {
         assertStatus(409, r);
         assertTrue(errors(r).stream().anyMatch(e -> e.contains("maintenance")), r.toString());
         assertEquals(0, count("SELECT COUNT(*) FROM booking_rooms WHERE room_id = ?", maintenance.getId()));
+    }
+
+    // Loại phòng cũ chưa có giá: trước đây giá null -> 0 -> payable 0 -> Completed (ở miễn phí).
+    @Test
+    void booking_roomTypeWithoutPrice_isRejected409() throws Exception {
+        jdbc.update("UPDATE room_types SET price = NULL WHERE id = ?", room101.getRoomType().getId());
+        LocalDate in = LocalDate.now().plusDays(10);
+        Resp r = book(room101, in, in.plusDays(1));
+        assertStatus(409, r);
+        assertTrue(errors(r).stream().anyMatch(e -> e.contains("has no price yet")), r.toString());
+        assertEquals(0, count("SELECT COUNT(*) FROM booking_rooms WHERE room_id = ?", room101.getId()));
     }
 }

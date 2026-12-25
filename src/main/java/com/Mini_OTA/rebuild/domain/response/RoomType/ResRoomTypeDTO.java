@@ -21,8 +21,8 @@ import java.util.List;
 public class ResRoomTypeDTO {
     private Long id;
     private String name;
-    // Giá/đêm thấp nhất trong các phòng của loại này (null nếu chưa có phòng).
-    private BigDecimal minPrice;
+    // Giá/đêm của loại phòng (null = loại phòng cũ chưa nhập giá, chưa đặt được).
+    private BigDecimal price;
     private Integer capacity;
     private Boolean allowSmoking;
     private Boolean allowPets;

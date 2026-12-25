@@ -4,7 +4,7 @@ Base paths: `/api/manager` (manager) and `/api/v1` (public)
 Source: [RoomController.java](../../src/main/java/com/Mini_OTA/rebuild/controller/RoomController.java)
 Spec: [RemakeRelationshipApi.md](../modules/Room/RemakeRelationshipApi.md) §2
 
-Related: [RoomTypeController](RoomTypeController.md) (price, images, amenities), [ViewController](ViewController.md),
+Related: [RoomTypeController](RoomTypeController.md) (price, amenities), [ViewController](ViewController.md),
 [DiscountController](DiscountController.md) (discounts still pick rooms via `roomIds`).
 
 A room is a **physical room** (`101`, `102`...): `roomNumber`, `floor`, `status` (`AVAILABLE` | `MAINTENANCE`),
@@ -23,7 +23,7 @@ another hotel → `404`. `hotelId` in a body is ignored.
   "roomNumber": "101",
   "floor": 1,
   "status": "AVAILABLE",
-  "roomType": { "id": 12, "name": "Deluxe Sea View" },
+  "roomType": { "id": 12, "name": "Deluxe Sea View", "price": 1500000 },
   "views": [{ "id": 1, "name": "View biển", "icon": "view-bien" }]
 }
 ```
@@ -62,6 +62,7 @@ another hotel → `404`. `hotelId` in a body is ignored.
 
 - **Auth:** JWT + `ROOM_UPDATE_OWN` or `ROOM_UPDATE_ALL`
 - **Body:** same as create (full replace; `viewIds` replaces the set). `status` omitted/null keeps the current status.
+- Changing `roomTypeId` also updates the room's 360° scenes (`panorama_scenes.room_type_id`).
 - New `roomTypeId` must be in the same hotel (`404`); `room.hotel` never changes; `roomNumber` uniqueness
   is re-checked excluding the room itself (`409`).
 - **Response:** `200`, `data`: `ResRoomDTO`.

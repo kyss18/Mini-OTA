@@ -23,16 +23,27 @@ Replaces `GET /api/v1/owner/bookings` (removed, along with `ReqREADHOTELDTO`).
   "checkOut": "2026-12-22",
   "nights": 2,
   "paymentStatus": "Pending",
+  "expirationTime": "2026-12-11T09:15:00",
+  "payableAmount": 2700000,
+  "paymentProvider": null,
   "customerName": "Alice",
   "customerEmail": "alice@x.com",
   "customerPhone": "0911",
-  "rooms": [{ "roomId": 10, "roomNumber": "101", "roomName": "Deluxe - 101" }],
+  "rooms": [{
+    "bookingRoomId": 77, "roomId": 10, "roomNumber": "101", "roomName": "Deluxe - 101",
+    "roomTypeId": 3, "roomTypeName": "Deluxe", "pricePerNight": 1500000
+  }],
   "createdBy": "alice@x.com",
   "createdAt": "2026-12-11T09:00:00",
   "updatedBy": "owner@hotel.com",
   "updatedAt": "2026-12-11T10:15:00"
 }
 ```
+- `payableAmount` = original price − discount, saved when the booking is created.
+- `paymentProvider`: `STRIPE`, `SEPAY`, or `null` before payment starts.
+- `bookingRoomId` is the id of the booking's room line (`BookingRoom`), not of the room (`roomId`).
+- `pricePerNight` is the price saved at booking time; `roomTypeId` / `roomTypeName` are the room's current type.
+
 Customer fields come from the linked `User` for account bookings, from `Booking.guest*` for guest bookings.
 
 Cancel uses the same flow as `PATCH /bookings/{id}/cancel` (Stripe intent cancelled first under the CANCELLING claim).

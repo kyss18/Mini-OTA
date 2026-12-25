@@ -126,8 +126,6 @@ public abstract class CrudFixture {
     protected Role managerRole, adminRole, customerRole;
     protected User managerA, managerB, admin, customer;
     private int seq;
-    private final Map<Long, BigDecimal> roomPriceByType = new HashMap<>();
-
     @BeforeEach
     void buildCrudFixture() {
         tag = UUID.randomUUID().toString().substring(0, 8);
@@ -217,7 +215,6 @@ public abstract class CrudFixture {
                 jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM reviews WHERE room_id IN (" + r + ")");
-                jdbc.update("DELETE FROM room_images WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + r + ")");
             }
@@ -330,15 +327,14 @@ public abstract class CrudFixture {
         return viewRepository.save(v);
     }
 
-    protected RoomType newType(Hotel hotel, String label, String roomPrice, Amenities... amenities) {
+    protected RoomType newType(Hotel hotel, String label, String price, Amenities... amenities) {
         RoomType type = new RoomType();
         type.setName(uname(label));
+        type.setPrice(new BigDecimal(price));
         type.setCapacity(2);
         type.setHotel(hotel);
         type.setAmenities(new HashSet<>(Arrays.asList(amenities)));
-        type = roomTypeRepository.save(type);
-        roomPriceByType.put(type.getId(), new BigDecimal(roomPrice));
-        return type;
+        return roomTypeRepository.save(type);
     }
 
     protected RoomType newType(Hotel hotel, String label, Amenities... amenities) {
@@ -352,7 +348,6 @@ public abstract class CrudFixture {
         room.setHotel(type.getHotel());
         room.setStatus(RoomStatus.AVAILABLE);
         room.setViews(new HashSet<>(Arrays.asList(views)));
-        room.setPrice(roomPriceByType.getOrDefault(type.getId(), new BigDecimal("1000000")));
         return roomRepository.save(room);
     }
 
