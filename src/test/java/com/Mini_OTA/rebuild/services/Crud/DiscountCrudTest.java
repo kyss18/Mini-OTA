@@ -37,7 +37,7 @@ class DiscountCrudTest extends CrudFixture {
         m.put("discountUnit", "PERCENT");
         m.put("startDate", D.toString());
         m.put("endDate", D.plusDays(5).toString());
-        m.put("roomIds", new ArrayList<>(List.of(a1.getId())));
+        m.put("roomTypeIds", new ArrayList<>(List.of(a1.getRoomType().getId())));
         m.put("active", true);
         return m;
     }
@@ -45,7 +45,7 @@ class DiscountCrudTest extends CrudFixture {
     private Map<String, Object> adminBody(String label, Object hotelId) {
         Map<String, Object> m = body(label);
         m.put("hotelId", hotelId);
-        m.put("roomIds", new ArrayList<>());
+        m.put("roomTypeIds", new ArrayList<>());
         return m;
     }
 
@@ -217,28 +217,28 @@ class DiscountCrudTest extends CrudFixture {
     }
 
     @Test
-    void DC_16_roomIdsNull_returns400() throws Exception {
+    void DC_16_roomTypeIdsNull_returns400() throws Exception {
         Map<String, Object> b = body("NullRooms");
-        b.put("roomIds", null);
-        assertBad(post(URL, managerA, b), "Room ids are required");
+        b.put("roomTypeIds", null);
+        assertBad(post(URL, managerA, b), "Room type ids are required");
         assertEquals(0, discountsNamed(uname("NullRooms")));
     }
 
     @Test
-    void DC_17_roomIdsEmpty_succeeds_appliesToAllRooms() throws Exception {
+    void DC_17_roomTypeIdsEmpty_succeeds_appliesToAllRoomTypes() throws Exception {
         Map<String, Object> b = body("AllRooms");
-        b.put("roomIds", List.of());
+        b.put("roomTypeIds", List.of());
         Resp r = post(URL, managerA, b);
         assertStatus(201, r);
-        assertEquals(0, r.data().get("roomIds").size());
-        assertEquals(0, count("SELECT COUNT(*) FROM discount_rooms WHERE discount_id = ?", r.data().get("id").asLong()));
+        assertEquals(0, r.data().get("roomTypeIds").size());
+        assertEquals(0, count("SELECT COUNT(*) FROM discount_room_types WHERE discount_id = ?", r.data().get("id").asLong()));
     }
 
     @Test
-    void DC_18_roomOfOtherHotel_returns400() throws Exception {
+    void DC_18_roomTypeOfOtherHotel_returns400() throws Exception {
         Map<String, Object> b = body("Foreign");
-        b.put("roomIds", List.of(a1.getId(), b1.getId()));
-        assertBad(post(URL, managerA, b), "Room " + b1.getId() + " does not belong to this hotel");
+        b.put("roomTypeIds", List.of(a1.getRoomType().getId(), b1.getRoomType().getId()));
+        assertBad(post(URL, managerA, b), "Room type " + b1.getRoomType().getId() + " does not belong to this hotel");
         assertEquals(0, discountsNamed(uname("Foreign")));
     }
 
@@ -248,13 +248,13 @@ class DiscountCrudTest extends CrudFixture {
         b.put("name", "");
         b.put("discountValue", 0);
         b.put("discountUnit", "PERCENT");
-        b.put("roomIds", null);
+        b.put("roomTypeIds", null);
         Resp r = post(URL, managerA, b);
         assertStatus(400, r);
         assertTrue(r.body().get("error").isArray());
         List<String> errs = errors(r);
         for (String part : List.of("Discount name is required", "between 0 and 100", "Start date is required",
-                "End date is required", "Room ids are required")) {
+                "End date is required", "Room type ids are required")) {
             assertTrue(errs.stream().anyMatch(e -> e.contains(part)), "missing '" + part + "' in " + errs);
         }
         assertEquals(0, count("SELECT COUNT(*) FROM discounts WHERE hotel_id = ?", hotelA.getId()));
@@ -317,7 +317,7 @@ class DiscountCrudTest extends CrudFixture {
     void DC_25_updateLegacyDiscountWithoutHotel_rejected() throws Exception {
         Discounts legacy = newDiscount(null, "Legacy25", D, D.plusDays(1));
         Map<String, Object> b = body("Legacy25b");
-        b.put("roomIds", List.of());
+        b.put("roomTypeIds", List.of());
         Resp r = put(URL + "/" + legacy.getId(), admin, b);
         assertBad(r, "Hotel is required");
         assertEquals(uname("Legacy25"), jdbc.queryForObject("SELECT name FROM discounts WHERE discountid = ?", String.class, legacy.getId()));
@@ -335,7 +335,7 @@ class DiscountCrudTest extends CrudFixture {
     void DC_27_ownerUpdatesOrDeletesOtherHotelsDiscount_returns403() throws Exception {
         Discounts d = existing("U27", a1);
         Map<String, Object> b = body("U27hack");
-        b.put("roomIds", List.of());
+        b.put("roomTypeIds", List.of());
         assertStatus(403, put(URL + "/" + d.getId(), managerB, b));
         assertStatus(403, delete(URL + "/" + d.getId(), managerB));
         assertEquals(uname("U27"), jdbc.queryForObject("SELECT name FROM discounts WHERE discountid = ?", String.class, d.getId()));
@@ -352,7 +352,7 @@ class DiscountCrudTest extends CrudFixture {
         Discounts d = newDiscount(hotelB, "U29", D, D.plusDays(5), b1);
         assertStatus(200, get(URL + "/" + d.getId(), admin));
         Map<String, Object> b = body("U29b");
-        b.put("roomIds", List.of(b1.getId()));
+        b.put("roomTypeIds", List.of(b1.getRoomType().getId()));
         Resp r = put(URL + "/" + d.getId(), admin, b);
         assertStatus(200, r);
         assertEquals(uname("U29b"), r.data().get("name").asText());
@@ -369,13 +369,13 @@ class DiscountCrudTest extends CrudFixture {
     }
 
     @Test
-    void DC_31_updateOnlyRoomList_bumpsUpdatedAtAndUpdatedBy() throws Exception {
+    void DC_31_updateOnlyRoomTypeList_bumpsUpdatedAtAndUpdatedBy() throws Exception {
         Discounts d = existing("U31", a1);
         LocalDateTime old = LocalDateTime.of(2020, 1, 1, 0, 0);
         jdbc.update("UPDATE discounts SET updated_at = '2020-01-01 00:00:00', updated_by = 'someone-else' WHERE discountid = ?",
                 d.getId());
         Map<String, Object> b = body("U31");
-        b.put("roomIds", List.of(a1.getId(), a2.getId()));
+        b.put("roomTypeIds", List.of(a1.getRoomType().getId(), a2.getRoomType().getId()));
         Resp r = put(URL + "/" + d.getId(), managerA, b);
         assertStatus(200, r);
         LocalDateTime updatedAt = jdbc.queryForObject("SELECT updated_at FROM discounts WHERE discountid = ?",

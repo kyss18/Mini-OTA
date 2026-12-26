@@ -89,7 +89,7 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
         String oldState = bookingState(oldId);
 
         Resp upd = update(admin, p, body(null, uname("P edited"), 10, "PERCENT",
-                D.plusDays(5), D.plusDays(6), List.of(a2.getId()), true));
+                D.plusDays(5), D.plusDays(6), roomTypeIds(a2), true));
         assertEquals(200, upd.status(), upd.toString());
 
         assertEquals(oldState, bookingState(oldId));

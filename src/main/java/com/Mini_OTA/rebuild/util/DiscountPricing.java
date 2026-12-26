@@ -1,7 +1,7 @@
 package com.Mini_OTA.rebuild.util;
 
 import com.Mini_OTA.rebuild.domain.Discounts;
-import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.util.constant.DiscountUnit;
 
 import java.math.BigDecimal;
@@ -33,7 +33,7 @@ public final class DiscountPricing {
                              BigDecimal finalPrice, Discounts discount) {
     }
 
-    public record RoomPrice(Room room, BigDecimal pricePerNight, int nights,
+    public record RoomPrice(RoomType roomType, BigDecimal pricePerNight, int nights,
                             BigDecimal subtotal, BigDecimal discountAmount, BigDecimal total,
                             List<AppliedDiscount> applied, List<NightPrice> nightly) {
         public AppliedDiscount primary() {
@@ -58,7 +58,7 @@ public final class DiscountPricing {
         return discount.getDiscountValue().min(price);
     }
 
-    public static boolean appliesTo(Discounts discount, Room room, LocalDate night) {
+    public static boolean appliesTo(Discounts discount, RoomType roomType, LocalDate night) {
         if (discount == null || !Boolean.TRUE.equals(discount.getActive())) {
             return false;
         }
@@ -66,22 +66,22 @@ public final class DiscountPricing {
                 || night.isBefore(discount.getStartDate()) || night.isAfter(discount.getEndDate())) {
             return false;
         }
-        if (discount.getHotel() == null || room.getHotel() == null
-                || !Objects.equals(discount.getHotel().getId(), room.getHotel().getId())) {
+        if (discount.getHotel() == null || roomType == null || roomType.getHotel() == null
+                || !Objects.equals(discount.getHotel().getId(), roomType.getHotel().getId())) {
             return false;
         }
-        return discount.getRooms() == null || discount.getRooms().isEmpty()
-                || discount.getRooms().stream().anyMatch(r -> Objects.equals(r.getId(), room.getId()));
+        return discount.getRoomTypes() == null || discount.getRoomTypes().isEmpty()
+                || discount.getRoomTypes().stream().anyMatch(rt -> Objects.equals(rt.getId(), roomType.getId()));
     }
 
-    public static Discounts pickBest(BigDecimal price, Room room, LocalDate night, Collection<Discounts> candidates) {
+    public static Discounts pickBest(BigDecimal price, RoomType roomType, LocalDate night, Collection<Discounts> candidates) {
         Comparator<Discounts> order = Comparator
                 .comparing((Discounts d) -> nightAmount(price, d), Comparator.reverseOrder())
                 .thenComparing(Discounts::getStartDate)
                 .thenComparing(Discounts::getId, Comparator.nullsLast(Comparator.naturalOrder()));
         Discounts best = null;
         for (Discounts d : candidates) {
-            if (!appliesTo(d, room, night)) {
+            if (!appliesTo(d, roomType, night)) {
                 continue;
             }
             if (best == null || order.compare(d, best) < 0) {
@@ -91,8 +91,8 @@ public final class DiscountPricing {
         return best;
     }
 
-    public static RoomPrice priceRoom(Room room, LocalDate checkIn, LocalDate checkOut, Collection<Discounts> candidates) {
-        BigDecimal typePrice = room.getRoomType() == null ? null : room.getRoomType().getPrice();
+    public static RoomPrice priceRoom(RoomType roomType, LocalDate checkIn, LocalDate checkOut, Collection<Discounts> candidates) {
+        BigDecimal typePrice = roomType == null ? null : roomType.getPrice();
         BigDecimal price = typePrice == null ? BigDecimal.ZERO : typePrice;
         Collection<Discounts> pool = candidates == null ? List.of() : candidates;
         int nights = 0;
@@ -102,7 +102,7 @@ public final class DiscountPricing {
         List<NightPrice> nightly = new ArrayList<>();
         for (LocalDate night = checkIn; night.isBefore(checkOut); night = night.plusDays(1)) {
             nights++;
-            Discounts best = pickBest(price, room, night, pool);
+            Discounts best = pickBest(price, roomType, night, pool);
             BigDecimal amount = best == null ? BigDecimal.ZERO : nightAmount(price, best);
             if (amount.signum() <= 0) {
                 nightly.add(new NightPrice(night, price, BigDecimal.ZERO, price, null));
@@ -118,6 +118,6 @@ public final class DiscountPricing {
             applied.add(new AppliedDiscount(e.getKey(), e.getValue()[0], amountBy.get(e.getKey())));
         }
         BigDecimal subtotal = price.multiply(BigDecimal.valueOf(nights));
-        return new RoomPrice(room, price, nights, subtotal, discountTotal, subtotal.subtract(discountTotal), applied, nightly);
+        return new RoomPrice(roomType, price, nights, subtotal, discountTotal, subtotal.subtract(discountTotal), applied, nightly);
     }
 }

@@ -92,13 +92,13 @@ class CommonApiTest extends CrudFixture {
         disc.put("discountUnit", "PERCENT");
         disc.put("startDate", DiscountPricing.today().plusDays(1).toString());
         disc.put("endDate", DiscountPricing.today().plusDays(5).toString());
-        disc.put("roomIds", List.of());
+        disc.put("roomTypeIds", List.of());
         Resp dc = post("/api/v1/discounts", managerA, disc);
         assertEnvelope(dc, 201);
         assertKeys(dc.data(), Set.of("id", "hotelId", "hotelName", "name", "discountValue", "discountUnit", "startDate",
-                "endDate", "active", "roomIds", "createdAt", "updatedAt", "createdBy"), "discount");
+                "endDate", "active", "roomTypeIds", "createdAt", "updatedAt", "createdBy"), "discount");
         assertType(dc.data(), "discountValue", JsonNode::isNumber, "number");
-        assertType(dc.data(), "roomIds", JsonNode::isArray, "array");
+        assertType(dc.data(), "roomTypeIds", JsonNode::isArray, "array");
 
         Resp am = post("/api/v1/amenity", admin, Map.of("name", uname("Am"), "icon", "i", "scope", "HOTEL"));
         assertEnvelope(am, 201);
@@ -165,7 +165,7 @@ class CommonApiTest extends CrudFixture {
         disc.put("discountValue", 10);
         disc.put("startDate", DiscountPricing.today().plusDays(1).toString());
         disc.put("endDate", DiscountPricing.today().plusDays(2).toString());
-        disc.put("roomIds", List.of());
+        disc.put("roomTypeIds", List.of());
         Resp arr = post("/api/v1/discounts", managerA, disc);
         assertErrorEnvelope(arr, 400, "Call API success");
         assertTrue(arr.body().get("error").isArray(), arr.toString());
@@ -231,7 +231,7 @@ class CommonApiTest extends CrudFixture {
         disc.put("discountUnit", "PERCENT");
         disc.put("startDate", DiscountPricing.today().toString());
         disc.put("endDate", DiscountPricing.today().plusDays(1).toString());
-        disc.put("roomIds", List.of());
+        disc.put("roomTypeIds", List.of());
         long discId = post("/api/v1/discounts", managerA, disc).data().get("id").asLong();
         assertAuditFilled("discounts", "discountid", discId, mgr);
 
@@ -323,7 +323,7 @@ class CommonApiTest extends CrudFixture {
         db.put("discountUnit", "PERCENT");
         db.put("startDate", DiscountPricing.today().toString());
         db.put("endDate", DiscountPricing.today().plusDays(3).toString());
-        db.put("roomIds", List.of());
+        db.put("roomTypeIds", List.of());
         db.put("active", true);
         assertStatus(200, put("/api/v1/discounts/" + disc.getId(), managerA, db));
         assertCreatedKeptUpdatedBumped("discounts", "discountid", disc.getId(), managerA.getEmail());

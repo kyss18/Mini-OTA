@@ -42,8 +42,8 @@ Manager rules:
 - `availableRooms`: only when `checkIn` + `checkOut` are sent to a public endpoint; otherwise `null`.
   Counts rooms with status `AVAILABLE` and no non-cancelled booking (status not `Cancelled` /
   `REFUND_PENDING` / `REFUNDED`) overlapping `[checkIn, checkOut)`.
-- `discounts`: always an array. Union of the active discount tags of the type's rooms (discounts are still
-  attached to rooms).
+- `discounts`: always an array. The active discount tags of the type: discounts that list it, plus discounts
+  that apply to the whole hotel.
 - No `hotel` / `rooms` back-references.
 
 ## `POST /api/manager/room-types`
@@ -87,8 +87,9 @@ Manager rules:
 
 - **Auth:** JWT + `ROOM_TYPE_DELETE`
 - **Response:** `200`, no body. Also deletes the type's `ROOM_TYPE` thumbnail media.
-- **Errors:** `404` not in the caller's hotel; `409` when the type still has rooms and/or bookings
-  (`error` lists both reasons). Nothing is cascaded.
+- **Errors:** `404` not in the caller's hotel; `409` when the type still has rooms, still has bookings and/or
+  is still used by a discount (`error` lists every reason). Nothing is cascaded; remove the type from the
+  discount first.
 
 ## `GET /api/manager/room-types`
 

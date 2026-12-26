@@ -30,4 +30,7 @@ public interface RoomTypeRepository extends JpaRepository<RoomType, Long>, JpaSp
 
     @Query("select count(br) from BookingRoom br where br.room.roomType.id = :roomTypeId")
     long countBookingsByRoomTypeId(@Param("roomTypeId") Long roomTypeId);
+
+    @Query(value = "SELECT COUNT(*) FROM discount_room_types WHERE room_type_id = :roomTypeId FOR UPDATE", nativeQuery = true)
+    long countDiscountsByRoomTypeIdForUpdate(@Param("roomTypeId") Long roomTypeId);
 }

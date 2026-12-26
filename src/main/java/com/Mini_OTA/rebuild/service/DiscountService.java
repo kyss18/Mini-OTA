@@ -7,7 +7,7 @@ import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountDTO;
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountPaginate;
 import com.Mini_OTA.rebuild.repository.DiscountRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
-import com.Mini_OTA.rebuild.repository.RoomRepository;
+import com.Mini_OTA.rebuild.repository.RoomTypeRepository;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.JwtUtils;
@@ -36,15 +36,15 @@ public class DiscountService
     private static final int NAME_MAX_LENGTH = 50;
 
     private final DiscountRepository discountRepository;
-    private final RoomRepository roomRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final UserRepository userRepository;
     private final HotelRepository hotelRepository;
 
-    public DiscountService(DiscountRepository discountRepository, RoomRepository roomRepository,
+    public DiscountService(DiscountRepository discountRepository, RoomTypeRepository roomTypeRepository,
                            UserRepository userRepository, HotelRepository hotelRepository) {
         super(discountRepository);
         this.discountRepository = discountRepository;
-        this.roomRepository = roomRepository;
+        this.roomTypeRepository = roomTypeRepository;
         this.userRepository = userRepository;
         this.hotelRepository = hotelRepository;
     }
@@ -131,8 +131,8 @@ public class DiscountService
         }
 
         String name = validateFields(req.getName(), req.getDiscountValue(), req.getDiscountUnit(),
-                req.getStartDate(), req.getEndDate(), req.getRoomIds(), true, error);
-        Set<Room> rooms = hotel == null ? new HashSet<>() : resolveRooms(req.getRoomIds(), hotel.getId(), error);
+                req.getStartDate(), req.getEndDate(), req.getRoomTypeIds(), true, error);
+        Set<RoomType> roomTypes = hotel == null ? new HashSet<>() : resolveRoomTypes(req.getRoomTypeIds(), hotel.getId(), error);
         if (!error.isEmpty()) {
             throw new ExceptionMessageArrayList(error, true);
         }
@@ -145,7 +145,7 @@ public class DiscountService
         discount.setStartDate(req.getStartDate());
         discount.setEndDate(req.getEndDate());
         discount.setActive(req.getActive() == null ? Boolean.TRUE : req.getActive());
-        discount.setRooms(rooms);
+        discount.setRoomTypes(roomTypes);
         return discount;
     }
 
@@ -158,13 +158,13 @@ public class DiscountService
     protected void updateEntity(Discounts discount, ReqUpdateDiscountDTO req) {
         List<String> error = new ArrayList<>();
         String name = validateFields(req.getName(), req.getDiscountValue(), req.getDiscountUnit(),
-                req.getStartDate(), req.getEndDate(), req.getRoomIds(), false, error);
+                req.getStartDate(), req.getEndDate(), req.getRoomTypeIds(), false, error);
         if (req.getActive() == null) {
             error.add("Active is required");
         }
-        Set<Room> rooms = discount.getHotel() == null
+        Set<RoomType> roomTypes = discount.getHotel() == null
                 ? new HashSet<>()
-                : resolveRooms(req.getRoomIds(), discount.getHotel().getId(), error);
+                : resolveRoomTypes(req.getRoomTypeIds(), discount.getHotel().getId(), error);
         if (discount.getHotel() == null) {
             error.add("Hotel is required");
         }
@@ -178,8 +178,8 @@ public class DiscountService
         discount.setStartDate(req.getStartDate());
         discount.setEndDate(req.getEndDate());
         discount.setActive(req.getActive());
-        discount.getRooms().clear();
-        discount.getRooms().addAll(rooms);
+        discount.getRoomTypes().clear();
+        discount.getRoomTypes().addAll(roomTypes);
         discount.touch();
     }
 
@@ -217,7 +217,7 @@ public class DiscountService
     }
 
     private String validateFields(String rawName, BigDecimal value, DiscountUnit unit,
-                                  LocalDate startDate, LocalDate endDate, List<Long> roomIds,
+                                  LocalDate startDate, LocalDate endDate, List<Long> roomTypeIds,
                                   boolean creating, List<String> error) {
         String name = rawName == null ? null : rawName.trim();
         if (name == null || name.isEmpty()) {
@@ -251,32 +251,32 @@ public class DiscountService
             error.add("End date must not be in the past");
         }
 
-        if (roomIds == null) {
-            error.add("Room ids are required");
+        if (roomTypeIds == null) {
+            error.add("Room type ids are required");
         }
         return name;
     }
 
-    private Set<Room> resolveRooms(List<Long> roomIds, Long hotelId, List<String> error) {
-        Set<Room> rooms = new HashSet<>();
-        if (roomIds == null || roomIds.isEmpty()) {
-            return rooms;
+    private Set<RoomType> resolveRoomTypes(List<Long> roomTypeIds, Long hotelId, List<String> error) {
+        Set<RoomType> roomTypes = new HashSet<>();
+        if (roomTypeIds == null || roomTypeIds.isEmpty()) {
+            return roomTypes;
         }
-        List<Long> distinctIds = new ArrayList<>(new LinkedHashSet<>(roomIds));
-        Map<Long, Room> found = new HashMap<>();
+        List<Long> distinctIds = new ArrayList<>(new LinkedHashSet<>(roomTypeIds));
+        Map<Long, RoomType> found = new HashMap<>();
         List<Long> nonNullIds = distinctIds.stream().filter(Objects::nonNull).toList();
-        for (Room room : this.roomRepository.findAllById(nonNullIds)) {
-            found.put(room.getId(), room);
+        for (RoomType roomType : this.roomTypeRepository.findAllById(nonNullIds)) {
+            found.put(roomType.getId(), roomType);
         }
-        for (Long roomId : distinctIds) {
-            Room room = roomId == null ? null : found.get(roomId);
-            if (room == null || room.getHotel() == null || !Objects.equals(room.getHotel().getId(), hotelId)) {
-                error.add("Room " + roomId + " does not belong to this hotel");
+        for (Long roomTypeId : distinctIds) {
+            RoomType roomType = roomTypeId == null ? null : found.get(roomTypeId);
+            if (roomType == null || roomType.getHotel() == null || !Objects.equals(roomType.getHotel().getId(), hotelId)) {
+                error.add("Room type " + roomTypeId + " does not belong to this hotel");
             } else {
-                rooms.add(room);
+                roomTypes.add(roomType);
             }
         }
-        return rooms;
+        return roomTypes;
     }
 
     private ResDiscountDTO toDTO(Discounts discount) {
@@ -292,14 +292,14 @@ public class DiscountService
         dto.setStartDate(discount.getStartDate());
         dto.setEndDate(discount.getEndDate());
         dto.setActive(discount.getActive());
-        List<Long> roomIds = new ArrayList<>();
-        if (discount.getRooms() != null) {
-            for (Room room : discount.getRooms()) {
-                roomIds.add(room.getId());
+        List<Long> roomTypeIds = new ArrayList<>();
+        if (discount.getRoomTypes() != null) {
+            for (RoomType roomType : discount.getRoomTypes()) {
+                roomTypeIds.add(roomType.getId());
             }
         }
-        Collections.sort(roomIds);
-        dto.setRoomIds(roomIds);
+        Collections.sort(roomTypeIds);
+        dto.setRoomTypeIds(roomTypeIds);
         dto.setCreatedAt(discount.getCreatedAt());
         dto.setUpdatedAt(discount.getUpdatedAt());
         dto.setCreatedBy(discount.getCreatedBy());

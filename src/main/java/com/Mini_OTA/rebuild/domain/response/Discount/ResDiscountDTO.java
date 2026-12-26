@@ -19,7 +19,7 @@ public class ResDiscountDTO {
     private LocalDate startDate;
     private LocalDate endDate;
     private Boolean active;
-    private List<Long> roomIds;
+    private List<Long> roomTypeIds;
     private Instant createdAt;
     private Instant updatedAt;
     private String createdBy;

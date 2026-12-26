@@ -111,6 +111,10 @@ public class RoomTypeService
         if (bookings > 0) {
             errors.add("Room type still has " + bookings + " booking(s)");
         }
+        long discounts = this.roomTypeRepository.countDiscountsByRoomTypeIdForUpdate(id);
+        if (discounts > 0) {
+            errors.add("Room type is still used by " + discounts + " discount(s)");
+        }
         if (!errors.isEmpty()) {
             throw new Confict(errors);
         }

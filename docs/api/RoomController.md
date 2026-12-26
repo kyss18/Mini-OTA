@@ -5,7 +5,7 @@ Source: [RoomController.java](../../src/main/java/com/Mini_OTA/rebuild/controlle
 Spec: [RemakeRelationshipApi.md](../modules/Room/RemakeRelationshipApi.md) §2
 
 Related: [RoomTypeController](RoomTypeController.md) (price, amenities), [ViewController](ViewController.md),
-[DiscountController](DiscountController.md) (discounts still pick rooms via `roomIds`).
+[DiscountController](DiscountController.md) (discounts pick room types via `roomTypeIds`).
 
 A room is a **physical room** (`101`, `102`...): `roomNumber`, `floor`, `status` (`AVAILABLE` | `MAINTENANCE`),
 `roomType`, `views`. `UNIQUE(hotel_id, room_number)`. Invariant: `room.hotel == room.roomType.hotel` — the

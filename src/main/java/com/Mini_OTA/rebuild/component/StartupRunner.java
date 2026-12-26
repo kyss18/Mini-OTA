@@ -47,6 +47,7 @@ public class StartupRunner implements ApplicationRunner {
     private final MediaService mediaService;
     private final RoomService roomService;
     private final TourService tourService;
+    private final DiscountRoomTypeMigration discountRoomTypeMigration;
     private final DiscountSchemaCleanup discountSchemaCleanup;
     private final RoomCalendarBackfill roomCalendarBackfill;
     private final RoomTypePriceMigration roomTypePriceMigration;
@@ -74,6 +75,7 @@ public class StartupRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        discountRoomTypeMigration.run();
         seedPermissions();
         seedRoles();
         removeHotelCreateFromOwner();

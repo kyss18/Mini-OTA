@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DiscountValidationTest extends DiscountFixture {
 
     private Map<String, Object> valid() {
-        return body(hotelA.getId(), uname("val"), 10, "PERCENT", D, D.plusDays(1), ids(a1), true);
+        return body(hotelA.getId(), uname("val"), 10, "PERCENT", D, D.plusDays(1), roomTypeIds(a1), true);
     }
 
     private Map<String, Object> valid(Consumer<Map<String, Object>> change) {
@@ -132,13 +132,13 @@ class DiscountValidationTest extends DiscountFixture {
     }
 
     @Test
-    void val06_roomsMustBelongToHotel() throws Exception {
+    void val06_roomTypesMustBelongToHotel() throws Exception {
         long id = existing();
-        rejectBoth(id, valid(m -> m.put("roomIds", List.of(a1.getId(), b1.getId()))),
-                "Room " + b1.getId() + " does not belong to this hotel");
-        long missing = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM rooms", Long.class) + 100_000L;
-        rejectBoth(id, valid(m -> m.put("roomIds", List.of(missing))),
-                "Room " + missing + " does not belong to this hotel");
+        rejectBoth(id, valid(m -> m.put("roomTypeIds", roomTypeIds(a1, b1))),
+                "Room type " + b1.getRoomType().getId() + " does not belong to this hotel");
+        long missing = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM room_types", Long.class) + 100_000L;
+        rejectBoth(id, valid(m -> m.put("roomTypeIds", List.of(missing))),
+                "Room type " + missing + " does not belong to this hotel");
     }
 
     @Test
@@ -148,7 +148,7 @@ class DiscountValidationTest extends DiscountFixture {
         long missing = jdbc.queryForObject("SELECT COALESCE(MAX(id), 0) FROM hotels", Long.class) + 100_000L;
         rejectPost(valid(m -> {
             m.put("hotelId", missing);
-            m.put("roomIds", List.of());
+            m.put("roomTypeIds", List.of());
         }), "This hotel is not exist");
     }
 
@@ -163,7 +163,7 @@ class DiscountValidationTest extends DiscountFixture {
                 valid(m -> m.put("discountValue", "abc")),
                 valid(m -> m.put("startDate", "2026-02-30")),
                 valid(m -> m.put("endDate", "31/12/2030")),
-                valid(m -> m.put("roomIds", "A1")));
+                valid(m -> m.put("roomTypeIds", "A1")));
         for (Map<String, Object> b : unreadable) {
             for (Resp r : List.of(post("/api/v1/discounts", admin, b), update(admin, id, b))) {
                 assertEquals(400, r.status(), b + " -> " + r);
@@ -182,12 +182,12 @@ class DiscountValidationTest extends DiscountFixture {
         rejectBoth(id, withUnit, "Discount unit is required");
 
         rejectPut(id, valid(m -> m.remove("active")), "Active is required");
-        rejectPut(id, valid(m -> m.remove("roomIds")), "Room ids are required");
+        rejectPut(id, valid(m -> m.remove("roomTypeIds")), "Room type ids are required");
         rejectPut(id, valid(m -> m.remove("name")), "Discount name is required");
         rejectPut(id, valid(m -> m.remove("discountValue")), "Discount value is required");
         rejectPut(id, valid(m -> m.remove("startDate")), "Start date is required");
         rejectPut(id, valid(m -> m.remove("endDate")), "End date is required");
-        rejectPost(valid(m -> m.remove("roomIds")), "Room ids are required");
+        rejectPost(valid(m -> m.remove("roomTypeIds")), "Room type ids are required");
 
         assertEquals(countBefore, countAllFixtureDiscounts());
         assertEquals(stateBefore, dbState(id));

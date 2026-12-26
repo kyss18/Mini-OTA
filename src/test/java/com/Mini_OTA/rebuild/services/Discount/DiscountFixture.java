@@ -157,12 +157,11 @@ abstract class DiscountFixture {
                     String d = in(discounts);
                     jdbc.update("UPDATE booking_room_discounts SET discount_id = NULL WHERE discount_id IN (" + d + ")");
                     jdbc.update("UPDATE booking_rooms SET discount_id = NULL WHERE discount_id IN (" + d + ")");
-                    jdbc.update("DELETE FROM discount_rooms WHERE discount_id IN (" + d + ")");
+                    jdbc.update("DELETE FROM discount_room_types WHERE discount_id IN (" + d + ")");
                     jdbc.update("DELETE FROM discounts WHERE discountid IN (" + d + ")");
                 }
             }
             if (!rooms.isEmpty()) {
-                jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + in(rooms) + ")");
             }
             if (!users.isEmpty()) {
@@ -268,7 +267,7 @@ abstract class DiscountFixture {
         d.setStartDate(start);
         d.setEndDate(end);
         d.setActive(active);
-        d.setRooms(new HashSet<>(Arrays.asList(rooms)));
+        d.setRoomTypes(new HashSet<>(Arrays.stream(rooms).map(Room::getRoomType).toList()));
         return discountRepository.save(d);
     }
 
@@ -334,7 +333,7 @@ abstract class DiscountFixture {
     }
 
     protected Map<String, Object> body(Long hotelId, String name, Object value, String unit,
-                                       LocalDate start, LocalDate end, List<Long> roomIds, Boolean active) {
+                                       LocalDate start, LocalDate end, List<Long> roomTypeIds, Boolean active) {
         Map<String, Object> m = new LinkedHashMap<>();
         if (hotelId != null) m.put("hotelId", hotelId);
         m.put("name", name);
@@ -342,17 +341,21 @@ abstract class DiscountFixture {
         m.put("discountUnit", unit);
         m.put("startDate", start == null ? null : start.toString());
         m.put("endDate", end == null ? null : end.toString());
-        m.put("roomIds", roomIds);
+        m.put("roomTypeIds", roomTypeIds);
         m.put("active", active);
         return m;
     }
 
     protected Map<String, Object> percent(Hotel hotel, String label, int value, LocalDate start, LocalDate end, Room... rooms) {
-        return body(hotel.getId(), uname(label), value, "PERCENT", start, end, ids(rooms), true);
+        return body(hotel.getId(), uname(label), value, "PERCENT", start, end, roomTypeIds(rooms), true);
     }
 
     protected Map<String, Object> fixed(Hotel hotel, String label, long value, LocalDate start, LocalDate end, Room... rooms) {
-        return body(hotel.getId(), uname(label), value, "FIXED_AMOUNT", start, end, ids(rooms), true);
+        return body(hotel.getId(), uname(label), value, "FIXED_AMOUNT", start, end, roomTypeIds(rooms), true);
+    }
+
+    protected static List<Long> roomTypeIds(Room... rooms) {
+        return Arrays.stream(rooms).map(room -> room.getRoomType().getId()).toList();
     }
 
     protected static List<Long> ids(Room... rooms) {
@@ -518,9 +521,9 @@ abstract class DiscountFixture {
         if (rows.isEmpty()) {
             return "<deleted>";
         }
-        List<Long> rooms = jdbc.queryForList(
-                "SELECT room_id FROM discount_rooms WHERE discount_id = ? ORDER BY room_id", Long.class, discountId);
-        return new TreeMap<>(rows.get(0)) + " rooms=" + rooms;
+        List<Long> roomTypes = jdbc.queryForList(
+                "SELECT room_type_id FROM discount_room_types WHERE discount_id = ? ORDER BY room_type_id", Long.class, discountId);
+        return new TreeMap<>(rows.get(0)) + " roomTypes=" + roomTypes;
     }
 
     protected boolean discountExists(long id) {

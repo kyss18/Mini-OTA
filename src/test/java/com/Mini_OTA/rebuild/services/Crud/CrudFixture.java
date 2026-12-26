@@ -174,7 +174,7 @@ public abstract class CrudFixture {
                     String d = in(discounts);
                     jdbc.update("UPDATE booking_room_discounts SET discount_id = NULL WHERE discount_id IN (" + d + ")");
                     jdbc.update("UPDATE booking_rooms SET discount_id = NULL WHERE discount_id IN (" + d + ")");
-                    jdbc.update("DELETE FROM discount_rooms WHERE discount_id IN (" + d + ")");
+                    jdbc.update("DELETE FROM discount_room_types WHERE discount_id IN (" + d + ")");
                     jdbc.update("DELETE FROM discounts WHERE discountid IN (" + d + ")");
                 }
             }
@@ -184,12 +184,11 @@ public abstract class CrudFixture {
                 String d = in(orphanDiscounts);
                 jdbc.update("UPDATE booking_room_discounts SET discount_id = NULL WHERE discount_id IN (" + d + ")");
                 jdbc.update("UPDATE booking_rooms SET discount_id = NULL WHERE discount_id IN (" + d + ")");
-                jdbc.update("DELETE FROM discount_rooms WHERE discount_id IN (" + d + ")");
+                jdbc.update("DELETE FROM discount_room_types WHERE discount_id IN (" + d + ")");
                 jdbc.update("DELETE FROM discounts WHERE discountid IN (" + d + ")");
             }
             if (!rooms.isEmpty()) {
                 String r = in(rooms);
-                jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM reviews WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");
@@ -360,7 +359,7 @@ public abstract class CrudFixture {
         d.setStartDate(start);
         d.setEndDate(end);
         d.setActive(true);
-        d.setRooms(new HashSet<>(Arrays.asList(rooms)));
+        d.setRoomTypes(new HashSet<>(Arrays.stream(rooms).map(Room::getRoomType).toList()));
         return discountRepository.save(d);
     }
 

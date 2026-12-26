@@ -152,7 +152,6 @@ abstract class RoomFixture {
             }
             if (!rooms.isEmpty()) {
                 String r = in(rooms);
-                jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM reviews WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");

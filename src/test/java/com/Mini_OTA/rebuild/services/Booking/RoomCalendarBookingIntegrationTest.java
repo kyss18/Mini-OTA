@@ -83,7 +83,7 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
         d.setStartDate(D.minusDays(1));
         d.setEndDate(D.plusDays(5));
         d.setActive(true);
-        d.setRooms(new HashSet<>(List.of(a)));
+        d.setRoomTypes(new HashSet<>(List.of(a.getRoomType())));
         discountRepository.save(d);
 
         Resp resp = postBooking(D, D.plusDays(2), a);

@@ -284,7 +284,7 @@ public class BookingService {
         BigDecimal discountTotal = BigDecimal.ZERO;
         for (Room room : rooms) {
             DiscountPricing.RoomPrice price = DiscountPricing.priceRoom(
-                    room, checkIn, checkOut, candidatesByRoom.getOrDefault(room.getId(), List.of()));
+                    room.getRoomType(), checkIn, checkOut, candidatesByRoom.getOrDefault(room.getId(), List.of()));
             BookingRoom bookingRoom = new BookingRoom();
             bookingRoom.setBooking(booking);
             bookingRoom.setRoom(room);

@@ -31,8 +31,8 @@ public class DiscountSchemaCleanup {
                 log.info("DiscountSchemaCleanup: removed {} legacy discounts without hotel", removed);
             }
         }
-        ensureForeignKeyRule("discount_rooms", "room_id", "CASCADE");
-        ensureForeignKeyRule("discount_rooms", "discount_id", "CASCADE");
+        ensureForeignKeyRule("discount_room_types", "room_type_id", "CASCADE");
+        ensureForeignKeyRule("discount_room_types", "discount_id", "CASCADE");
         ensureForeignKeyRule("discounts", "hotel_id", "CASCADE");
         ensureForeignKeyRule("booking_rooms", "discount_id", "SET NULL");
         ensureForeignKeyRule("booking_room_discounts", "discount_id", "SET NULL");

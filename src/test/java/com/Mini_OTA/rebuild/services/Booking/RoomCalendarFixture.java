@@ -135,10 +135,9 @@ abstract class RoomCalendarFixture {
                         "SELECT discountid FROM discounts WHERE hotel_id IN (" + h + ")", Long.class);
                 if (!discounts.isEmpty()) {
                     String d = in(discounts);
-                    jdbc.update("DELETE FROM discount_rooms WHERE discount_id IN (" + d + ")");
+                    jdbc.update("DELETE FROM discount_room_types WHERE discount_id IN (" + d + ")");
                     jdbc.update("DELETE FROM discounts WHERE discountid IN (" + d + ")");
                 }
-                jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + r + ")");

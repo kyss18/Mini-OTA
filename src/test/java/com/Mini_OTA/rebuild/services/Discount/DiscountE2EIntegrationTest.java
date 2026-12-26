@@ -48,8 +48,8 @@ class DiscountE2EIntegrationTest extends DiscountFixture {
         JsonNode d = step01();
         assertEquals(hotelE.getId(), d.get("hotelId").asLong());
         assertEquals(NAME, d.get("name").asText());
-        assertTrue(d.get("roomIds").isArray());
-        assertEquals(0, d.get("roomIds").size());
+        assertTrue(d.get("roomTypeIds").isArray());
+        assertEquals(0, d.get("roomTypeIds").size());
 
         Resp read = get("/api/v1/discounts/" + discountId, admin);
         assertEquals(200, read.status(), read.toString());

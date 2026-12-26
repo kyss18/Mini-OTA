@@ -48,12 +48,12 @@ public class Discounts extends BaseAuditEntity {
     private Boolean active;
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "discount_rooms",
+    @JoinTable(name = "discount_room_types",
             joinColumns = @JoinColumn(name = "discount_id"),
-            inverseJoinColumns = @JoinColumn(name = "room_id"))
+            inverseJoinColumns = @JoinColumn(name = "room_type_id"))
     @BatchSize(size = 50)
     @JsonIgnore
-    private Set<Room> rooms = new HashSet<>();
+    private Set<RoomType> roomTypes = new HashSet<>();
 
 
 

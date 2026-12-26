@@ -94,7 +94,7 @@ class CrudGuardTest {
         services.put("RoomTypeService", new RoomTypeService(roomTypeRepository, roomRepository, amenityRepository,
                 hotelRepository, room, mediaService, currentUserHotel));
         services.put("RoleService", new RoleService(roleRepository, permissionsRepository, userRepository, authCacheService));
-        services.put("DiscountService", new DiscountService(discountRepository, roomRepository, userRepository, hotelRepository));
+        services.put("DiscountService", new DiscountService(discountRepository, roomTypeRepository, userRepository, hotelRepository));
         services.put("UserService", new UserService(userRepository, roleRepository, hotelRepository, authCacheService));
         services.put("HotelService", new HotelService(hotelRepository, provinceRepository, hotelStorage, wardRepository,
                 userRepository, authorizeUtil, roomRepository, roomTypeRepository, room, mediaService, eventPublisher));

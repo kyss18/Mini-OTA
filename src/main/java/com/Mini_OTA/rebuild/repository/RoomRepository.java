@@ -129,18 +129,18 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
               and d.hotel = r.hotel
               and d.active = true
               and d.endDate >= :today
-              and (d.rooms is empty or r member of d.rooms)
+              and (d.roomTypes is empty or r.roomType member of d.roomTypes)
             order by d.startDate asc, d.id asc
             """)
     List<Object[]> findDiscountTagsByRoomIds(@Param("roomIds") Collection<Long> roomIds, @Param("today") LocalDate today);
 
     @Query("""
-            select r.roomType.id, d from Room r, Discounts d
-            where r.roomType.id in :roomTypeIds
-              and d.hotel = r.hotel
+            select rt.id, d from RoomType rt, Discounts d
+            where rt.id in :roomTypeIds
+              and d.hotel = rt.hotel
               and d.active = true
               and d.endDate >= :today
-              and (d.rooms is empty or r member of d.rooms)
+              and (d.roomTypes is empty or rt member of d.roomTypes)
             order by d.startDate asc, d.id asc
             """)
     List<Object[]> findDiscountTagsByRoomTypeIds(@Param("roomTypeIds") Collection<Long> roomTypeIds, @Param("today") LocalDate today);
@@ -152,7 +152,7 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
               and d.active = true
               and d.startDate <= :lastNight
               and d.endDate >= :firstNight
-              and (d.rooms is empty or r member of d.rooms)
+              and (d.roomTypes is empty or r.roomType member of d.roomTypes)
             """)
     List<Object[]> findApplicableDiscountsByRoomIds(@Param("roomIds") Collection<Long> roomIds,
                                                     @Param("firstNight") LocalDate firstNight,

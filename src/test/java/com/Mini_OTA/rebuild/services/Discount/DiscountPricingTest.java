@@ -2,7 +2,6 @@ package com.Mini_OTA.rebuild.services.Discount;
 
 import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.Hotel;
-import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.util.DiscountPricing;
 import com.Mini_OTA.rebuild.util.DiscountPricing.AppliedDiscount;
@@ -22,9 +21,9 @@ class DiscountPricingTest {
     private static final LocalDate D = LocalDate.of(2031, 3, 10);
 
     private final Hotel hotelA = hotel(1L);
-    private final Room a1 = room(11L, hotelA, "1000000");
-    private final Room a2 = room(12L, hotelA, "500000");
-    private final Room cheap = room(13L, hotelA, "1005");
+    private final RoomType a1 = roomType(11L, hotelA, "1000000");
+    private final RoomType a2 = roomType(12L, hotelA, "500000");
+    private final RoomType cheap = roomType(13L, hotelA, "1005");
 
     private static Hotel hotel(long id) {
         Hotel h = new Hotel();
@@ -32,19 +31,15 @@ class DiscountPricingTest {
         return h;
     }
 
-    private static Room room(long id, Hotel hotel, String price) {
-        Room r = new Room();
-        r.setId(id);
-        r.setHotel(hotel);
+    private static RoomType roomType(long id, Hotel hotel, String price) {
         RoomType type = new RoomType();
-        type.setId(100L + id);
+        type.setId(id);
         type.setPrice(new BigDecimal(price));
         type.setHotel(hotel);
-        r.setRoomType(type);
-        return r;
+        return type;
     }
 
-    private Discounts discount(long id, DiscountUnit unit, String value, LocalDate start, LocalDate end, Room... rooms) {
+    private Discounts discount(long id, DiscountUnit unit, String value, LocalDate start, LocalDate end, RoomType... roomTypes) {
         Discounts d = new Discounts();
         d.setId(id);
         d.setHotel(hotelA);
@@ -54,7 +49,7 @@ class DiscountPricingTest {
         d.setDiscountValue(new BigDecimal(value));
         d.setStartDate(start);
         d.setEndDate(end);
-        d.setRooms(new HashSet<>(Arrays.asList(rooms)));
+        d.setRoomTypes(new HashSet<>(Arrays.asList(roomTypes)));
         return d;
     }
 
@@ -101,7 +96,7 @@ class DiscountPricingTest {
     }
 
     @Test
-    void book13_bestDiscountPerRoom() {
+    void book13_bestDiscountPerRoomType() {
         Discounts pct = discount(1, DiscountUnit.PERCENT, "20", D.plusDays(1), D.plusDays(2), a1, a2);
         Discounts fix = discount(2, DiscountUnit.FIXED_AMOUNT, "150000", D.plusDays(1), D.plusDays(1), a1, a2);
         RoomPrice r1 = DiscountPricing.priceRoom(a1, D.plusDays(1), D.plusDays(2), List.of(pct, fix));
@@ -177,5 +172,22 @@ class DiscountPricingTest {
         money("300000", applied(p, f).amount(), "F amount");
         assertEquals(2, applied(p, pct).nights());
         money("400000", applied(p, pct).amount(), "P amount");
+    }
+
+    @Test
+    void emptyRoomTypes_appliesToEveryRoomTypeOfTheHotelOnly() {
+        Discounts hotelWide = discount(1, DiscountUnit.PERCENT, "20", D, D);
+        RoomType otherHotelType = roomType(21L, hotel(2L), "1000000");
+        for (RoomType type : List.of(a1, a2, cheap)) {
+            assertTrue(DiscountPricing.appliesTo(hotelWide, type, D));
+        }
+        assertFalse(DiscountPricing.appliesTo(hotelWide, otherHotelType, D));
+    }
+
+    @Test
+    void listedRoomTypes_appliesOnlyToThem() {
+        Discounts onlyA1 = discount(1, DiscountUnit.PERCENT, "20", D, D, a1);
+        assertTrue(DiscountPricing.appliesTo(onlyA1, a1, D));
+        assertFalse(DiscountPricing.appliesTo(onlyA1, a2, D));
     }
 }

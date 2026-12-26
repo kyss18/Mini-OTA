@@ -15,6 +15,6 @@ public class ReqCreateDiscountDTO {
     private DiscountUnit discountUnit;
     private LocalDate startDate;
     private LocalDate endDate;
-    private List<Long> roomIds;
+    private List<Long> roomTypeIds;
     private Boolean active;
 }

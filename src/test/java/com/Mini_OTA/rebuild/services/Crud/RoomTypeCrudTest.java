@@ -1,6 +1,7 @@
 package com.Mini_OTA.rebuild.services.Crud;
 
 import com.Mini_OTA.rebuild.domain.Amenities;
+import com.Mini_OTA.rebuild.domain.Discounts;
 import com.Mini_OTA.rebuild.domain.Room;
 import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
@@ -198,6 +199,18 @@ class RoomTypeCrudTest extends CrudFixture {
         Resp r = delete(URL + "/" + type.getId(), managerA);
         assertError(409, "room(s)", r);
         assertEquals(1, count("SELECT COUNT(*) FROM room_types WHERE id = ?", type.getId()));
+    }
+
+    @Test
+    void RT_15b_delete_usedByDiscount_returns409_andKeepsTheDiscountLink() throws Exception {
+        RoomType type = newType(hotelA, "HasDiscount");
+        Discounts discount = newDiscount(hotelA, "UsesType", today(), today().plusDays(5));
+        jdbc.update("INSERT INTO discount_room_types (discount_id, room_type_id) VALUES (?, ?)", discount.getId(), type.getId());
+        Resp r = delete(URL + "/" + type.getId(), managerA);
+        assertError(409, "Room type is still used by 1 discount(s)", r);
+        assertEquals(1, count("SELECT COUNT(*) FROM room_types WHERE id = ?", type.getId()));
+        assertEquals(1, count("SELECT COUNT(*) FROM discount_room_types WHERE discount_id = ? AND room_type_id = ?",
+                discount.getId(), type.getId()));
     }
 
     @Test
