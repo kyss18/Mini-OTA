@@ -70,6 +70,9 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     @Query("select r.roomType.id, count(r) from Room r where r.roomType.id in :ids group by r.roomType.id")
     List<Object[]> countByRoomTypeIds(@Param("ids") Collection<Long> ids);
 
+    @Query("select r.roomType.id, r.status, count(r) from Room r where r.hotel.id = :hotelId group by r.roomType.id, r.status")
+    List<Object[]> countByRoomTypeAndStatus(@Param("hotelId") Long hotelId);
+
     @Query("""
             select r from Room r
             where r.roomType.id = :roomTypeId

@@ -67,4 +67,16 @@ public interface RoomCalendarRepository extends JpaRepository<RoomCalendar, Room
     int deleteExpiredById(@Param("roomId") Long roomId,
                           @Param("nightDate") LocalDate nightDate,
                           @Param("now") LocalDateTime now);
+
+    @Query("""
+            select r.roomType.id, rc.id.nightDate, r.status, count(rc) from RoomCalendar rc join rc.room r
+            where r.hotel.id = :hotelId
+              and rc.id.nightDate between :from and :to
+              and (rc.expiresAt is null or rc.expiresAt > :now)
+            group by r.roomType.id, rc.id.nightDate, r.status
+            """)
+    List<Object[]> countHeldNightsByHotel(@Param("hotelId") Long hotelId,
+                                          @Param("from") LocalDate from,
+                                          @Param("to") LocalDate to,
+                                          @Param("now") LocalDateTime now);
 }
