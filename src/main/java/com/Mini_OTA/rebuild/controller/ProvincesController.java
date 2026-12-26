@@ -14,7 +14,6 @@ import java.util.List;
 public class ProvincesController {
     private final LocationService locationService;
 
-    // Cached in Redis (location:provinces:all) — see LocationService.
     @RequestMapping("")
     public List<ResProvinceItemDTO> getAll(){
         return locationService.getProvinces();

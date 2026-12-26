@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.audit.BaseAuditEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -14,7 +15,7 @@ import java.util.Set;
 @Table(name = "Roles")
 @Getter
 @Setter
-public class Role {
+public class Role extends BaseAuditEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,11 +45,6 @@ public class Role {
     )
     private Set<Permission> permissions;
 
-    // Đổi từ ManyToMany(mappedBy="roles") sang OneToMany(mappedBy="roleEntity")
-    // — khớp với User.roleEntity giờ là ManyToOne thật (1 role có nhiều user,
-    // 1 user chỉ 1 role). Tên field Java "users" giữ nguyên nên các JPQL query
-    // điều hướng qua r.users (RoleRepository.findRoleLevel,
-    // PermissionsRepository.findAllPermissionsByUser) không cần đổi.
     @OneToMany(mappedBy = "roleEntity")
     @JsonIgnore
     private Set<User> users;

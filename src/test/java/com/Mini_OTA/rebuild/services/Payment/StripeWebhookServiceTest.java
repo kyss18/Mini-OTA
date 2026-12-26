@@ -28,8 +28,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Payment/Stripe/Webhook.md — điều phối capture, webhook trùng,
-// lỗi Stripe khi capture.
 @ExtendWith(MockitoExtension.class)
 public class StripeWebhookServiceTest {
     private static final String PI = "pi_123";
@@ -196,8 +194,6 @@ public class StripeWebhookServiceTest {
         verify(captureTransactionService).cancelIfEligible(1L, PI);
     }
 
-    // ---------- Luồng dùng chung captureIfAuthorized / finalizeIfSucceeded ----------
-
     private Booking plainBooking(CaptureStatus captureStatus, LocalDateTime captureStartedAt) {
         Booking booking = new Booking();
         booking.setId(1L);
@@ -209,7 +205,6 @@ public class StripeWebhookServiceTest {
         return booking;
     }
 
-    // #16: IN_PROGRESS < 5 phút -> reclaim từ chối -> không capture lần 2.
     @Test
     void captureIfAuthorized_inProgressRecent_skips() throws Exception {
         Booking booking = plainBooking(CaptureStatus.IN_PROGRESS, LocalDateTime.now().minusMinutes(1));
@@ -223,8 +218,6 @@ public class StripeWebhookServiceTest {
         verify(stripePaymentService, never()).capture(anyString(), anyLong());
     }
 
-    // #17 / #34: IN_PROGRESS kẹt > 5 phút (backend chết sau claim) -> reclaim
-    // rồi capture lại (cùng idempotency key trong StripePaymentService).
     @Test
     void captureIfAuthorized_inProgressStuck_reclaimsAndCaptures() throws Exception {
         Booking booking = plainBooking(CaptureStatus.IN_PROGRESS, LocalDateTime.now().minusMinutes(10));
@@ -239,7 +232,6 @@ public class StripeWebhookServiceTest {
         verify(captureTransactionService, never()).claimCapture(anyLong(), anyString());
     }
 
-    // Claim huỷ CANCELLING kẹt (cron chết giữa lúc huỷ) -> nhả rồi claim capture.
     @Test
     void captureIfAuthorized_staleCancelClaim_releasesThenClaims() throws Exception {
         Booking booking = plainBooking(CaptureStatus.CANCELLING, LocalDateTime.now().minusMinutes(10));
@@ -254,7 +246,6 @@ public class StripeWebhookServiceTest {
         verify(captureTransactionService).finalizePaid(1L, PI);
     }
 
-    // #26: cron đang huỷ (claim mới) -> claimCapture từ chối -> không capture.
     @Test
     void captureIfAuthorized_cancelInProgress_doesNotCapture() throws Exception {
         Booking booking = plainBooking(CaptureStatus.CANCELLING, LocalDateTime.now());
@@ -267,7 +258,6 @@ public class StripeWebhookServiceTest {
         verify(stripePaymentService, never()).capture(anyString(), anyLong());
     }
 
-    // Capture trả về chưa succeeded -> KHÔNG Completed.
     @Test
     void captureIfAuthorized_captureNotSucceeded_doesNotFinalize() throws Exception {
         Booking booking = plainBooking(null, null);
@@ -281,7 +271,6 @@ public class StripeWebhookServiceTest {
         verify(captureTransactionService, never()).finalizePaid(anyLong(), anyString());
     }
 
-    // #28-31: verify sai -> không claim, không Completed.
     @Test
     void finalizeIfSucceeded_mismatch_doesNotFinalize() {
         Booking booking = plainBooking(null, null);
@@ -293,7 +282,6 @@ public class StripeWebhookServiceTest {
         verify(captureTransactionService, never()).finalizePaid(anyLong(), anyString());
     }
 
-    // requires_capture KHÔNG phải đã trả — chỉ succeeded mới finalize.
     @Test
     void finalizeIfSucceeded_requiresCapture_doesNotFinalize() {
         Booking booking = plainBooking(null, null);
@@ -303,8 +291,6 @@ public class StripeWebhookServiceTest {
         verify(captureTransactionService, never()).finalizePaid(anyLong(), anyString());
     }
 
-    // #27: webhook trùng sau khi đã Completed -> finalizePaid idempotent
-    // (Completed -> no-op, test ở CaptureTransactionServiceTest).
     @Test
     void onSucceeded_duplicate_callsIdempotentFinalize() throws Exception {
         Booking booking = booking();

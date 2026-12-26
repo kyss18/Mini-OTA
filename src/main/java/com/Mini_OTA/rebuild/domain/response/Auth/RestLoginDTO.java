@@ -18,11 +18,6 @@ public class RestLoginDTO {
         private Long id;
         private String email;
         private String name;
-        // 0 = admin toàn hệ thống, != 0 = owner/staff của hotel đó, null =
-        // customer. Không dùng @AllArgsConstructor nữa vì thêm field này sẽ
-        // phá hết các chỗ đang gọi constructor 3 tham số cũ (refresh-token,
-        // Google login...) — giữ constructor 3 tham số cũ, set hotelId riêng
-        // qua setter (có sẵn từ @Setter) ở chỗ thật sự cần (AuthController.login).
         private Long hotelId;
 
         public UserLogin(Long id, String email, String name) {

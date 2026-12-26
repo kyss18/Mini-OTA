@@ -13,8 +13,9 @@ All routes below are prefixed as shown. Unless noted as **Public**, every endpoi
 | [HotelController](HotelController.md) | `/api/v1/hotels` | Hotel CRUD & paginated search | `GET /hotels`, `GET /hotels/{id}` |
 | [HotelDevController](HotelDevController.md) | `/api/v1/dev` | **Dev profile only.** Hotel search-as-you-type (Elasticsearch), reindex, hotel CRUD without ownership checks | all |
 | [RoomController](RoomController.md) | `/api/v1/rooms` | Room CRUD, public room browsing | `GET /rooms/{id}`, `GET /hotel/{id_hotel}/rooms` |
-| [RoomImageController](RoomImageController.md) | — | Removed (images live on room types) | — |
+| [RoomImageController](RoomImageController.md) | — | Removed (room types have one thumbnail) | — |
 | [RoomTypeController](RoomTypeController.md) | `/api/manager/room-types`, `/api/v1/hotels/{id}/room-types`, `/api/v1/room-types/{id}` | Per-hotel room type CRUD + public listing | — |
+| [InventoryController](InventoryController.md) | `/api/manager/inventory` | Rooms left per room type and night (manager) | — |
 | [AmenityController](AmenityController.md) | `/api/v1/amenity` | Amenity CRUD | — |
 | [ViewController](ViewController.md) | `/api/v1/view` | View (e.g. sea view) CRUD | — |
 | [DiscountController](DiscountController.md) | `/api/v1/discounts` | Hotel-scoped discount CRUD; tags on rooms; auto-applied at booking | — |

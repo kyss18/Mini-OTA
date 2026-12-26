@@ -26,10 +26,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Booking/RoomCalendarTest.md — D (LIFE) and E (LATE), real MySQL.
-// Stripe calls are mocked; the state transitions run through the real
-// CaptureTransactionService / BookingService / BookingCancellationService /
-// BookingExpirationService.
 class RoomCalendarLifecycleIntegrationTest extends RoomCalendarFixture {
 
     @Autowired
@@ -64,8 +60,6 @@ class RoomCalendarLifecycleIntegrationTest extends RoomCalendarFixture {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "rcalit-admin", null, List.of(new SimpleGrantedAuthority("BOOKING_CANCEL_ALL"))));
     }
-
-    // =============================== D. Lifecycle
 
     @Test
     @DisplayName("LIFE-01 markProcessing -> expires_at = NULL")
@@ -173,15 +167,12 @@ class RoomCalendarLifecycleIntegrationTest extends RoomCalendarFixture {
     @Test
     @DisplayName("LIFE-09 scheduler cancelExpired -> every row deleted")
     void life09_schedulerCancelExpired() throws Exception {
-        // (a) BookingService.cancelExpired (ensurePayable / cron for bookings without intent).
         Long first = book(D, D.plusDays(3), a);
         expire(first);
         bookingService.cancelExpired(reload(first));
         assertEquals(PaymentStatus.Cancelled, statusOf(first));
         assertTrue(calOfBooking(first).isEmpty());
 
-        // (b) The cron's per-booking step (BookingScheduler -> BookingExpirationService.process):
-        //     no intent at Stripe, expired past the 2-minute grace -> cancelIfEligible -> release.
         Long second = book(D, D.plusDays(3), b);
         Timestamp longAgo = Timestamp.valueOf(LocalDateTime.now().minusMinutes(10));
         jdbc.update("UPDATE bookings SET expiration_time = ? WHERE id = ?", longAgo, second);
@@ -234,8 +225,6 @@ class RoomCalendarLifecycleIntegrationTest extends RoomCalendarFixture {
         assertFirm(id, 3);
     }
 
-    // =============================== E. Late payment
-
     @Test
     @DisplayName("LATE-01 A (SePay) expired, B reclaims, A's money arrives -> A REFUND_PENDING, webhook REFUND_PENDING, B's rows kept")
     void late01_sepayAfterReclaim() throws Exception {
@@ -285,8 +274,6 @@ class RoomCalendarLifecycleIntegrationTest extends RoomCalendarFixture {
         Long first = book(D, D.plusDays(3), a);
         expire(first);
         Long second = book(D, D.plusDays(3), a);
-        // The intent id is recorded only now (e.g. recovered by the cron after
-        // the reclaim); a booking that already had it would not be reclaimed (RCL-02).
         setStripeIntent(first, pi());
 
         assertTrue(captureTransactionService.finalizePaid(first, pi()));

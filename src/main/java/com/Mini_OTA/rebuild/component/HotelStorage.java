@@ -30,14 +30,4 @@ public class HotelStorage {
         return root.resolve(hotelId.toString());
 
     }
-
-//    public Path room(Long hotelId, Long roomId) {
-//
-//        return hotel(hotelId)
-//
-//                .resolve("rooms")
-//
-//                .resolve(roomId.toString());
-//
-//    }
 }

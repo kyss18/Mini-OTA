@@ -13,7 +13,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Dev-only user helpers (see UserDevController).
 @Service
 @Profile("dev")
 public class UserDevService {
@@ -29,9 +28,6 @@ public class UserDevService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // Create a ROLE_OWNER account with NO hotel. The owner logs in and calls
-    // POST /api/v1/hotels later; HotelService.create links the hotel because
-    // user.hotel is still null.
     @Transactional(rollbackFor = Exception.class)
     public ResUser createOwner(ReqCreateOwnerDTO req) throws ExceptMessage {
         if (this.userRepository.findByEmail(req.getEmail()).isPresent()) {

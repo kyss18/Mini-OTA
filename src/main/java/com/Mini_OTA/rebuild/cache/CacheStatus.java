@@ -3,7 +3,6 @@ package com.Mini_OTA.rebuild.cache;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
-// Records cache HIT/MISS on the current request (attribute "cache.status") for TimingFilter.
 public final class CacheStatus {
     public static final String ATTRIBUTE = "cache.status";
 

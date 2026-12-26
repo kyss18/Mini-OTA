@@ -21,7 +21,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// setDefalutRole_test.md — "Create user" table.
 @Tag("mysql")
 public class RoleDefaultCreateUserIntegrationTest extends RoleDefaultFixture {
 
@@ -53,14 +52,13 @@ public class RoleDefaultCreateUserIntegrationTest extends RoleDefaultFixture {
         User u = new User();
         u.setEmail(email);
         u.setFullName("Social User");
-        // A role already on the entity must not survive: server assigns the default.
         u.setRoleEntity(admin);
         return u;
     }
 
     @Test
     void create_user_with_member_default_gets_member() throws Exception {
-        ResUser created = userService.create_user(signup(nextEmail()));
+        ResUser created = userService.create(signup(nextEmail()));
         User guestCreated = guestOtpService.createUser_Guest(guest(nextEmail()));
         User socialCreated = userService.create_user_default_role(socialSignupEntity(nextEmail()));
 
@@ -73,13 +71,13 @@ public class RoleDefaultCreateUserIntegrationTest extends RoleDefaultFixture {
 
     @Test
     void change_default_to_viewer_then_create_user_gets_viewer() throws Exception {
-        ResUser before = userService.create_user(signup(nextEmail()));
+        ResUser before = userService.create(signup(nextEmail()));
         Map<Long, Long> fixtureUsersBefore = userRoleSnapshot();
 
         loginAs(adminUser);
         roleService.set_default_role(viewer.getId());
 
-        ResUser after = userService.create_user(signup(nextEmail()));
+        ResUser after = userService.create(signup(nextEmail()));
         User guestAfter = guestOtpService.createUser_Guest(guest(nextEmail()));
 
         assertEquals(viewer.getId(), roleIdOfUser(after.getId()));
@@ -115,7 +113,7 @@ public class RoleDefaultCreateUserIntegrationTest extends RoleDefaultFixture {
         jdbc.update("UPDATE roles SET is_default = 0 WHERE is_default = 1");
 
         String e1 = nextEmail();
-        assertThrows(Confict.class, () -> userService.create_user(signup(e1)));
+        assertThrows(Confict.class, () -> userService.create(signup(e1)));
         assertFalse(userExistsByEmail(e1));
 
         String e2 = nextEmail();
@@ -136,23 +134,20 @@ public class RoleDefaultCreateUserIntegrationTest extends RoleDefaultFixture {
         assertTrue(defaultIds().isEmpty());
     }
 
-    // The shared dev DB cannot be emptied, so this reproduces "no default
-    // yet" (the state of an empty / pre-feature DB after seedRoles) and runs
-    // the real seed steps StartupRunner.run() calls.
     @Test
     void seed_on_db_without_default_yields_exactly_one_default_and_user_creation_works() throws Exception {
         jdbc.update("UPDATE roles SET is_default = 0 WHERE is_default = 1");
         assertTrue(defaultIds().isEmpty());
 
         ReflectionTestUtils.invokeMethod(startupRunner, "seedDefaultRole");
-        ReflectionTestUtils.invokeMethod(startupRunner, "ensureSingleDefaultRoleGuard"); // idempotent
+        ReflectionTestUtils.invokeMethod(startupRunner, "ensureSingleDefaultRoleGuard");
 
         Long customerId = jdbc.queryForObject("SELECT roleid FROM roles WHERE role_name = 'CUSTOMER'", Long.class);
         assertEquals(List.of(customerId), defaultIds());
         assertEquals(1L, roleRepository.countDefaultGuardColumn());
         assertEquals(1L, roleRepository.countDefaultGuardIndex());
 
-        ResUser created = userService.create_user(signup(nextEmail()));
+        ResUser created = userService.create(signup(nextEmail()));
         assertEquals(customerId, roleIdOfUser(created.getId()));
     }
 }

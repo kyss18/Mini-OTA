@@ -36,24 +36,6 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// Fixture chung cho test API Hotel / RoomType / Room / Amenity
-// (docs/modules/Room/RemakeRelationshipApi.md, RemakeRelationShipTest.md mục 5-6).
-//
-// Chạy trên MySQL THẬT qua MockMvc với JWT thật (JwtUtils.createAccessToken) —
-// filter security, @PreAuthorize, Global_exception, FormatResponse đều chạy.
-// Không @Transactional: mỗi request commit thật, @AfterEach xoá sạch mọi thứ
-// fixture tạo (và @BeforeEach dọn rác của lần chạy bị crash), theo prefix RMIT_.
-//
-// Mỗi test có sẵn:
-//   hotelA, hotelB
-//   managerA (hotel A), managerB (hotel B): quyền ROOM_* + ROOM_TYPE_* + HOTEL_UPDATE_OWN
-//   admin (hotel 0 "Hệ thống"): AMENITY_*, VIEW_CREATE/DELETE, HOTEL_DELETE_ALL + quyền manager
-//   noHotel: quyền manager nhưng không thuộc hotel nào
-//   readOnlyA (hotel A): chỉ ROOM_READ + ROOM_TYPE_READ
-//   customer (không hotel): WISHLIST_*, BOOKING_READ_OWN, REVIEW_READ
-//   amenities: roomWifi, roomMinibar (ROOM), hotelPool, hotelParking (HOTEL)
-//   views: seaView, cityView, gardenView
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -140,8 +122,6 @@ abstract class RoomFixture {
         roleIds.clear();
     }
 
-    // ------------------------------------------------------------------ cleanup
-
     private void purgeLeftovers() {
         List<Long> hotels = jdbc.queryForList("SELECT id FROM hotels WHERE name LIKE 'RMIT\\_%'", Long.class);
         List<Long> users = jdbc.queryForList("SELECT id FROM users WHERE email LIKE 'rmit.%'", Long.class);
@@ -172,10 +152,8 @@ abstract class RoomFixture {
             }
             if (!rooms.isEmpty()) {
                 String r = in(rooms);
-                jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM reviews WHERE room_id IN (" + r + ")");
-                jdbc.update("DELETE FROM room_images WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + r + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + r + ")");
             }
@@ -198,7 +176,6 @@ abstract class RoomFixture {
                 jdbc.update("DELETE FROM hotel_amenities WHERE hotel_id IN (" + h + ")");
                 jdbc.update("DELETE FROM hotels WHERE id IN (" + h + ")");
             }
-            // Tiện nghi / view của fixture (tên có prefix) — gỡ liên kết còn sót rồi xoá.
             jdbc.update("DELETE FROM room_type_amenities WHERE amenity_id IN (SELECT id FROM amenities WHERE name LIKE 'RMIT\\_%')");
             jdbc.update("DELETE FROM hotel_amenities WHERE amenity_id IN (SELECT id FROM amenities WHERE name LIKE 'RMIT\\_%')");
             jdbc.update("DELETE FROM amenities WHERE name LIKE 'RMIT\\_%'");
@@ -210,8 +187,6 @@ abstract class RoomFixture {
     static String in(Collection<Long> ids) {
         return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
-
-    // ------------------------------------------------------------------ builders
 
     protected String uname(String label) {
         return PREFIX + tag + "_" + label;
@@ -277,21 +252,14 @@ abstract class RoomFixture {
         return viewRepository.save(v);
     }
 
-    // Giá/đêm mặc định cho phòng tạo bằng newRoom, theo id loại phòng.
-    private final Map<Long, BigDecimal> roomPriceByType = new HashMap<>();
-
-    // RoomType thẳng qua repository (không qua API) — dùng để dựng dữ liệu.
-    // roomPrice: giá/đêm gán cho mọi phòng tạo sau đó bằng newRoom(type, ...)
-    // (giá nằm ở Room, RoomType không có giá).
-    protected RoomType newType(Hotel hotel, String label, String roomPrice, Amenities... amenities) {
+    protected RoomType newType(Hotel hotel, String label, String price, Amenities... amenities) {
         RoomType type = new RoomType();
         type.setName(uname(label));
+        type.setPrice(new BigDecimal(price));
         type.setCapacity(2);
         type.setHotel(hotel);
         type.setAmenities(new HashSet<>(Arrays.asList(amenities)));
-        type = roomTypeRepository.save(type);
-        roomPriceByType.put(type.getId(), new BigDecimal(roomPrice));
-        return type;
+        return roomTypeRepository.save(type);
     }
 
     protected Room newRoom(RoomType type, String number, RoomStatus status, View... views) {
@@ -301,7 +269,6 @@ abstract class RoomFixture {
         room.setHotel(type.getHotel());
         room.setStatus(status);
         room.setViews(new HashSet<>(Arrays.asList(views)));
-        room.setPrice(roomPriceByType.getOrDefault(type.getId(), new BigDecimal("1000000")));
         return roomRepository.save(room);
     }
 
@@ -309,7 +276,6 @@ abstract class RoomFixture {
         return newRoom(type, number, RoomStatus.AVAILABLE, views);
     }
 
-    // Booking (khách vãng lai) giữ 1 phòng trong [checkIn, checkOut).
     protected Booking newBooking(Room room, LocalDate checkIn, LocalDate checkOut, PaymentStatus status) {
         Booking booking = new Booking();
         booking.setCheckIn(checkIn);
@@ -330,29 +296,20 @@ abstract class RoomFixture {
         return bookingRepository.save(booking);
     }
 
-    // ------------------------------------------------------------------ request bodies
-
     protected Map<String, Object> typeBody(String label, Object capacity) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("name", label == null ? null : uname(label));
+        m.put("price", 1000000);
         m.put("capacity", capacity);
         return m;
     }
 
-    // Giá mặc định 1.000.000 — giá/đêm nằm ở Room (bắt buộc).
     protected Map<String, Object> roomBody(String number, Long roomTypeId) {
-        return roomBody(number, roomTypeId, 1000000);
-    }
-
-    protected Map<String, Object> roomBody(String number, Long roomTypeId, Object price) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("roomNumber", number);
         m.put("roomTypeId", roomTypeId);
-        m.put("price", price);
         return m;
     }
-
-    // ------------------------------------------------------------------ HTTP
 
     record Resp(int status, JsonNode body, String raw) {
         JsonNode data() {
@@ -411,7 +368,6 @@ abstract class RoomFixture {
         return send(HttpMethod.DELETE, url, as, null, null);
     }
 
-    // POST /api/manager/room-types, kỳ vọng 201, trả data.
     protected JsonNode createType(User as, Map<String, Object> body) throws Exception {
         Resp r = post("/api/manager/room-types", as, body);
         assertEquals(201, r.status(), "create room type failed: " + r);
@@ -424,9 +380,6 @@ abstract class RoomFixture {
         return r.data();
     }
 
-    // ------------------------------------------------------------------ assertions
-
-    // Lỗi trả về (string hoặc mảng string) -> danh sách message.
     static List<String> errors(Resp r) {
         JsonNode error = r.body().get("error");
         List<String> out = new ArrayList<>();
@@ -445,7 +398,6 @@ abstract class RoomFixture {
         assertEquals(expected, r.status(), "unexpected status: " + r);
     }
 
-    // 400 có đúng message (chứa chuỗi) trong danh sách lỗi.
     static void assertBadRequest(Resp r, String messagePart) {
         assertEquals(400, r.status(), "expected 400: " + r);
         List<String> errs = errors(r);

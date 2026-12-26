@@ -5,8 +5,6 @@ import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-// Dev only: wraps every CacheManager bean so cache HIT/MISS shows up in TimingFilter's log line.
-// Only touches CacheManager beans — RedisTemplate/StringRedisTemplate (OTP) are left alone.
 @Component
 @Profile("dev")
 public class CacheTrackingPostProcessor implements BeanPostProcessor {

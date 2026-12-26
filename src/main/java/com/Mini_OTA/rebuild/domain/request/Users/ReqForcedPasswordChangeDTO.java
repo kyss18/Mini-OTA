@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-// Admin-forced change: sessionId comes from /users/me/password-change-session; no old password.
 @Getter
 @Setter
 public class ReqForcedPasswordChangeDTO {

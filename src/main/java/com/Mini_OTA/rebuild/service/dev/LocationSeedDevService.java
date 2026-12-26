@@ -22,17 +22,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// Dev-only: create all US states (+ DC) as provinces and their major cities
-// as wards, from seed/us-states-cities.json. Ids follow the same scheme as
-// docs/seed/california-bay-area.sql: province "US-CA", ward "US-CA-001".
-// Idempotent: an existing state is kept, a city whose name already exists in
-// its state is skipped, and new ward numbers continue after the highest one.
 @Service
 @Profile("dev")
 public class LocationSeedDevService {
     private static final String SEED_FILE = "seed/us-states-cities.json";
-    // Vietnam provinces/wards with real administrative codes as ids — the same
-    // file StartupRunner seeds from (only its "provinces" array is read here).
     private static final String VN_SEED_FILE = "seed/hotels-rooms.json";
 
     private final ProvinceRepository provinceRepository;
@@ -58,9 +51,6 @@ public class LocationSeedDevService {
 
     public record VnSeedResult(int createdProvinces, int skippedProvinces, int createdWards, int skippedWards) {}
 
-    // Vietnam: insert every province/ward from seed/hotels-rooms.json whose id
-    // (administrative code) is not in the DB yet. Existing rows are never
-    // changed or deleted, so hotels pointing at them stay valid.
     @Transactional(rollbackFor = Exception.class)
     public VnSeedResult seedVietnam() throws IOException {
         VnSeedFile file;
@@ -138,7 +128,6 @@ public class LocationSeedDevService {
                     try {
                         maxNumber = Math.max(maxNumber, Integer.parseInt(w.getId().substring(prefix.length())));
                     } catch (NumberFormatException ignored) {
-                        // non-numeric suffix: not part of our numbering
                     }
                 }
             }

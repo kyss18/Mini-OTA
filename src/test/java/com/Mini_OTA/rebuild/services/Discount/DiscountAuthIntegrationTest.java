@@ -12,7 +12,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// DiscountTest.md section 2: AUTH-01..06.
 @Tag("mysql")
 class DiscountAuthIntegrationTest extends DiscountFixture {
 
@@ -71,7 +70,6 @@ class DiscountAuthIntegrationTest extends DiscountFixture {
         assertEquals(before, dbState(id));
         assertEquals(countBefore, countDiscounts(hotelA));
 
-        // The same users can still use the permissions they do have.
         assertEquals(200, get("/api/v1/discounts/" + id, noCreate).status());
         assertEquals(201, post("/api/v1/discounts", noRead, percent(hotelA, "auth02 ok", 20, D, D.plusDays(1), a1)).status());
     }

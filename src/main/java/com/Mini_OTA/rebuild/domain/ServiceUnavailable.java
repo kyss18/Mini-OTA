@@ -1,7 +1,8 @@
 package com.Mini_OTA.rebuild.domain;
 
-// Dịch vụ ngoài (Stripe) tạm thời không gọi được -> 503, client thử lại sau.
-public class ServiceUnavailable extends RuntimeException {
+import com.Mini_OTA.rebuild.error.exception.ServiceUnavailableException;
+
+public class ServiceUnavailable extends ServiceUnavailableException {
     public ServiceUnavailable(String message) {
         super(message);
     }

@@ -86,8 +86,6 @@ public class EmailService {
 
     }
 
-    // Not @Async: the caller must know whether the mail server accepted the
-    // message before reporting success (see GuestOtpService).
     @Async
     public void sendGuestBookingOtpEmail(String to, String otp, long expireInMinutes) throws MessagingException {
 

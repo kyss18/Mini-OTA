@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// Booking.getPaymentProvider() — suy ra cổng thanh toán cho response booking.
 public class BookingPaymentProviderTest {
 
     private Booking booking(PaymentStatus status, String stripePaymentId) {

@@ -1,5 +1,6 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.domain.audit.BaseCreatedEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -10,7 +11,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Table(name="wishlists")
-public class Wishlist {
+public class Wishlist extends BaseCreatedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

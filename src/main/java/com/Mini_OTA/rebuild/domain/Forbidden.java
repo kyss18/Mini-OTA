@@ -1,6 +1,8 @@
 package com.Mini_OTA.rebuild.domain;
 
-public class Forbidden extends RuntimeException  {
+import com.Mini_OTA.rebuild.error.exception.ForbiddenException;
+
+public class Forbidden extends ForbiddenException {
     public Forbidden(String message) {
         super(message);
     }

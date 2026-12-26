@@ -22,7 +22,6 @@ public class PermissionController {
     public PermissionController(PermissionService permissionService) {
         this.permissionService = permissionService;
     }
-    // Get all permissions
     @GetMapping
     @PreAuthorize("hasAuthority('PERMISSION_READ')")
     @ResponseBody
@@ -32,7 +31,6 @@ public class PermissionController {
         return this.permissionService.getAllPermissions();
     }
 
-    // Get permission by id
     @GetMapping("/{permissionId}")
     @PreAuthorize("hasAuthority('PERMISSION_READ')")
     @ResponseBody

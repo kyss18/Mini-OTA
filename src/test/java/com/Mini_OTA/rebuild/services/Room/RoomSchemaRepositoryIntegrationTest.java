@@ -3,6 +3,8 @@ package com.Mini_OTA.rebuild.services.Room;
 import com.Mini_OTA.rebuild.domain.*;
 import com.Mini_OTA.rebuild.repository.*;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
+import com.Mini_OTA.rebuild.util.constant.MediaKind;
+import com.Mini_OTA.rebuild.util.constant.MediaOwnerType;
 import com.Mini_OTA.rebuild.util.constant.PaymentStatus;
 import com.Mini_OTA.rebuild.util.constant.RoomStatus;
 import jakarta.persistence.EntityManager;
@@ -21,9 +23,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// RemakeRelationShipTest.md mục 1 (entity / mapping) + mục 2 (repository
-// queries) trên MySQL thật. @Transactional: mọi thứ rollback sau mỗi test.
-// Lỗi ràng buộc chỉ lộ ra lúc flush -> dùng saveAndFlush / em.flush().
 @SpringBootTest
 @Transactional
 @Tag("mysql")
@@ -35,8 +34,8 @@ class RoomSchemaRepositoryIntegrationTest {
     @Autowired private AmenityRepository amenityRepository;
     @Autowired private ViewRepository viewRepository;
     @Autowired private BookingRepository bookingRepository;
+    @Autowired private PanoramaSceneRepository panoramaSceneRepository;
     @Autowired private com.Mini_OTA.rebuild.service.RoomCalendarService roomCalendarService;
-    // Elasticsearch is not used here; mocked so the context starts without :9200.
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.Mini_OTA.rebuild.search.repository.HotelSearchRepository hotelSearchRepository;
     @org.springframework.test.context.bean.override.mockito.MockitoBean(name = "checkElasticsearch")
@@ -69,17 +68,13 @@ class RoomSchemaRepositoryIntegrationTest {
         return viewRepository.save(v);
     }
 
-    // Giá/đêm cho phòng tạo bằng room(type, ...) — giá nằm ở Room.
-    private final Map<Long, BigDecimal> roomPriceByType = new HashMap<>();
-
-    private RoomType type(Hotel hotel, String name, String roomPrice) {
+    private RoomType type(Hotel hotel, String name, String price) {
         RoomType t = new RoomType();
         t.setName(name);
+        t.setPrice(new BigDecimal(price));
         t.setCapacity(2);
         t.setHotel(hotel);
-        t = roomTypeRepository.saveAndFlush(t);
-        roomPriceByType.put(t.getId(), new BigDecimal(roomPrice));
-        return t;
+        return roomTypeRepository.saveAndFlush(t);
     }
 
     private Room room(RoomType type, String number, RoomStatus status, View... views) {
@@ -89,7 +84,6 @@ class RoomSchemaRepositoryIntegrationTest {
         r.setHotel(type.getHotel());
         r.setStatus(status);
         r.setViews(new HashSet<>(Arrays.asList(views)));
-        r.setPrice(roomPriceByType.getOrDefault(type.getId(), new BigDecimal("1000000")));
         return roomRepository.saveAndFlush(r);
     }
 
@@ -112,15 +106,11 @@ class RoomSchemaRepositoryIntegrationTest {
         b.setBookingRooms(new ArrayList<>(List.of(br)));
         Booking saved = bookingRepository.save(b);
         em.flush();
-        // room_calendar là nguồn duy nhất (docs/modules/Booking/RoomCalendar.md):
-        // chỉ booking còn giữ phòng mới có dòng lịch, như BookingService.createLocked.
         if (status == PaymentStatus.Pending || status == PaymentStatus.PROCESSING || status == PaymentStatus.Completed) {
             roomCalendarService.hold(saved);
         }
         return saved;
     }
-
-    // =============================== 1. Entity / mapping ===============================
 
     @Test
     void savingRoomType_withoutHotel_fails() {
@@ -198,7 +188,7 @@ class RoomSchemaRepositoryIntegrationTest {
     void roomViews_manyToMany_persistAndReload_withoutDuplicates() {
         RoomType t = type(hotelA, tag + "_T", "100");
         Room r = room(t, "101", sea, city);
-        r.getViews().add(sea); // Set -> không nhân bản
+        r.getViews().add(sea);
         roomRepository.saveAndFlush(r);
         em.clear();
 
@@ -218,7 +208,6 @@ class RoomSchemaRepositoryIntegrationTest {
         em.clear();
 
         RoomType managed = roomTypeRepository.findById(t.getId()).orElseThrow();
-        // Không cascade: DB chặn (FK rooms.room_type_id) thay vì lặng lẽ xoá phòng/booking.
         assertThrows(DataIntegrityViolationException.class, () -> {
             roomTypeRepository.delete(managed);
             roomTypeRepository.flush();
@@ -235,8 +224,6 @@ class RoomSchemaRepositoryIntegrationTest {
         assertEquals(0, bookingRooms.cascade().length, "Room.bookingRooms must not cascade");
     }
 
-    // =============================== 2. Repository queries ===============================
-
     @Test
     void findByIdAndHotelId_emptyForAnotherHotelsRoomType() {
         RoomType t = type(hotelA, tag + "_T", "100");
@@ -245,17 +232,89 @@ class RoomSchemaRepositoryIntegrationTest {
     }
 
     @Test
-    void avgPriceByHotel_averageOfRoomPrices_nullWithoutRooms() {
+    void avgPriceByHotel_averageOfRoomTypePrices_nullWithoutPricedType() {
+        assertNull(roomTypeRepository.avgPriceByHotel(hotelA.getId()), "no room type");
         RoomType t1 = type(hotelA, tag + "_T1", "1000000");
-        RoomType t2 = type(hotelA, tag + "_T2", "2500000");
-        RoomType t3 = type(hotelB, tag + "_T3", "9000000");
-        assertNull(roomRepository.avgPriceByHotel(hotelA.getId()), "room types alone have no price");
+        type(hotelA, tag + "_T2", "2500000");
+        type(hotelB, tag + "_T3", "9000000");
+        RoomType unpriced = type(hotelA, tag + "_T4", "1");
+        unpriced.setPrice(null);
+        roomTypeRepository.saveAndFlush(unpriced);
         room(t1, "A1");
         room(t1, "A2");
-        room(t2, "A3");
-        room(t3, "B1");
-        // AVG(1000000, 1000000, 2500000) — phòng, không phải loại phòng.
-        assertEquals(1500000.0, roomRepository.avgPriceByHotel(hotelA.getId()), 0.001);
+        assertEquals(1750000.0, roomTypeRepository.avgPriceByHotel(hotelA.getId()), 0.001);
+    }
+
+    @Test
+    void updateRoomTypeByRoomId_changesOnlyScenesOfThatRoom() {
+        RoomType t1 = type(hotelA, tag + "_T1", "1000000");
+        RoomType t2 = type(hotelA, tag + "_T2", "2500000");
+        PanoramaScene ofRoom = scene(room(t1, "A1"));
+        PanoramaScene ofOther = scene(room(t1, "A2"));
+        PanoramaScene ofHotel = scene(null);
+        em.flush();
+
+        panoramaSceneRepository.updateRoomTypeByRoomId(ofRoom.getRoom().getId(), t2);
+        em.clear();
+
+        assertEquals(t2.getId(), panoramaSceneRepository.findById(ofRoom.getId()).orElseThrow().getRoomType().getId());
+        assertEquals(t1.getId(), panoramaSceneRepository.findById(ofOther.getId()).orElseThrow().getRoomType().getId());
+        assertNull(panoramaSceneRepository.findById(ofHotel.getId()).orElseThrow().getRoomType());
+    }
+
+    @Test
+    void panoramaScenes_onRoomAndRoomType_returnOwnScenesInSortOrder() {
+        RoomType t1 = type(hotelA, tag + "_T1", "100");
+        RoomType t2 = type(hotelA, tag + "_T2", "100");
+        Room r1 = room(t1, "P1");
+        Room r2 = room(t1, "P2");
+        Room r3 = room(t2, "P3");
+        PanoramaScene r1Last = scene(r1, 3);
+        PanoramaScene r1First = scene(r1, 1);
+        PanoramaScene r2Middle = scene(r2, 2);
+        PanoramaScene ofOtherType = scene(r3, 0);
+        scene(null, 0);
+        em.flush();
+        em.clear();
+
+        Room loadedRoom = roomRepository.findById(r1.getId()).orElseThrow();
+        RoomType loadedType = roomTypeRepository.findById(t1.getId()).orElseThrow();
+        RoomType loadedOtherType = roomTypeRepository.findById(t2.getId()).orElseThrow();
+
+        assertEquals(List.of(r1First.getId(), r1Last.getId()), sceneIds(loadedRoom.getPanoramaScenes()));
+        assertEquals(List.of(r1First.getId(), r2Middle.getId(), r1Last.getId()),
+                sceneIds(loadedType.getPanoramaScenes()));
+        assertEquals(List.of(ofOtherType.getId()), sceneIds(loadedOtherType.getPanoramaScenes()));
+    }
+
+    private List<String> sceneIds(List<PanoramaScene> scenes) {
+        return scenes.stream().map(PanoramaScene::getId).toList();
+    }
+
+    private PanoramaScene scene(Room room, int sortOrder) {
+        PanoramaScene scene = scene(room);
+        scene.setSortOrder(sortOrder);
+        return scene;
+    }
+
+    private PanoramaScene scene(Room room) {
+        MediaAsset media = new MediaAsset();
+        media.setId(UUID.randomUUID().toString());
+        media.setOwnerType(room == null ? MediaOwnerType.HOTEL : MediaOwnerType.ROOM);
+        media.setOwnerId(room == null ? hotelA.getId() : room.getId());
+        media.setKind(MediaKind.PANORAMA);
+        media.setObjectKey(tag + "/" + media.getId());
+        media.setUrl("https://example.com/" + media.getId());
+        em.persist(media);
+        PanoramaScene scene = new PanoramaScene();
+        scene.setId(UUID.randomUUID().toString());
+        scene.setMedia(media);
+        scene.setHotel(hotelA);
+        scene.setRoom(room);
+        scene.setRoomType(room == null ? null : room.getRoomType());
+        scene.setNameVi("Panorama");
+        em.persist(scene);
+        return scene;
     }
 
     @Test
@@ -287,11 +346,11 @@ class RoomSchemaRepositoryIntegrationTest {
         Room r5 = room(t, "105");
         LocalDate in = LocalDate.now().plusDays(10);
         LocalDate out = in.plusDays(3);
-        booking(r1, in.plusDays(1), in.plusDays(2), PaymentStatus.Completed);   // inside -> busy
-        booking(r2, in.minusDays(2), in.plusDays(1), PaymentStatus.Pending);    // overlaps start -> busy
-        booking(r3, in, out, PaymentStatus.Cancelled);                          // cancelled -> free
-        booking(r4, in, out, PaymentStatus.REFUNDED);                           // refunded -> free
-        booking(r5, in, out, PaymentStatus.REFUND_PENDING);                     // refund pending -> free
+        booking(r1, in.plusDays(1), in.plusDays(2), PaymentStatus.Completed);
+        booking(r2, in.minusDays(2), in.plusDays(1), PaymentStatus.Pending);
+        booking(r3, in, out, PaymentStatus.Cancelled);
+        booking(r4, in, out, PaymentStatus.REFUNDED);
+        booking(r5, in, out, PaymentStatus.REFUND_PENDING);
 
         assertEquals(List.of("103", "104", "105"), available(t, null, in, out));
     }
@@ -306,7 +365,7 @@ class RoomSchemaRepositoryIntegrationTest {
         LocalDate out = in.plusDays(2);
         booking(r1, in.minusDays(3), in, PaymentStatus.Completed);
         booking(r2, out, out.plusDays(2), PaymentStatus.Completed);
-        booking(r3, in.minusDays(1), out.plusDays(1), PaymentStatus.Completed); // spans whole range
+        booking(r3, in.minusDays(1), out.plusDays(1), PaymentStatus.Completed);
 
         assertEquals(List.of("101", "102"), available(t, null, in, out));
     }
@@ -357,17 +416,15 @@ class RoomSchemaRepositoryIntegrationTest {
 
     @Test
     void countUpcomingBookings_countsActiveCalendarNightsFromToday() {
-        // RoomCalendar.md mục 5: đếm dòng room_calendar còn hiệu lực có night_date >= today.
         RoomType t = type(hotelA, tag + "_T", "100");
         Room r = room(t, "101");
         LocalDate today = LocalDate.now();
         LocalDateTime now = LocalDateTime.now();
-        booking(r, today.minusDays(5), today.minusDays(1), PaymentStatus.Completed); // past
-        booking(r, today.plusDays(2), today.plusDays(3), PaymentStatus.Cancelled);   // cancelled
-        // checkOut hôm nay: đêm cuối là hôm qua -> không còn đêm nào từ hôm nay.
+        booking(r, today.minusDays(5), today.minusDays(1), PaymentStatus.Completed);
+        booking(r, today.plusDays(2), today.plusDays(3), PaymentStatus.Cancelled);
         booking(r, today.minusDays(1), today, PaymentStatus.Completed);
         assertEquals(0, roomRepository.countUpcomingBookings(r.getId(), today, now));
-        booking(r, today, today.plusDays(1), PaymentStatus.Completed);               // đêm hôm nay
+        booking(r, today, today.plusDays(1), PaymentStatus.Completed);
         assertEquals(1, roomRepository.countUpcomingBookings(r.getId(), today, now));
         assertEquals(4, roomRepository.countAllBookings(r.getId()));
     }

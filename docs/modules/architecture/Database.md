@@ -10,8 +10,8 @@ This document reflects the current entity code only.
 - Ward — id (String, assigned) — VN ward reference data
 - Hotel — id (Long, IDENTITY) — a hotel property
 - Room — id (Long, IDENTITY) — a bookable room in a hotel
-- RoomType — id (Long, IDENTITY) — room category label
-- RoomImage — id (Long, IDENTITY) — an image belonging to a room
+- RoomType — id (Long, IDENTITY) — room category of one hotel; holds the price per night
+- PanoramaScene — id (String, assigned) — a 360° scene of a hotel; `room` and `room_type` are null for hotel-level scenes, otherwise `roomType` = `room.roomType`
 - Amenities — id (Long, IDENTITY) — amenity tag (WiFi, Pool, ...)
 - View — id (Long, IDENTITY) — view tag (Sea view, City view, ...)
 - User — id (Long, IDENTITY) — account (customer, staff, or admin)
@@ -35,7 +35,7 @@ codes, kept as String).
 - Hotel 1:N Review
 - Hotel 1:N User (staff assigned to a hotel, via User.hotel)
 - RoomType 1:N Room
-- Room 1:N RoomImage
+- Room 1:N PanoramaScene (nullable), RoomType 1:N PanoramaScene (nullable, ON DELETE SET NULL)
 - Room 1:N DiscountDetail
 - Room 1:N Wishlist
 - Room 1:N Booking
@@ -118,21 +118,21 @@ same room can be wishlisted by the same user more than once at the DB level.
 
 ## Audit Fields
 
-Hotel, Room, RoomImage, and User share `createdBy/createdAt/updatedBy/updatedAt`,
+Hotel, Room, and User share `createdBy/createdAt/updatedBy/updatedAt`,
 auto-filled by `@PrePersist`/`@PreUpdate` from the current JWT user. Columns are
 nullable in the schema but populated automatically once persisted normally.
 
 ## Cascade
 
 `OneToMany` sides consistently use `cascade = REMOVE` (Hotel→Room, Ward→Hotel,
-RoomType→Room, Room→RoomImage/DiscountDetail/Wishlist/Booking/Review,
+RoomType→Room, Room→DiscountDetail/Wishlist/Booking/Review,
 User→Wishlist/Booking/Review/Discounts, Discounts→DiscountDetail). Deleting a
 parent row deletes its children, including Booking and Review history. No
 soft-delete anywhere in the schema.
 
 ## Money
 
-BigDecimal fields: Room.price, Booking.amount, Booking.discount,
+BigDecimal fields: RoomType.price, Booking.amount, Booking.discount,
 Discounts.discountValue. Never use double.
 
 ## Dates
@@ -140,7 +140,7 @@ Discounts.discountValue. Never use double.
 - Booking.checkIn, Booking.checkOut — LocalDate
 - Booking.bookingDate, Booking.expirationTime — LocalDateTime
 - DiscountDetail.startDate, DiscountDetail.endDate — LocalDate
-- Hotel/Room/RoomImage/User/Review createdAt/updatedAt — Instant
+- Hotel/Room/User/Review createdAt/updatedAt — Instant
 
 ## Enums
 

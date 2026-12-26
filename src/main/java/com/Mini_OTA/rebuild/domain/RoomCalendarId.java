@@ -10,7 +10,6 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Objects;
 
-// Primary key of room_calendar: one room x one night (docs/modules/Booking/RoomCalendar.md section 1).
 @Embeddable
 @Getter
 @Setter

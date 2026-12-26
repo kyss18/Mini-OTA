@@ -74,14 +74,11 @@ public class AuthController {
 
                     authenticationManager.authenticate(authenticationToken);
 
-            // login success
-
         } catch (BadCredentialsException e) {
 
             throw new BadCredentialsException("Email or password is incorrect");
 
         }
-        //Authentication authentication = authenticationManager.authenticate(authenticationToken);
 
         com.Mini_OTA.rebuild.domain.response.Auth.ResPrincipal resPrincipal = this.jwtUtils.getPrincipal(authentication);
         RestLoginDTO.UserLogin userLogin= new RestLoginDTO.UserLogin(resPrincipal.getId(),resPrincipal.getEmail(),resPrincipal.getName());
@@ -108,9 +105,6 @@ public class AuthController {
     @ApiMessage("Renew Reftoken")
     public ResponseEntity<RestLoginDTO> ref_Token(@CookieValue(name = "refresh-token-Mini") String
                                                         refreshToken) throws Exception{
-        // Every check reads the DB (never the auth cache): 1) signature + expiry, 2) the token's hash is the
-        // one stored in users.refresh_token, 3) its tokenVersion claim equals users.token_version.
-        // Any failure -> 401 TOKEN_REVOKED. Refresh never bumps the version.
         Jwt jwt;
         try {
             jwt=this.jwtUtils.checkRefValid(refreshToken);
@@ -126,7 +120,6 @@ public class AuthController {
         if (!Objects.equals(tokenVersion, user.getTokenVersion())) {
             throw new Unauthorized(Unauthorized.TOKEN_REVOKED, "Refresh token has been revoked");
         }
-        // New tokens are built from the DB row just loaded (tokenVersion included), never from the old token.
         RestLoginDTO restLoginDTO=new RestLoginDTO();
         RestLoginDTO.UserLogin user_rest=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
         user_rest.setHotelId(user.getHotel() != null ? user.getHotel().getId() : null);
@@ -147,11 +140,6 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, springCookie.toString())
                 .body(restLoginDTO);
     }
-    // Danh tính + quyền THẬT (Role/Permission) của chính người đang đăng
-    // nhập — không cần @PreAuthorize riêng, ai đăng nhập cũng xem được QUYỀN
-    // CỦA CHÍNH MÌNH (không phải người khác). Frontend dùng endpoint này để
-    // ẩn/hiện nav + nút hành động theo đúng quyền thật thay vì fail-open như
-    // trước (đã tự kiểm chứng /auth/me chưa tồn tại lúc làm phần đó).
     @GetMapping("/me")
     @ResponseBody
     @ApiMessage("Get my identity and permissions")
@@ -174,7 +162,6 @@ public class AuthController {
     public ResponseEntity<Void> logoutAccount() throws ExceptMessage{
         Authentication authentication= SecurityContextHolder.getContext().getAuthentication();
         Jwt jwt =(Jwt)authentication.getPrincipal();
-        // Clears the refresh token and bumps token_version (revokes every token of this user, all devices).
         this.userservice.logout(jwt.getSubject());
         ResponseCookie deleteSpringCookie = ResponseCookie
                 .from("refresh-token-Mini", null)
@@ -273,10 +260,6 @@ public class AuthController {
                 .body(res);
     }
 
-    // Public — đổi code 1 lần nhận được qua ?code=... sau khi Spring Security
-    // redirect về FE thành công (xem OAuth2SuccessHandler +
-    // AuthService.exchangeOAuth2Code). Không cần Bearer token vì lúc này
-    // trình duyệt chưa có access_token nào cả.
     @PostMapping("/oauth2/exchange")
     @ResponseBody
     @ApiMessage("Exchange OAuth2 handoff code")

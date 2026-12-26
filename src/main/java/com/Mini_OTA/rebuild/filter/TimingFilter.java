@@ -15,8 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-// One log line per request: "{METHOD} {URI?query} | {status} | cache={cache} | {ms} ms".
-// Ordered right after QueryMethodFilter so it wraps Spring Security too (401/403 are logged).
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class TimingFilter extends OncePerRequestFilter {

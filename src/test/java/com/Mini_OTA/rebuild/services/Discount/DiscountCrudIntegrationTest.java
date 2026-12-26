@@ -9,7 +9,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 2: CRUD-01..07, LIST-01..04.
 @Tag("mysql")
 class DiscountCrudIntegrationTest extends DiscountFixture {
 
@@ -37,7 +36,7 @@ class DiscountCrudIntegrationTest extends DiscountFixture {
                     () -> assertEquals(D.plusDays(1).toString(), d.get("startDate").asText()),
                     () -> assertEquals(D.plusDays(2).toString(), d.get("endDate").asText()),
                     () -> assertTrue(d.get("active").asBoolean()),
-                    () -> assertEquals(List.of(a1.getId()), idList(d.get("roomIds"))),
+                    () -> assertEquals(roomTypeIds(a1), idList(d.get("roomTypeIds"))),
                     () -> assertFalse(d.path("createdAt").isNull() || d.path("createdAt").isMissingNode(), "createdAt"),
                     () -> assertFalse(d.path("updatedAt").isNull() || d.path("updatedAt").isMissingNode(), "updatedAt"),
                     () -> assertEquals(admin.getEmail(), d.path("createdBy").asText()));
@@ -57,7 +56,7 @@ class DiscountCrudIntegrationTest extends DiscountFixture {
     void crud03_putAllFields_changesEverything() throws Exception {
         long id = create(percent(hotelA, "crud03", 20, D, D.plusDays(1), a1));
         Map<String, Object> changed = body(null, uname("crud03 renamed"), 300000, "FIXED_AMOUNT",
-                D.plusDays(5), D.plusDays(9), List.of(a2.getId()), false);
+                D.plusDays(5), D.plusDays(9), roomTypeIds(a2), false);
 
         Resp r = update(admin, id, changed);
         assertEquals(200, r.status(), r.toString());
@@ -70,7 +69,7 @@ class DiscountCrudIntegrationTest extends DiscountFixture {
                 () -> assertEquals(D.plusDays(5).toString(), d.get("startDate").asText()),
                 () -> assertEquals(D.plusDays(9).toString(), d.get("endDate").asText()),
                 () -> assertFalse(d.get("active").asBoolean()),
-                () -> assertEquals(List.of(a2.getId()), idList(d.get("roomIds"))),
+                () -> assertEquals(roomTypeIds(a2), idList(d.get("roomTypeIds"))),
                 () -> assertEquals(hotelA.getId(), d.get("hotelId").asLong()));
     }
 
@@ -122,7 +121,7 @@ class DiscountCrudIntegrationTest extends DiscountFixture {
         }
 
         Resp bad = post("/api/v1/discounts", admin,
-                body(hotelA.getId(), "", 20, "PERCENT", D, D, ids(a1), true));
+                body(hotelA.getId(), "", 20, "PERCENT", D, D, roomTypeIds(a1), true));
         assertEquals(400, bad.status(), bad.toString());
         for (String key : List.of("statuscode", "error", "message", "data")) {
             assertTrue(bad.body().has(key), "error envelope missing " + key + ": " + bad.raw());

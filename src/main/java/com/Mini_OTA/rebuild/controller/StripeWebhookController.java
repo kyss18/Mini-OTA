@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// Webhook Stripe (manual capture) — xem docs/modules/Payment/Stripe/Webhook.md.
-// Chỉ verify chữ ký + điều phối, logic nằm ở StripeWebhookService. Trả String
-// để FormatResponse không bọc lại body. Path public nhờ "/api/v1/payment/**"
-// trong SecurityConfig.
 @RestController
 @RequestMapping("/api/v1/payment/stripe")
 public class StripeWebhookController {
@@ -61,15 +57,12 @@ public class StripeWebhookController {
                 }
             }
         } catch (StripeException e) {
-            // Không retrieve được intent -> 500 để Stripe gửi lại event sau.
             log.error("Stripe event {} intent {} failed: {}", event.getId(), paymentIntentId, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Retry later");
         }
         return ResponseEntity.ok("OK");
     }
 
-    // getObject() rỗng khi API version của event khác version của SDK ->
-    // deserializeUnsafe() (chỉ cần id, service tự retrieve lại intent).
     private String extractPaymentIntentId(Event event) {
         if (!event.getType().startsWith("payment_intent.")) {
             return null;

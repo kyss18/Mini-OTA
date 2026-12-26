@@ -5,11 +5,6 @@ import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.repository.UserRepository;
 import org.springframework.stereotype.Component;
 
-// Hotel của manager đang đăng nhập — nguồn DUY NHẤT của hotelId cho các API
-// /api/manager/** (không bao giờ nhận hotelId từ request). Cùng cách làm với
-// DiscountService.callerHotelId: tra User.hotel theo id trong JWT.
-// User không thuộc hotel nào, hoặc là admin hệ thống (hotel "Hệ thống" id = 0,
-// chỉ là sentinel, không có phòng để quản lý) -> 403.
 @Component
 public class CurrentUserHotel {
     private static final long SYSTEM_HOTEL_ID = 0L;

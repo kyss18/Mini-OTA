@@ -8,9 +8,6 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
-// Một khoảng ngày KHÔNG đặt được của room, đã được cắt (clamp) về trong
-// booking window [minDate, maxDate] của ResRoomDTo. Sinh động từ Booking mỗi
-// lần fetch room, không có bảng availability riêng.
 @Getter
 @Setter
 @AllArgsConstructor

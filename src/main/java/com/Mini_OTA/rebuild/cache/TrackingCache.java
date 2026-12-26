@@ -7,7 +7,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
-// Delegates every Cache method; marks HIT/MISS on the request in get(Object) and get(Object, Callable).
 public class TrackingCache implements Cache {
     private final Cache delegate;
 

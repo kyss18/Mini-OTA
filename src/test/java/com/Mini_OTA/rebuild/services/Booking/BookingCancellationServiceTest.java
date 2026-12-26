@@ -50,8 +50,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Booking/cancelbooking.md — đã huỷ / hết hạn thì không huỷ được,
-// còn lại huỷ (kèm huỷ PaymentIntent Stripe an toàn với capture).
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class BookingCancellationServiceTest {
@@ -129,8 +127,6 @@ public class BookingCancellationServiceTest {
         return intent;
     }
 
-    // ---------- Spec: đã huỷ / hết hạn -> không huỷ được ----------
-
     @Test
     void alreadyCancelled_409() {
         booking(PaymentStatus.Cancelled, null);
@@ -147,7 +143,6 @@ public class BookingCancellationServiceTest {
         verifyNoInteractions(captureTransactionService, stripePaymentService);
     }
 
-    // Đã trả / đang xử lý tiền -> không huỷ (không có refund tự động).
     @ParameterizedTest
     @EnumSource(value = PaymentStatus.class, names = {"Completed", "PROCESSING", "REFUND_PENDING", "REFUNDED"})
     void paidOrProcessing_409(PaymentStatus status) {
@@ -156,8 +151,6 @@ public class BookingCancellationServiceTest {
         assertThrows(Confict.class, () -> bookingCancellationService.cancel(1L));
         verifyNoInteractions(captureTransactionService, stripePaymentService);
     }
-
-    // ---------- Còn lại -> huỷ ----------
 
     @Test
     void pendingWithoutIntent_cancelsUnderLock() {
@@ -188,7 +181,6 @@ public class BookingCancellationServiceTest {
         verify(captureTransactionService, never()).releaseCancelClaim(anyLong(), anyString(), any());
     }
 
-    // Capture đang chạy -> không gọi Stripe cancel.
     @Test
     void captureInProgress_409WithoutStripeCall() throws Exception {
         booking(PaymentStatus.Pending, PI);
@@ -199,7 +191,6 @@ public class BookingCancellationServiceTest {
         verify(captureTransactionService, never()).cancelIfEligible(anyLong(), any());
     }
 
-    // Khách vừa trả xong -> Stripe từ chối huỷ -> nhả claim, không huỷ booking.
     @Test
     void stripeRefusesCancel_releasesClaim409() throws Exception {
         booking(PaymentStatus.Pending, PI);
@@ -232,8 +223,6 @@ public class BookingCancellationServiceTest {
         assertThrows(Confict.class, () -> bookingCancellationService.cancel(1L));
         verify(captureTransactionService).releaseCancelClaim(1L, PI, null);
     }
-
-    // ---------- Quyền ----------
 
     @Test
     void notFound_404() {
@@ -285,8 +274,6 @@ public class BookingCancellationServiceTest {
         assertThrows(Forbidden.class, () -> bookingCancellationService.cancel(1L));
     }
 
-    // ---------- PATCH /api/v1/manager/bookings/{id}/cancel ----------
-
     @Test
     void managerCancel_ownHotelViaBookingHotel_cancels() {
         Booking booking = booking(PaymentStatus.Pending, null);
@@ -300,7 +287,7 @@ public class BookingCancellationServiceTest {
 
     @Test
     void managerCancel_legacyBookingWithoutHotel_usesRoomHotel() {
-        booking(PaymentStatus.Pending, null); // room hotel = 1, Booking.hotel null
+        booking(PaymentStatus.Pending, null);
         when(currentUserHotel.currentUserHotelId()).thenReturn(1L);
         when(captureTransactionService.cancelIfEligible(1L, null)).thenReturn(true);
 

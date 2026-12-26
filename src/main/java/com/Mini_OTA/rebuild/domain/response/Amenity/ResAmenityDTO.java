@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-// Tiện nghi gọn trong response loại phòng / hotel (không kèm back-reference).
 @Getter
 @Setter
 @NoArgsConstructor

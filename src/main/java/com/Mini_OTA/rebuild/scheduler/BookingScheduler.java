@@ -15,10 +15,6 @@ public class BookingScheduler {
     private final BookingService bookingService;
     private final BookingExpirationService bookingExpirationService;
 
-    // 30s/lần, fixedDelay để 2 lượt quét không bao giờ chạy chồng nhau.
-    // Thread của scheduler không có JWT — BookingExpirationService không check
-    // quyền. Hỏi Stripe trạng thái PaymentIntent trước khi huỷ (xem
-    // docs/modules/scheduler/Cronbookingremake.md).
     @Scheduled(fixedDelay = 30000)
     public void cancelExpiredBookings() {
         List<Booking> bookingList = this.bookingService.getAllExpiredPending();
@@ -26,15 +22,11 @@ public class BookingScheduler {
             try {
                 this.bookingExpirationService.process(booking);
             } catch (Exception e) {
-                // 1 booking lỗi không được chặn cả lượt — lượt sau quét lại.
                 System.out.println("Cancel expired booking " + booking.getId() + " failed: " + e.getMessage());
             }
         }
     }
 
-    // Đối soát (không phải cron huỷ thứ 2): booking PROCESSING không còn nằm
-    // trong query hết hạn ở trên + capture kẹt IN_PROGRESS (webhook bị miss,
-    // server chết giữa lúc capture) — xem Webhook.md mục 11.
     @Scheduled(fixedDelay = 300000)
     public void reconcilePayments() {
         System.out.println("Reconcile payments");
@@ -46,8 +38,6 @@ public class BookingScheduler {
                 System.out.println("Reconcile booking " + booking.getId() + " failed: " + e.getMessage());
             }
         }
-        // Booking đã huỷ nhưng Stripe vẫn authorize/succeeded -> REFUND_PENDING
-        // hoặc nhả tiền giữ, không bao giờ mở lại booking.
         for (Booking booking : this.bookingExpirationService.getCancelledCandidates()) {
             try {
                 this.bookingExpirationService.checkCancelled(booking);

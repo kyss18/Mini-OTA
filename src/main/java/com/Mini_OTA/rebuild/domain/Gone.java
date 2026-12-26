@@ -1,8 +1,8 @@
 package com.Mini_OTA.rebuild.domain;
 
-// Tài nguyên từng tồn tại nhưng không còn dùng được (vd booking của
-// Idempotency-Key đã hết hạn / bị huỷ) -> 410.
-public class Gone extends RuntimeException {
+import com.Mini_OTA.rebuild.error.exception.GoneException;
+
+public class Gone extends GoneException {
     public Gone(String message) {
         super(message);
     }

@@ -33,7 +33,6 @@ public class JwtUtils {
         this.jwtEncoder = jwtEncoder;
     }
     public static final MacAlgorithm JWT_ALGORITHM = MacAlgorithm.HS512;
-    // Claim carrying users.token_version in every access and refresh token (JWT revocation).
     public static final String TOKEN_VERSION_CLAIM = "tokenVersion";
     @Value("${project.jwt.base64-secret}")
     private String jwtKey;
@@ -48,7 +47,7 @@ public class JwtUtils {
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(emailVerified)
-                .claim("role", "GUEST") //extra content
+                .claim("role", "GUEST")
                 .build();
         JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
         return this.jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
@@ -76,16 +75,12 @@ public class JwtUtils {
     public String createAccessToken(Authentication authentication) {
         Instant now = Instant.now();
         Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
-        // getName
         CustomUserDetailloading userDetailloading = (CustomUserDetailloading) authentication.getPrincipal();
-        // @formatter:off
-        //create payload
         RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(userDetailloading.getId(),userDetailloading.getEmail(),userDetailloading.getName());
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(userDetailloading.getEmail())
-                //extra content
                 .claim("user", restLoginDTO)
                 .claim(TOKEN_VERSION_CLAIM, userDetailloading.getTokenVersion())
                 .build();
@@ -97,10 +92,7 @@ public class JwtUtils {
     public String createRefToken(Authentication authentication) {
         Instant now = Instant.now();
         Instant validity = now.plus(this.refreshTokenValidityInSeconds, ChronoUnit.SECONDS);
-        // getName
         CustomUserDetailloading userDetailloading = (CustomUserDetailloading) authentication.getPrincipal();
-        // @formatter:off
-        //create payload
         RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(userDetailloading.getId(),userDetailloading.getEmail(),userDetailloading.getName());
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(now)
@@ -122,8 +114,6 @@ public class JwtUtils {
     public String createAccessToken(User user) {
         Instant now = Instant.now();
         Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
-        // getName
-        //create payload
         RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(now)
@@ -139,14 +129,12 @@ public class JwtUtils {
     public String createRefToken(User user) {
         Instant now = Instant.now();
         Instant validity = now.plus(this.accessTokenValidityInSeconds, ChronoUnit.SECONDS);
-        // getName
-        //create payload
         RestLoginDTO.UserLogin restLoginDTO=new RestLoginDTO.UserLogin(user.getId(),user.getEmail(),user.getUserName());
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(now)
                 .expiresAt(validity)
                 .subject(user.getEmail())
-                .claim("role", "Role-user") //extra content
+                .claim("role", "Role-user")
                 .claim("user", restLoginDTO)
                 .claim(TOKEN_VERSION_CLAIM, user.getTokenVersion())
                 .build();
@@ -159,8 +147,6 @@ public class JwtUtils {
         return new SecretKeySpec(keyBytes, 0, keyBytes.length,
                 JWT_ALGORITHM.getName());
     }
-    // "tokenVersion" claim as an Integer (JSON numbers may decode as Long/Integer/Double); null if missing
-    // or not a whole number.
     public static Integer getTokenVersion(Jwt jwt) {
         if (jwt == null) {
             return null;

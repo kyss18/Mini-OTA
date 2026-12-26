@@ -16,8 +16,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
-// setDefalutRole_test.md — the two "fails mid-transaction" rows. A spy on the
-// real repository throws at the chosen step; everything else hits MySQL.
 @Tag("mysql")
 public class RoleDefaultRollbackIntegrationTest extends RoleDefaultFixture {
 
@@ -40,10 +38,8 @@ public class RoleDefaultRollbackIntegrationTest extends RoleDefaultFixture {
         RuntimeException ex = assertThrows(RuntimeException.class, () -> roleService.set_default_role(viewerId));
         assertEquals("injected failure: flag new default", ex.getMessage());
 
-        // Member's flag WAS cleared (and flushed) before the failure...
         verify(roleRepositorySpy).saveAndFlush(argThat((Role r) ->
                 r != null && memberId.equals(r.getId()) && Boolean.FALSE.equals(r.getIsDefault())));
-        // ...and the rollback restored it.
         assertEquals(List.of(memberId), defaultIds());
         assertEquals(flagsBefore, roleFlagSnapshot());
         assertEquals(usersBefore, userRoleSnapshot());
@@ -57,10 +53,9 @@ public class RoleDefaultRollbackIntegrationTest extends RoleDefaultFixture {
                 .when(roleRepositorySpy).delete(argThat((Role r) -> r != null && editorId.equals(r.getId())));
 
         loginAs(adminUser);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> roleService.delete_role(editorId));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> roleService.delete(editorId));
         assertEquals("injected failure: delete role", ex.getMessage());
 
-        // the bulk reassignment did run before the failing delete
         verify(userRepositorySpy).reassignRole(any(Role.class), any(Role.class));
         assertTrue(roleExists(editorId));
         assertEquals(editorId, roleIdOfUser(editor1.getId()));

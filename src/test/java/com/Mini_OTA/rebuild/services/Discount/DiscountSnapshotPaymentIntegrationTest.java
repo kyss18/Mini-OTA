@@ -22,11 +22,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 6: SNAP-01..04, PAY-01..06 (+ a LEGACY fallback
-// check for bookings without payableAmount, as defined by the implementer).
-// Stripe is mocked via Mockito static on PaymentIntent.create; SePay has no
-// outbound call (QR is a URL) and its webhook runs through MockMvc with a
-// test API key.
 @Tag("mysql")
 @TestPropertySource(properties = "sepay.webhook-api-key=" + DiscountSnapshotPaymentIntegrationTest.SEPAY_KEY)
 class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
@@ -35,7 +30,6 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
     @Autowired
     private BookingRepository bookingRepository;
 
-    // P on A1 D+1..D+2 (20%), booking A1 D -> D+3: 3,000,000 / 400,000 / 2,600,000.
     private long createP() throws Exception {
         return create(percent(hotelA, "P", 20, D.plusDays(1), D.plusDays(2), a1));
     }
@@ -68,8 +62,6 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
                 .content(JSON.writeValueAsString(m)));
     }
 
-    // ------------------------------------------------------------------ SNAP
-
     @Test
     void snap01_lookupAndMe_returnTotalsAndRoomDetails() throws Exception {
         long p = createP();
@@ -97,7 +89,7 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
         String oldState = bookingState(oldId);
 
         Resp upd = update(admin, p, body(null, uname("P edited"), 10, "PERCENT",
-                D.plusDays(5), D.plusDays(6), List.of(a2.getId()), true));
+                D.plusDays(5), D.plusDays(6), roomTypeIds(a2), true));
         assertEquals(200, upd.status(), upd.toString());
 
         assertEquals(oldState, bookingState(oldId));
@@ -163,8 +155,6 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
         assertApplied(roomLine(m, a1), p2, uname("P2"), "20", "PERCENT", 2, "400000");
     }
 
-    // ------------------------------------------------------------------ PAY
-
     @Test
     void pay01_stripeAmountIsPayableVnd() throws Exception {
         long id = bookingWith2600000();
@@ -199,7 +189,6 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
         }
     }
 
-    // Edit, disable, then delete the discount; payment for the old booking still uses the stored payable.
     private long bookingThenMutateDiscount() throws Exception {
         long p = createP();
         long id = book(D, D.plusDays(3), a1).get("bookingId").asLong();
@@ -237,8 +226,6 @@ class DiscountSnapshotPaymentIntegrationTest extends DiscountFixture {
         assertStripeAmount(id, 3_000_000L);
     }
 
-    // LEGACY (implementer-defined fallback): booking without payableAmount ->
-    // Σ pricePerNight × nights; lookup and SePay agree on it.
     @Test
     void legacy_nullPayable_fallsBackToPricePerNightTimesNights() throws Exception {
         Booking legacy = new Booking();

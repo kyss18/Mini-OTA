@@ -9,18 +9,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 
-// Body of POST /api/v1/dev/hotels/search, exactly what the frontend sends.
-//
-// The frontend always sends EVERY field and uses null for a missing value, so every
-// field is a wrapper type: null means "not sent", never 0. Unknown fields (e.g. "zoom")
-// are ignored. Validated with @Valid in the controller (400 via Global_exception).
-//
-// Frontend map note: Mapbox / MapLibre give `center` as [lon, lat], so the frontend
-// sends centerLat = center[1], centerLon = center[0]. Bounds come from map.getBounds():
-// north = getNorth(), south = getSouth(), east = getEast(), west = getWest().
-//
-// provinceId / wardId are Vietnamese administrative codes with leading zeros
-// ("01", "00004"): keep them as strings, never parse them to numbers.
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ReqSearchHotelDTO {
@@ -28,13 +16,10 @@ public class ReqSearchHotelDTO {
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 100;
 
-    // "Search by hotel name..." input. Null / blank -> BROWSE.
     private String name;
-    // Province / City and Ward / Commune dropdowns.
     private String provinceId;
     private String wardId;
 
-    // Visible map bounds: all 4 or none.
     @DecimalMin(value = "-90", message = "north must be between -90 and 90")
     @DecimalMax(value = "90", message = "north must be between -90 and 90")
     private Double north;
@@ -48,7 +33,6 @@ public class ReqSearchHotelDTO {
     @DecimalMax(value = "180", message = "west must be between -180 and 180")
     private Double west;
 
-    // Map center: both or none. Only used for NEARBY results, never as a filter.
     @DecimalMin(value = "-90", message = "centerLat must be between -90 and 90")
     @DecimalMax(value = "90", message = "centerLat must be between -90 and 90")
     private Double centerLat;
@@ -56,14 +40,11 @@ public class ReqSearchHotelDTO {
     @DecimalMax(value = "180", message = "centerLon must be between -180 and 180")
     private Double centerLon;
 
-    // null -> page 0, size 20
     @Min(value = 0, message = "page must be >= 0")
     private Integer page;
     @Min(value = 1, message = "size must be between 1 and " + MAX_SIZE)
     @Max(value = MAX_SIZE, message = "size must be between 1 and " + MAX_SIZE)
     private Integer size;
-
-    // ---- helpers (never part of the JSON) ----
 
     @JsonIgnore
     public boolean hasViewport() {
@@ -84,8 +65,6 @@ public class ReqSearchHotelDTO {
     public int sizeOrDefault() {
         return size != null ? size : DEFAULT_SIZE;
     }
-
-    // ---- cross-field rules (Bean Validation reads these as properties) ----
 
     @JsonIgnore
     @AssertTrue(message = "Send all four map bounds (north, south, east, west) or none")

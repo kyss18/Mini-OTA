@@ -12,8 +12,6 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-// Swagger UI (/swagger-ui.html) + OpenAPI JSON (/v3/api-docs). Enabled only in the dev profile
-// (see application-dev.properties). Auth = "Authorization: Bearer <jwt>" via the Authorize button.
 @Configuration
 @SecurityScheme(name = OpenApiConfig.BEARER_AUTH, type = SecuritySchemeType.HTTP,
         scheme = "bearer", bearerFormat = "JWT")

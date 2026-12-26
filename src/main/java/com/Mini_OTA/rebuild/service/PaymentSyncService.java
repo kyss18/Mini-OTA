@@ -24,11 +24,6 @@ import java.security.MessageDigest;
 import java.util.Objects;
 import java.util.Optional;
 
-// POST /payments/{bookingId}/sync — xem docs/modules/Payment/Stripe/Sync.md.
-// FE gọi ngay sau khi confirm thanh toán bằng Stripe.js để khỏi chờ
-// webhook/cron. Không tin trạng thái FE gửi: luôn retrieve intent từ Stripe
-// rồi đi đúng luồng dùng chung với webhook + cron (StripeWebhookService /
-// CaptureTransactionService) — không có logic capture riêng ở đây.
 @Service
 public class PaymentSyncService {
     private static final Logger log = LoggerFactory.getLogger(PaymentSyncService.class);
@@ -56,7 +51,6 @@ public class PaymentSyncService {
                 .orElseThrow(() -> new NotFound("Booking not found"));
         authorize(booking, guestAccessToken);
 
-        // Đã chốt rồi -> không capture lại, không mở lại booking đã huỷ.
         if (booking.getPaymentStatus() != PaymentStatus.Pending
                 && booking.getPaymentStatus() != PaymentStatus.PROCESSING) {
             return toDTO(booking, null);
@@ -76,15 +70,12 @@ public class PaymentSyncService {
 
         switch (intent.getStatus()) {
             case "processing" -> captureTransactionService.markProcessing(bookingId, paymentIntentId);
-            // Claim bằng lock; lượt khác (webhook/cron/sync) đã claim thì bỏ qua.
             case "requires_capture" -> stripeWebhookService.captureIfAuthorized(booking, intent);
             case "succeeded" -> stripeWebhookService.finalizeIfSucceeded(booking, intent);
             case "canceled" -> {
                 captureTransactionService.markCaptureFailed(bookingId, paymentIntentId);
                 captureTransactionService.cancelIfEligible(bookingId, paymentIntentId);
             }
-            // requires_payment_method / requires_confirmation / requires_action:
-            // khách chưa trả xong -> giữ nguyên.
             default -> {
             }
         }
@@ -93,8 +84,6 @@ public class PaymentSyncService {
         return toDTO(latest, intent.getStatus());
     }
 
-    // Có JWT: chủ booking hoặc ADMIN. Không có JWT: booking khách vãng lai +
-    // đúng token đã cấp lúc tạo booking (so hash, constant-time).
     private void authorize(Booking booking, String guestAccessToken) {
         String currentEmail = JwtUtils.getCurrentUserLogin().orElse("");
         if (!currentEmail.isBlank()) {

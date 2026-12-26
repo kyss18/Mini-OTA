@@ -14,7 +14,7 @@ Source: [BookingController.java](../../src/main/java/com/Mini_OTA/rebuild/contro
     "checkOut": "2026-09-12"
   }
   ```
-  `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`). No discount code is sent: the backend applies the best active discount per room per night and returns `subtotalAmount`, `discountAmount`, `payableAmount` (= `totalAmount`) and `rooms[].discounts[]` — see [DiscountController](DiscountController.md#booking-and-payment).
+  `roomId`, `checkIn`, `checkOut` required (dates as `yyyy-MM-dd`). `viewId` (number) is optional and accepted but not used yet. No discount code is sent: the backend applies the best active discount per room per night and returns `subtotalAmount`, `discountAmount`, `payableAmount` (= `totalAmount`) and `rooms[].discounts[]` — see [DiscountController](DiscountController.md#booking-and-payment).
 - **Response:** `201 Created`, `data`: the created `Booking` (booked by the currently authenticated user).
 - Returns `409` (error array, one line per room) "Room {id} is not available for the selected dates" if any night
   in `[checkIn, checkOut)` of a requested room is held in `room_calendar` (`PROCESSING`, `Completed`, or `Pending`

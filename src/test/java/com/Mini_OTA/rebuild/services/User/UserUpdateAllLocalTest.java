@@ -42,10 +42,6 @@ public class UserUpdateAllLocalTest {
     @InjectMocks
     private UserService userService;
 
-    // UserService.passwordEncoder is @Autowired field injection, not part of
-    // its constructor — @InjectMocks only performs constructor injection here
-    // (it stops once one strategy succeeds), so the mock never reaches the
-    // field on its own. Wire it in manually.
     @BeforeEach
     void wirePasswordEncoder() {
         ReflectionTestUtils.setField(userService, "passwordEncoder", passwordEncoder);
@@ -56,7 +52,6 @@ public class UserUpdateAllLocalTest {
         role.setLevel(level);
         User user = new User();
         user.setId(id);
-        // User -> Role is a single ManyToOne (roleEntity); level is read from it.
         user.setRoleEntity(role);
         return user;
     }
@@ -116,7 +111,6 @@ public class UserUpdateAllLocalTest {
 
     @Test
     void higher_privilege_target_throws_Forbidden() {
-        // caller level 3, target level 2 (smaller number = higher rank) -> forbidden
         User caller = userWithLevel(1L, 3);
         User target = userWithLevel(2L, 2);
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
@@ -132,7 +126,6 @@ public class UserUpdateAllLocalTest {
 
     @Test
     void lower_privilege_target_updates_successfully() {
-        // caller level 3, target level 4 (larger number = lower rank) -> allowed
         User caller = userWithLevel(1L, 3);
         User target = userWithLevel(2L, 4);
         target.setEmail("old@example.com");
@@ -176,9 +169,6 @@ public class UserUpdateAllLocalTest {
         target.setPassword("kept-hash");
         target.setUserName("keptUsername");
 
-        // Only email actually changes; phone/fullName/username/password are
-        // blank/null so the guard below shouldn't trip (at least one real
-        // change is present) and those fields should keep their old values.
         ReqUpdateAllLocalDTO req = new ReqUpdateAllLocalDTO();
         req.setEmail("changed@example.com");
         req.setPassword(null);

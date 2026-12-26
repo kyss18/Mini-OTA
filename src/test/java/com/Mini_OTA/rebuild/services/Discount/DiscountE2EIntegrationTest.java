@@ -12,9 +12,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// DiscountTest.md section 1: E2E-01..05. The flow is sequential, so each
-// test replays the earlier steps on a fresh fixture (Hotel E has no rooms
-// when the discount is created).
 @Tag("mysql")
 class DiscountE2EIntegrationTest extends DiscountFixture {
     private static final String NAME = "Ưu đãi test 20%";
@@ -51,8 +48,8 @@ class DiscountE2EIntegrationTest extends DiscountFixture {
         JsonNode d = step01();
         assertEquals(hotelE.getId(), d.get("hotelId").asLong());
         assertEquals(NAME, d.get("name").asText());
-        assertTrue(d.get("roomIds").isArray());
-        assertEquals(0, d.get("roomIds").size());
+        assertTrue(d.get("roomTypeIds").isArray());
+        assertEquals(0, d.get("roomTypeIds").size());
 
         Resp read = get("/api/v1/discounts/" + discountId, admin);
         assertEquals(200, read.status(), read.toString());
@@ -67,17 +64,17 @@ class DiscountE2EIntegrationTest extends DiscountFixture {
         Resp room = get("/api/v1/rooms/" + e1.getId(), null);
         assertEquals(200, room.status(), room.toString());
         assertEquals(List.of(discountId), idList(room.data().get("discounts")));
-        assertMoney("1000000", room.data().get("price"), "room price");
+        assertMoney("1000000", room.data().get("roomType").get("price"), "roomType.price");
 
         Resp hotel = get("/api/v1/hotels/" + hotelE.getId(), null);
         assertEquals(200, hotel.status(), hotel.toString());
         JsonNode r = hotel.data().get("rooms").get(0);
         assertEquals(e1.getId(), r.get("id").asLong());
         assertEquals(List.of(discountId), idList(r.get("discounts")));
-        assertMoney("1000000", r.get("price"), "room price in hotel detail");
+        assertMoney("1000000", r.get("roomType").get("price"), "roomType.price in hotel detail");
         Resp type = get("/api/v1/room-types/" + r.get("roomType").get("id").asLong(), null);
         assertEquals(200, type.status(), type.toString());
-        assertMoney("1000000", type.data().get("minPrice"), "room type minPrice of the room in hotel");
+        assertMoney("1000000", type.data().get("price"), "room type price");
     }
 
     @Test

@@ -18,8 +18,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// docs/modules/Booking/RoomCalendarTest.md — A (CAL), B (OVL), C (RCL).
-// Through POST /api/v1/bookings (guest, no JWT) on the real MySQL.
 class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
 
     @Autowired
@@ -28,8 +26,6 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
     private String notAvailable(Long roomId) {
         return "Room " + roomId + " is not available for the selected dates";
     }
-
-    // =============================== A. Creating a booking writes the calendar
 
     @Test
     @DisplayName("CAL-01 one room, 3 nights -> 201, 3 rows with its booking_room_id and expires_at = expirationTime")
@@ -87,7 +83,7 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
         d.setStartDate(D.minusDays(1));
         d.setEndDate(D.plusDays(5));
         d.setActive(true);
-        d.setRooms(new HashSet<>(List.of(a)));
+        d.setRoomTypes(new HashSet<>(List.of(a.getRoomType())));
         discountRepository.save(d);
 
         Resp resp = postBooking(D, D.plusDays(2), a);
@@ -115,20 +111,15 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
     @DisplayName("CAL-06 errors keep their old codes and write no calendar row")
     void cal06_errorsWriteNothing() throws Exception {
         LocalDate today = LocalDate.now();
-        // Wrong dates: check-in in the past / check-out not after check-in -> 404 (NotFound, as before).
         assertEquals(404, postBooking(today.minusDays(1), today.plusDays(2), a).status());
         assertEquals(404, postBooking(D, D, a).status());
-        // Room does not exist -> 404.
         assertEquals(404, postBooking(newKey(), bookingBody(D, D.plusDays(2), List.of(a.getId(), 987654321L))).status());
-        // Rooms of different hotels -> 404.
         assertEquals(404, postBooking(D, D.plusDays(2), a, x).status());
-        // MAINTENANCE -> 409.
         c.setStatus(RoomStatus.MAINTENANCE);
         roomRepository.save(c);
         Resp maintenance = postBooking(D, D.plusDays(2), c);
         assertEquals(409, maintenance.status(), maintenance.toString());
         assertTrue(maintenance.error().contains("under maintenance"), maintenance.toString());
-        // Guest without email -> 404 (NotFound, as before).
         Map<String, Object> noEmail = bookingBody(D, D.plusDays(2), a);
         noEmail.remove("guestEmail");
         assertEquals(404, postBooking(newKey(), noEmail).status());
@@ -136,8 +127,6 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
         assertTrue(calOfRooms(a, b, c, x).isEmpty(), "no calendar row may be written: " + calOfRooms(a, b, c, x));
         assertEquals(0, bookingCountForRoom(a) + bookingCountForRoom(c) + bookingCountForRoom(x));
     }
-
-    // =============================== B. Overlap
 
     @Test
     @DisplayName("OVL-01 A holds nights 1-3, B books 2-4 -> 409 'Room X is not available for the selected dates'")
@@ -187,7 +176,7 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
         Long id = book(D, D.plusDays(3), a);
         setStripeIntent(id, "pi_rcalit_" + tag);
         assertTrue(captureTransactionService.markProcessing(id, "pi_rcalit_" + tag));
-        expire(id); // even with expirationTime in the past
+        expire(id);
         jdbc.update("UPDATE room_calendar SET expires_at = NULL WHERE booking_room_id = ?", bookingRoomId(id, a));
 
         assertEquals(409, postBooking(D.plusDays(1), D.plusDays(2), a).status());
@@ -211,8 +200,6 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
 
         assertEquals(201, postBooking(D, D.plusDays(3), a).status());
     }
-
-    // =============================== C. Reclaiming expired rows
 
     @Test
     @DisplayName("RCL-01 A Pending expired, no intent; B overlaps -> 201, A's overlapping rows deleted, B's rows written, A still Pending")
@@ -272,7 +259,6 @@ class RoomCalendarBookingIntegrationTest extends RoomCalendarFixture {
         assertEquals(List.of(D, D.plusDays(3), D.plusDays(4)), nights(calOfBooking(first)));
     }
 
-    // expires_at of every row = bookings.expiration_time (both read back from MySQL).
     static final class LocalDateTimeAssert {
         static void allEqual(java.time.LocalDateTime expected, List<Cal> rows) {
             assertNotNull(expected);

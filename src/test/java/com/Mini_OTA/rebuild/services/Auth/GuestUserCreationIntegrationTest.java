@@ -16,7 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @ActiveProfiles("test")
@@ -38,8 +37,6 @@ public class GuestUserCreationIntegrationTest {
         request.setOtp("075630");
         request.setFullName("Khoa 3Đ");
         request.setPhone("122222233333");
-
-        // Skip Redis and OTP checking in this test only.
 
         User createUser = guestOtpService.createUser_Guest(request);
 

@@ -212,3 +212,5 @@ docs/                      Architecture, development notes, per-module specs
 ```
 
 Seeding, tests/CI, the response format and the Docker image are covered in [docs/development.md](docs/development.md).
+
+Contributor guides (English and Vietnamese), such as adding a new CRUD entity, are in [docs/guides/](docs/guides/README.md).

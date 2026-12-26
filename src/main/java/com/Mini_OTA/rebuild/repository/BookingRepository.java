@@ -16,9 +16,6 @@ import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
-    // GET /api/v1/manager/bookings — mọi booking của 1 hotel (Booking.hotel),
-    // lọc thêm theo phòng / trạng thái thanh toán nếu có. Fetch luôn
-    // user + bookingRooms + room (+ roomType cho tên phòng) để không N+1.
     @Query("""
 select distinct b from Booking b
 left join fetch b.user
@@ -47,12 +44,8 @@ where b.id = :id
     @Query("select b from Booking b left join b.user u where b.id = :id and (b.guestEmail = :email or u.email = :email)")
     Optional<Booking> findByIdAndEmail(@Param("id") Long id, @Param("email") String email);
 
-    // Cho cron huỷ booking hết hạn — dùng đúng index idx_payment_status_expires.
     List<Booking> findByPaymentStatusAndExpirationTimeBefore(PaymentStatus paymentStatus, LocalDateTime now);
 
-    // Lấy booking + khoá dòng ngay lúc SELECT (SELECT ... FOR UPDATE) — chỉ
-    // gọi bên trong @Transactional (CaptureTransactionService), lock nhả khi
-    // commit/rollback.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Booking b where b.id = :id")
     Optional<Booking> findByIdForUpdate(@Param("id") Long id);
@@ -61,8 +54,6 @@ where b.id = :id
 
     Optional<Booking> findByIdempotencyKey(String idempotencyKey);
 
-    // Cho job reconcile: booking đang PROCESSING (webhook có thể bị miss) +
-    // capture kẹt IN_PROGRESS quá cutoff.
     @Query("""
     SELECT b FROM Booking b
     WHERE b.stripePaymentId IS NOT NULL
@@ -82,8 +73,6 @@ where b.id = :id
             @Param("cutoff") LocalDateTime cutoff
     );
 
-    // Booking Stripe đã Cancelled gần đây — job reconcile kiểm tra Stripe có
-    // còn giữ/đã nhận tiền không (query trên không lấy Cancelled).
     @Query("""
     SELECT b FROM Booking b
     WHERE b.stripePaymentId IS NOT NULL

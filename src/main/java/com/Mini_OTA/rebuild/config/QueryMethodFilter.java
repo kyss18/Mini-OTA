@@ -13,10 +13,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-// Dev-only: lets clients call endpoints with the HTTP QUERY method (a safe
-// "GET with a body"). Spring 7.0.x has no RequestMethod.QUERY / @QueryMapping,
-// so a QUERY request is passed on as POST and handled by a @PostMapping.
-// Runs first: Spring Security's StrictHttpFirewall rejects non-standard methods.
 @Component
 @Profile("dev")
 @Order(Ordered.HIGHEST_PRECEDENCE)

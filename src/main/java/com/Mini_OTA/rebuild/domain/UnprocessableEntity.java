@@ -1,8 +1,8 @@
 package com.Mini_OTA.rebuild.domain;
 
-// Request hợp lệ về cú pháp nhưng mâu thuẫn với dữ liệu đã có (vd dùng lại
-// Idempotency-Key cho phòng/ngày khác) -> 422.
-public class UnprocessableEntity extends RuntimeException {
+import com.Mini_OTA.rebuild.error.exception.UnprocessableEntityException;
+
+public class UnprocessableEntity extends UnprocessableEntityException {
     public UnprocessableEntity(String message) {
         super(message);
     }

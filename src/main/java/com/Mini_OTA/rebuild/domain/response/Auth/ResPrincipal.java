@@ -11,6 +11,5 @@ public class ResPrincipal {
     private Long id;
     private String email;
     private String name;
-    // 0 = admin toàn hệ thống, != 0 = owner/staff của hotel đó, null = customer.
     private Long hotelId;
 }

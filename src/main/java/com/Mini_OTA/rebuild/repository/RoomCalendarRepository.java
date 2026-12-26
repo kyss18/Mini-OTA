@@ -13,13 +13,9 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-// docs/modules/Booking/RoomCalendar.md section 2. @Modifying methods run in the
-// caller's transaction (RoomCalendarService). No clearAutomatically, so the
-// booking the caller is modifying is not detached.
 @Repository
 public interface RoomCalendarRepository extends JpaRepository<RoomCalendar, RoomCalendarId> {
 
-    // Active nights of the rooms in [from, to).
     @Query("""
             select rc from RoomCalendar rc
             where rc.id.roomId in :roomIds
@@ -33,31 +29,19 @@ public interface RoomCalendarRepository extends JpaRepository<RoomCalendar, Room
                                   @Param("to") LocalDate to,
                                   @Param("now") LocalDateTime now);
 
-    // The DML below never uses a subquery or a range predicate on another table:
-    // inside an UPDATE/DELETE a subquery is a LOCKING read (shared locks across
-    // booking_rooms / bookings) and deadlocks with concurrent booking inserts.
-    // Callers pass the booking's booking_room ids collected in Java.
-
-    // Release every night of the given booking rooms.
     @Modifying(flushAutomatically = true)
     @Query("delete from RoomCalendar rc where rc.bookingRoom.id in :bookingRoomIds")
     int deleteByBookingRoomIds(@Param("bookingRoomIds") Collection<Long> bookingRoomIds);
 
-    // Firm hold (expires_at = NULL). Returns the matched row count (a current
-    // read): rows already reclaimed by another booking are not counted.
     @Modifying(flushAutomatically = true)
     @Query("update RoomCalendar rc set rc.expiresAt = null where rc.bookingRoom.id in :bookingRoomIds")
     int confirmByBookingRoomIds(@Param("bookingRoomIds") Collection<Long> bookingRoomIds);
 
-    // Back to a temporary hold until expiresAt.
     @Modifying(flushAutomatically = true)
     @Query("update RoomCalendar rc set rc.expiresAt = :expiresAt where rc.bookingRoom.id in :bookingRoomIds")
     int reopenByBookingRoomIds(@Param("bookingRoomIds") Collection<Long> bookingRoomIds,
                                @Param("expiresAt") LocalDateTime expiresAt);
 
-    // Reclaim step 1 (plain, non-locking SELECT): expired temporary holds in
-    // [checkIn, checkOut) of the rooms whose booking has no Stripe intent
-    // (bookings with an intent are left to BookingExpirationService).
     @Query("""
             select rc.id from RoomCalendar rc join rc.bookingRoom br join br.booking b
             where rc.id.roomId in :roomIds
@@ -72,8 +56,6 @@ public interface RoomCalendarRepository extends JpaRepository<RoomCalendar, Room
                                         @Param("checkOut") LocalDate checkOut,
                                         @Param("now") LocalDateTime now);
 
-    // Reclaim step 2: delete one row by primary key. The expiry check is repeated
-    // as a guard on that single row (no range scan, only the PK record is locked).
     @Modifying(flushAutomatically = true)
     @Query("""
             delete from RoomCalendar rc
@@ -85,4 +67,16 @@ public interface RoomCalendarRepository extends JpaRepository<RoomCalendar, Room
     int deleteExpiredById(@Param("roomId") Long roomId,
                           @Param("nightDate") LocalDate nightDate,
                           @Param("now") LocalDateTime now);
+
+    @Query("""
+            select r.roomType.id, rc.id.nightDate, r.status, count(rc) from RoomCalendar rc join rc.room r
+            where r.hotel.id = :hotelId
+              and rc.id.nightDate between :from and :to
+              and (rc.expiresAt is null or rc.expiresAt > :now)
+            group by r.roomType.id, rc.id.nightDate, r.status
+            """)
+    List<Object[]> countHeldNightsByHotel(@Param("hotelId") Long hotelId,
+                                          @Param("from") LocalDate from,
+                                          @Param("to") LocalDate to,
+                                          @Param("now") LocalDateTime now);
 }

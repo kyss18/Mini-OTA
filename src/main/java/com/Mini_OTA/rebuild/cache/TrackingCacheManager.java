@@ -7,7 +7,6 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Wraps a CacheManager so every Cache it hands out is a TrackingCache (memoized per name).
 public class TrackingCacheManager implements CacheManager {
     private final CacheManager delegate;
     private final Map<String, Cache> caches = new ConcurrentHashMap<>();

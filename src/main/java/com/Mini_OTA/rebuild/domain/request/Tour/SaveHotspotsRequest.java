@@ -7,9 +7,6 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-// Ghi ĐÈ toàn bộ hotspot của 1 scene trong 1 lần (editor lưu cả danh sách) —
-// hotspot không được scene nào khác tham chiếu tới nên thay thế nguyên khối
-// là an toàn và nguyên tử.
 public record SaveHotspotsRequest(@NotNull @Valid List<HotspotInput> hotspots) {
 
     public record HotspotInput(

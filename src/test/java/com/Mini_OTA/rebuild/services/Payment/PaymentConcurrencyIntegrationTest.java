@@ -37,11 +37,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Payment/Stripe/AuthenticationPayment.md mục 13 (concurrency
-// #20-27, #32-33) — chạy trên MySQL thật (application.properties / .env),
-// mỗi worker 1 thread + 1 transaction commit thật, nên SELECT ... FOR UPDATE
-// thật sự tranh lock. KHÔNG @Transactional (rollback sẽ không cho thread
-// khác thấy dữ liệu) — tự xoá row trong @AfterEach. Stripe được mock.
 @SpringBootTest
 @Tag("mysql")
 public class PaymentConcurrencyIntegrationTest {
@@ -70,7 +65,6 @@ public class PaymentConcurrencyIntegrationTest {
         booking.setCheckOut(LocalDate.now().plusDays(31));
         booking.setAmount(new BigDecimal("1000000"));
         booking.setBookingDate(LocalDateTime.now());
-        // Hạn ở tương lai để cron 30s đang chạy nền không đụng vào row test.
         booking.setExpirationTime(LocalDateTime.now().plusHours(1));
         booking.setPaymentStatus(status);
         booking.setCaptureStatus(captureStatus);
@@ -92,7 +86,6 @@ public class PaymentConcurrencyIntegrationTest {
         return intent;
     }
 
-    // Chạy các task cùng lúc (cùng chờ 1 latch) và trả về kết quả từng task.
     private <T> List<T> race(List<Callable<T>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch start = new CountDownLatch(1);
@@ -119,7 +112,6 @@ public class PaymentConcurrencyIntegrationTest {
         return results.stream().filter(Boolean::booleanValue).count();
     }
 
-    // #23: nhiều worker cùng claimCapture -> đúng 1 thắng.
     @Test
     void claimCapture_concurrentWorkers_exactlyOneWins() throws Exception {
         Booking booking = newBooking(PaymentStatus.Pending, CaptureStatus.NOT_STARTED);
@@ -132,9 +124,6 @@ public class PaymentConcurrencyIntegrationTest {
         assertEquals(CaptureStatus.IN_PROGRESS, reload(booking).getCaptureStatus());
     }
 
-    // #20 / #21 / #22 / #24: webhook + cron 30s + cron 5 phút + /sync cùng
-    // thấy requires_capture và cùng đi luồng chung -> Stripe capture đúng 1
-    // lần, booking Completed/SUCCEEDED.
     @Test
     void sharedCaptureFlow_allEntryPointsTogether_capturesOnce() throws Exception {
         Booking booking = newBooking(PaymentStatus.Pending, CaptureStatus.NOT_STARTED);
@@ -142,7 +131,7 @@ public class PaymentConcurrencyIntegrationTest {
         PaymentIntent authorized = intent(booking, "requires_capture");
         when(stripePaymentService.verify(any(), any())).thenReturn(true);
         when(stripePaymentService.capture(pi, booking.getId())).thenAnswer(inv -> {
-            Thread.sleep(200); // capture chậm -> các worker khác chắc chắn chạy chồng
+            Thread.sleep(200);
             return intent(booking, "succeeded");
         });
 
@@ -161,7 +150,6 @@ public class PaymentConcurrencyIntegrationTest {
         assertEquals(CaptureStatus.SUCCEEDED, after.getCaptureStatus());
     }
 
-    // #25 / #26: claim huỷ và claim capture cùng lúc -> đúng 1 bên thắng.
     @Test
     void claimCancel_vsClaimCapture_exactlyOneWins() throws Exception {
         for (int round = 0; round < 5; round++) {
@@ -179,7 +167,6 @@ public class PaymentConcurrencyIntegrationTest {
         }
     }
 
-    // Capture đã claim -> huỷ booking không được chen vào; Completed không bị ghi đè.
     @Test
     void cancelIfEligible_vsFinalize_neverOverwritesCompleted() throws Exception {
         Booking booking = newBooking(PaymentStatus.Pending, CaptureStatus.NOT_STARTED);
@@ -194,7 +181,6 @@ public class PaymentConcurrencyIntegrationTest {
         assertEquals(PaymentStatus.Completed, reload(booking).getPaymentStatus());
     }
 
-    // #27 / #32: succeeded tới nhiều lần cùng lúc -> Completed đúng 1 lần.
     @Test
     void finalizePaid_duplicateEvents_completesOnce() throws Exception {
         Booking booking = newBooking(PaymentStatus.PROCESSING, CaptureStatus.IN_PROGRESS);
@@ -209,7 +195,6 @@ public class PaymentConcurrencyIntegrationTest {
         assertEquals(CaptureStatus.SUCCEEDED, after.getCaptureStatus());
     }
 
-    // #33: booking đã huỷ mà Stripe succeeded -> REFUND_PENDING, không mở lại.
     @Test
     void finalizePaid_cancelledBooking_becomesRefundPending() {
         Booking booking = newBooking(PaymentStatus.Cancelled, CaptureStatus.NOT_STARTED);
@@ -219,7 +204,6 @@ public class PaymentConcurrencyIntegrationTest {
         assertEquals(PaymentStatus.REFUND_PENDING, reload(booking).getPaymentStatus());
     }
 
-    // CANCELLING được ghi/đọc thật trên cột ENUM MySQL (cần ALTER TABLE).
     @Test
     void cancellingValue_persistsInMysqlEnumColumn() {
         Booking booking = newBooking(PaymentStatus.Pending, CaptureStatus.NOT_STARTED);

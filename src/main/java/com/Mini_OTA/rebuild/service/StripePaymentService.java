@@ -13,9 +13,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
-// Bọc các lời gọi static của Stripe SDK (PaymentIntent.retrieve/capture/...)
-// thành bean để webhook/cron mock được trong unit test. KHÔNG đụng DB —
-// gọi ở đây thì không được đang giữ transaction/lock nào.
 @Service
 public class StripePaymentService {
 
@@ -23,8 +20,6 @@ public class StripePaymentService {
         return PaymentIntent.retrieve(paymentIntentId);
     }
 
-    // Idempotency key cố định theo booking + intent: retry cùng 1 lượt capture
-    // (webhook trùng, job reconcile) không bao giờ capture 2 lần.
     public PaymentIntent capture(String paymentIntentId, Long bookingId) throws StripeException {
         PaymentIntent intent = PaymentIntent.retrieve(paymentIntentId);
         RequestOptions options = RequestOptions.builder()
@@ -43,22 +38,16 @@ public class StripePaymentService {
                 .build(), options);
     }
 
-    // Tìm lại PaymentIntent đã tạo cho booking nhưng chưa kịp lưu id vào DB
-    // (StripePayment luôn gắn metadata.bookingId). Search API của Stripe có độ
-    // trễ ~1 phút nên intent vừa tạo có thể chưa tìm thấy ngay.
     public Optional<PaymentIntent> findByBookingId(Long bookingId) throws StripeException {
         PaymentIntentSearchResult result = PaymentIntent.search(PaymentIntentSearchParams.builder()
                 .setQuery("metadata['bookingId']:'" + bookingId + "'")
                 .build());
-        // Nhiều intent cho cùng 1 booking -> ưu tiên cái chưa bị huỷ.
         return result.getData().stream()
                 .filter(pi -> !"canceled".equals(pi.getStatus()))
                 .findFirst()
                 .or(() -> result.getData().stream().findFirst());
     }
 
-    // PaymentIntent có đúng là của booking này, đúng số tiền + tiền tệ mà
-    // StripePayment đã tạo không.
     public boolean verify(Booking booking, PaymentIntent intent) {
         if (booking.getStripePaymentId() != null && !booking.getStripePaymentId().equals(intent.getId())) {
             return false;

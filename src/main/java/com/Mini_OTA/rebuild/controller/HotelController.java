@@ -8,7 +8,7 @@ import com.Mini_OTA.rebuild.domain.request.Hotels.ReqUpdateHotelDTO;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelDTo;
 import com.Mini_OTA.rebuild.domain.response.Hotel.ResHotelPaginate;
 import com.Mini_OTA.rebuild.repository.ProvinceRepository;
-import com.Mini_OTA.rebuild.service.HotelService;
+import com.Mini_OTA.rebuild.service.crud.HotelCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import com.turkraft.springfilter.boot.Filter;
 import jakarta.validation.Valid;
@@ -27,9 +27,9 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/")
 public class HotelController {
-    private final HotelService hotelService;
+    private final HotelCrud hotelService;
     private final ProvinceRepository provinceRepository;
-    public HotelController(HotelService hotelService, ProvinceRepository provinceRepository) {
+    public HotelController(HotelCrud hotelService, ProvinceRepository provinceRepository) {
         this.hotelService = hotelService;
         this.provinceRepository = provinceRepository;
     }
@@ -44,17 +44,8 @@ public class HotelController {
     @ResponseBody
     public ResponseEntity<Hotel> uploadHotelImg(@Valid @RequestBody ReqUpdateHotelDTO reqUpdateHotelDTO) throws Exception{
 
-        return ResponseEntity.ok(this.hotelService.update_hotel(reqUpdateHotelDTO));
+        return ResponseEntity.ok(this.hotelService.update(reqUpdateHotelDTO.getId(), reqUpdateHotelDTO));
     }
-//    @GetMapping("/hotels/{id}/thumbnail")
-//    @ResponseBody
-//    public ResponseEntity<Resource> getHotelImg(@PathVariable("id") Long id) throws ExceptMessage {
-//        return this.hotelService.getImg(id);
-//    }
-    // Public — khách chưa đăng nhập vẫn xem được khách sạn (chỉ chặn ở
-    // SecurityConfig.PUBLIC_GET_ENDPOINTS theo GET, không phải mở toang
-    // @PreAuthorize kiểu path chung, POST/PUT/DELETE /hotels vẫn giữ nguyên).
-    // Công khai nhờ "/api/v1/hotels/*" trong SecurityConfig.PUBLIC_GET_ENDPOINTS.
     @GetMapping("/hotels/nearby")
     @ResponseBody
     public ResponseEntity<List<ResHotelDTo>> nearby(@RequestParam double lat, @RequestParam double lng,
@@ -66,7 +57,7 @@ public class HotelController {
     @GetMapping("/hotels/{id}")
     @ResponseBody
     public ResponseEntity< ResHotelDTo> getById(@PathVariable Long id) throws ExceptMessage {
-        return ResponseEntity.ok(this.hotelService.getById(id));
+        return ResponseEntity.ok(this.hotelService.findById(id));
     }
 
     @GetMapping("/hotels")
@@ -79,7 +70,7 @@ public class HotelController {
     @ResponseBody
     @ApiMessage("Delete a hotel")
     public ResponseEntity<Void> delete_hotel(@PathVariable("id") Long id) throws IOException,ExceptMessage {
-        this.hotelService.delete_hotel(id);
+        this.hotelService.delete(id);
         return ResponseEntity.ok().build();
     }
 }

@@ -1,12 +1,19 @@
 package com.Mini_OTA.rebuild.error;
 
-import com.Mini_OTA.rebuild.domain.*;
+import com.Mini_OTA.rebuild.error.exception.AppException;
+import com.Mini_OTA.rebuild.error.exception.TooManyRequestException;
+import com.Mini_OTA.rebuild.error.exception.UnauthorizedException;
 import com.Mini_OTA.rebuild.domain.response.RestResponse;
-import org.aspectj.weaver.ast.Not;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -23,88 +30,49 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.sql.SQLSyntaxErrorException;
 import java.util.List;
 import java.util.Map;
 
 @RestControllerAdvice
 public class Global_exception {
-    @ExceptionHandler(value = {ExceptionMessageArrayList.class})
-    public ResponseEntity<RestResponse<Object>> handleIDexception(ExceptionMessageArrayList ExceptMessage){
-        RestResponse<Object> res=new RestResponse<>();
-        res.setError(ExceptMessage.isAlwaysArray() || ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
-        res.setMessage("Call API success");
-        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
-        return ResponseEntity.badRequest().body(res);
+    private static final Logger log = LoggerFactory.getLogger(Global_exception.class);
+
+    @ExceptionHandler(AppException.class)
+    public ResponseEntity<RestResponse<Object>> handleAppException(AppException ex){
+        RestResponse<Object> res = new RestResponse<>();
+        res.setStatuscode(ex.getStatus().value());
+        if (ex instanceof UnauthorizedException unauthorized) {
+            res.setError(unauthorized.getCode());
+            res.setMessage(unauthorized.getMessage());
+        } else {
+            res.setError(errorValue(ex));
+            res.setMessage(ex.getResponseMessage());
+        }
+        if (ex instanceof TooManyRequestException tooMany) {
+            res.setData(Map.of("retryAfter", tooMany.getRetryAfter()));
+        }
+        return ResponseEntity.status(ex.getStatus()).body(res);
     }
-    @ExceptionHandler(value = {Confict.class})
-    public ResponseEntity<RestResponse<Object>> conflict(Confict ExceptMessage){
-        RestResponse<Object> res=new RestResponse<>();
-        res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
-        res.setMessage("Call API success");
-        res.setStatuscode(HttpStatus.CONFLICT.value());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(res);
-    }
-    @ExceptionHandler(value = {NotFound.class})
-    public ResponseEntity<RestResponse<Object>> conflict(NotFound ExceptMessage){
-        RestResponse<Object> res=new RestResponse<>();
-        res.setError(ExceptMessage.getErrors().size() >1 ? ExceptMessage.getErrors():ExceptMessage.getErrors().get(0));
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.NOT_FOUND.value());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(res);
-    }
-    @ExceptionHandler(value = {Forbidden.class})
-    public ResponseEntity<RestResponse<Object>> forbidden(Forbidden ExceptMessage){
-        String messages = ExceptMessage.getMessage();
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError(messages);
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.FORBIDDEN.value());
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(res);
-    }
-    @ExceptionHandler(value = {Unauthorized.class})
-    public ResponseEntity<RestResponse<Object>> unauthorized(Unauthorized ExceptMessage){
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError(ExceptMessage.getCode());
-        res.setMessage(ExceptMessage.getMessage());
-        res.setStatuscode(HttpStatus.UNAUTHORIZED.value());
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(res);
-    }
-    @ExceptionHandler(value = {Gone.class})
-    public ResponseEntity<RestResponse<Object>> gone(Gone ExceptMessage){
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError(ExceptMessage.getMessage());
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.GONE.value());
-        return ResponseEntity.status(HttpStatus.GONE).body(res);
-    }
-    @ExceptionHandler(value = {UnprocessableEntity.class})
-    public ResponseEntity<RestResponse<Object>> unprocessableEntity(UnprocessableEntity ExceptMessage){
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError(ExceptMessage.getMessage());
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.UNPROCESSABLE_ENTITY.value());
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(res);
-    }
-    @ExceptionHandler(value = {ServiceUnavailable.class})
-    public ResponseEntity<RestResponse<Object>> serviceUnavailable(ServiceUnavailable ExceptMessage){
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError(ExceptMessage.getMessage());
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.SERVICE_UNAVAILABLE.value());
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(res);
-    }
-    @ExceptionHandler(value = {TooManyRequest.class})
-    public ResponseEntity<RestResponse<Object>> too_many_request(TooManyRequest ExceptMessage){
-        String messages = ExceptMessage.getMessage();
-        RestResponse<Object> res = new RestResponse<Object>();
-        res.setError(messages);
-        res.setMessage("Call API failed");
-        res.setStatuscode(HttpStatus.TOO_MANY_REQUESTS.value());
-        res.setData(Map.of("retryAfter", ExceptMessage.getRetryAfter()));
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(res);
+    private static Object errorValue(AppException ex){
+        List<String> errors = ex.getErrors();
+        if (errors == null || (errors.isEmpty() && !ex.isAlwaysArray())) {
+            return ex.getMessage();
+        }
+        return ex.isAlwaysArray() || errors.size() > 1 ? errors : errors.get(0);
     }
     @ExceptionHandler(value = {AuthorizationDeniedException.class})
     public ResponseEntity<RestResponse<Object>> access_denied(AuthorizationDeniedException ExceptMessage){
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
+            RestResponse<Object> res = new RestResponse<Object>();
+            res.setStatuscode(HttpStatus.UNAUTHORIZED.value());
+            res.setMessage("Token incorrect");
+            res.setError("Full authentication is required to access this resource");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                    .body(res);
+        }
         String messages = ExceptMessage.getMessage();
         RestResponse<Object> res = new RestResponse<Object>();
         res.setError(messages);
@@ -121,7 +89,16 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.INTERNAL_SERVER_ERROR .value());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
     }
-    @ExceptionHandler(value={ExceptMessage.class, HttpMessageNotReadableException.class,
+    @ExceptionHandler(SQLSyntaxErrorException.class)
+    public ResponseEntity<RestResponse<Object>> sql_syntax_error(SQLSyntaxErrorException ex){
+        log.error("SQL syntax error: {}", ex.getMessage(), ex);
+        RestResponse<Object> res = new RestResponse<Object>();
+        res.setError("No data");
+        res.setMessage("Call API failed");
+        res.setStatuscode(HttpStatus.INTERNAL_SERVER_ERROR.value());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
+    }
+    @ExceptionHandler(value={HttpMessageNotReadableException.class,
             NoResourceFoundException.class, MissingRequestCookieException.class, BadJwtException.class,
             HttpClientErrorException.BadRequest.class, RestClientResponseException.class, InvalidDataAccessApiUsageException.class})
     public ResponseEntity<RestResponse<Object>> handleIDexception(Exception ExceptMessage) {
@@ -144,9 +121,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    // Query params bound with @ModelAttribute (e.g. GET /admin/users?roleId=abc).
-    // Spring 6+ usually raises MethodArgumentNotValidException (handled above,
-    // the more specific handler wins); this covers a plain BindException.
     @ExceptionHandler({BindException.class})
     public ResponseEntity<RestResponse<Object>> bind_exception(BindException ex){
         List<String> errors=ex.getBindingResult().getAllErrors().stream()
@@ -158,7 +132,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    // @RequestParam / @PathVariable of the wrong type (e.g. /admin/users/abc).
     @ExceptionHandler({MethodArgumentTypeMismatchException.class})
     public ResponseEntity<RestResponse<Object>> type_mismatch(MethodArgumentTypeMismatchException ex){
         RestResponse<Object> res= new RestResponse<Object>();
@@ -167,9 +140,6 @@ public class Global_exception {
         res.setStatuscode(HttpStatus.BAD_REQUEST.value());
         return ResponseEntity.badRequest().body(res);
     }
-    // A conversion failure (roleId=abc) has a raw "Failed to convert property
-    // value..." default message — replace it with a readable one. Bean
-    // Validation messages are returned unchanged.
     private static String fieldErrorMessage(FieldError fe){
         if (fe.isBindingFailure() && fe.contains(TypeMismatchException.class)) {
             return typeMismatchMessage(fe.getField(), fe.unwrap(TypeMismatchException.class).getRequiredType());
@@ -186,12 +156,4 @@ public class Global_exception {
         }
         return field + " has an invalid value";
     }
-//    @ExceptionHandler({DataIntegrityViolationException.class})
-//    public ResponseEntity<RestResponse<Object>> onetoone(){
-//        RestResponse<Object> res = new RestResponse<Object>();
-//        res.setError("This room is only has a discount");
-//        res.setMessage("Call API failed");
-//        res.setStatuscode(HttpStatus.BAD_REQUEST.value());
-//        return ResponseEntity.badRequest().body(res);
-//    }
 }

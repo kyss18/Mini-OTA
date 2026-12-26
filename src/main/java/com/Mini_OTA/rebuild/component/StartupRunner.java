@@ -47,9 +47,10 @@ public class StartupRunner implements ApplicationRunner {
     private final MediaService mediaService;
     private final RoomService roomService;
     private final TourService tourService;
+    private final DiscountRoomTypeMigration discountRoomTypeMigration;
     private final DiscountSchemaCleanup discountSchemaCleanup;
     private final RoomCalendarBackfill roomCalendarBackfill;
-    private final RoomPriceMigration roomPriceMigration;
+    private final RoomTypePriceMigration roomTypePriceMigration;
     private final BookingBackfill bookingBackfill;
     private final LocationService locationService;
     private final AuthCacheService authCacheService;
@@ -60,16 +61,9 @@ public class StartupRunner implements ApplicationRunner {
             "Hồ bơi", "Bãi đỗ xe miễn phí", "Lễ tân 24/7", "Nhà hàng", "Phòng gym",
             "Đưa đón sân bay", "Spa", "Wifi khu vực chung");
 
-    // true = XOÁ SẠCH hotel/room/room type/amenity/view/ward/province rồi seed
-    // lại từ hotels-rooms.json. Chỉ bật 1 lần khi thật sự muốn reset dữ liệu
-    // (APP_SEED_RESET=true trong .env), chạy xong nhớ tắt lại — mặc định false:
-    // KHÔNG bao giờ tự xoá dữ liệu người dùng / dữ liệu thêm tay.
     @Value("${app.seed.reset:false}")
     private boolean seedReset;
 
-    // Tài khoản seed (admin + owner) — lấy từ .env, KHÔNG hardcode trong code.
-    // Thiếu email/mật khẩu thì bỏ qua bước tạo tài khoản đó (chỉ log cảnh báo).
-    // Mật khẩu chỉ dùng khi tạo mới; đổi trong .env không đổi mật khẩu tài khoản đã có.
     @Value("${app.seed.admin-email:}")
     private String seedAdminEmail;
     @Value("${app.seed.admin-password:}")
@@ -81,18 +75,15 @@ public class StartupRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        discountRoomTypeMigration.run();
         seedPermissions();
         seedRoles();
         removeHotelCreateFromOwner();
         seedDefaultRole();
         ensureSingleDefaultRoleGuard();
-        // Bỏ bảng/cột Discount cũ mà ddl-auto=update không tự xoá (xem DiscountSchemaCleanup).
         discountSchemaCleanup.run();
-        // Fill room_calendar from bookings created before the table existed (see RoomCalendarBackfill).
         roomCalendarBackfill.run();
-        // Giá + ảnh chuyển từ room_types sang rooms (xem RoomPriceMigration).
-        roomPriceMigration.run();
-        // hotel_id + created_at/created_by cho booking cũ (xem BookingBackfill).
+        roomTypePriceMigration.run();
         bookingBackfill.run();
         seedSystemHotel();
         String emailAdmin = seedAdminEmail == null ? "" : seedAdminEmail.trim();
@@ -107,18 +98,9 @@ public class StartupRunner implements ApplicationRunner {
            user.setEmail(emailAdmin);
            user.setPassword(passwordEncoder.encode(seedAdminPassword));
            user.setRoleEntity(adminRole);
-           // hotelId = 0 = admin toàn hệ thống, quản lý tất cả hotel — phân
-           // biệt với customer (hotelId = null, không gán field này khi tạo
-           // tài khoản, xem UserService.create_user). owner/staff thật (hotel
-           // != null, != 0) được gán ở nơi tạo tài khoản
-           // nhân viên tương ứng.
            hotelRepository.findById(0L).ifPresent(user::setHotel);
            this.userRepository.save(user);
        }
-        // Backfill cho admin đã tồn tại TỪ TRƯỚC lần seed này (vd. DB seed từ
-        // lâu, trước khi có khái niệm hotelId=0) — nhánh tạo mới ở trên chỉ
-        // chạy đúng 1 lần lúc DB rỗng nên không tự sửa được tài khoản admin
-        // đã có sẵn.
         this.userRepository.findByEmail(emailAdmin).ifPresent(admin -> {
             if (admin.getHotel() == null) {
                 hotelRepository.findById(0L).ifPresent(admin::setHotel);
@@ -144,8 +126,6 @@ public class StartupRunner implements ApplicationRunner {
 
       roomService.recalculateAllHotelAveragePrices();
 
-        // Mỗi ảnh PANORAMA đều phải có scene tương ứng trong tour (ảnh upload từ
-        // trước khi có cơ chế tự sinh) — xem TourService.ensureAllScenes.
         tourService.ensureAllScenes();
     }
 
@@ -185,10 +165,6 @@ public class StartupRunner implements ApplicationRunner {
         Map<String, Permission> permissionByName = permissionSet.stream()
                 .collect(Collectors.toMap(Permission::getPermissionName, p -> p));
 
-        // ROLE_OWNER was already referenced below (emailOwner block), but nothing ever created it — a truly fresh DB
-        // crashed at startup with "ROLE_OWNER not found". Seeding OWNER/STAFF/
-        // CUSTOMER here below ADMIN gives a real 4-level hierarchy (1/2/3/4) to
-        // exercise GET /admin/users against.
         if (!roleRepository.existsByRoleName("ROLE_OWNER")) {
             Role role = new Role();
             role.setRoleName("ROLE_OWNER");
@@ -207,10 +183,6 @@ public class StartupRunner implements ApplicationRunner {
             role.setPermissions(staffPermissions(permissionByName));
             roleRepository.save(role);
         }
-        // Named "CUSTOMER" (no ROLE_ prefix) to match
-        // roleRepository.findByRoleName("CUSTOMER") already used in
-        // UserService.create_user to bonus-assign self-registered users —
-        // that lookup silently no-op'd until now since "CUSTOMER" never existed.
         if (!roleRepository.existsByRoleName("CUSTOMER")) {
             Role role = new Role();
             role.setRoleName("CUSTOMER");
@@ -222,10 +194,6 @@ public class StartupRunner implements ApplicationRunner {
         }
     }
 
-    // DBs seeded before this change gave ROLE_OWNER HOTEL_CREATE. Hotels are
-    // now created by admin only (POST /hotels with userIds), so strip it on
-    // every startup. Note: re-granting it to ROLE_OWNER via the Role API is
-    // undone at the next restart. Evicts auth:role:{id} (Redis survives restarts).
     private void removeHotelCreateFromOwner() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status ->
                 roleRepository.findAllRoles().stream()
@@ -241,11 +209,6 @@ public class StartupRunner implements ApplicationRunner {
                         }));
     }
 
-    // Exactly one default role after startup. Fresh DB (or a DB from before
-    // Role.isDefault existed) -> CUSTOMER becomes the default. If somehow more
-    // than one default exists (DB without the unique guard yet), keep the
-    // least-privileged one (largest level) and clear the rest, so the unique
-    // index below can be created. Never touches a DB that already has one.
     private void seedDefaultRole() {
         List<Role> defaults = roleRepository.findAllByIsDefaultTrue();
         if (defaults.isEmpty()) {
@@ -267,10 +230,6 @@ public class StartupRunner implements ApplicationRunner {
         }
     }
 
-    // DB-level "at most one default role": generated column default_guard =
-    // 1 when is_default, else NULL, with a UNIQUE index (MySQL allows many
-    // NULLs). ddl-auto=update cannot express this, so it is added here once,
-    // the same way seedSystemHotel() runs its MySQL-specific statements.
     private void ensureSingleDefaultRoleGuard() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             if (roleRepository.countDefaultGuardColumn() == 0) {
@@ -295,20 +254,14 @@ public class StartupRunner implements ApplicationRunner {
 
     private Set<Permission> ownerPermissions(Map<String, Permission> byName) {
         return permissionsByNames(byName,
-                // No HOTEL_CREATE: only admin creates hotels and picks their users.
                 "HOTEL_READ", "HOTEL_UPDATE_OWN", "HOTEL_DELETE_OWN",
                 "ROOM_CREATE", "ROOM_READ", "ROOM_UPDATE_OWN", "ROOM_DELETE_OWN",
                 "ROOM_IMAGE_CREATE", "ROOM_IMAGE_DELETE",
                 "ROOM_TYPE_CREATE", "ROOM_TYPE_READ", "ROOM_TYPE_UPDATE", "ROOM_TYPE_DELETE",
-                // Chỉ ADMIN được CRUD tiện nghi/view (RemakeRelationship.md) —
-                // owner chỉ đọc và gán (tiện nghi ROOM cho loại phòng, HOTEL cho hotel).
                 "AMENITY_READ",
                 "VIEW_READ",
                 "DISCOUNT_CREATE", "DISCOUNT_READ", "DISCOUNT_UPDATE", "DISCOUNT_DELETE",
                 "BOOKING_READ_HOTEL", "BOOKING_CANCEL_ROOM",
-                // USER_READ_ALL included so a level-2 OWNER can exercise
-                // GET /admin/users and see the hierarchy filter apply (matches
-                // the spec's own worked example of a non-ADMIN caller with this permission).
                 "USER_READ_ALL", "USER_READ_OWN", "USER_UPDATE_OWN");
     }
 
@@ -469,20 +422,6 @@ public class StartupRunner implements ApplicationRunner {
 
     }
 
-    // ========================================================================
-    // Seed dữ liệu tham chiếu: tỉnh/ward (mã hành chính VN thật), room type,
-    // amenity, view — từ resources/seed/hotels-rooms.json. KHÔNG seed hotel/
-    // room nữa: hotel tạo qua API (POST /hotels, hoặc POST /devhotel ở
-    // profile dev). Các mảng hotels/testHotels trong JSON bị bỏ qua.
-    //
-    // Chỉ seed khi DB CHƯA có các tỉnh của file seed (DB mới). Đã có -> bỏ
-    // qua, không bao giờ tự xoá: dữ liệu owner tạo qua API hay import thêm
-    // (vd. docs/seed/california-bay-area.sql) được giữ nguyên qua mọi lần
-    // khởi động. Muốn xoá sạch + seed lại (vd. sau khi đổi JSON) thì bật
-    // app.seed.reset=true đúng 1 lần.
-    //
-    // Xoá + seed chạy trong 1 TransactionTemplate — lỗi giữa chừng rollback
-    // sạch thay vì để lại dữ liệu dở dang.
     private void seedReferenceData() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
         SeedData data;
@@ -490,15 +429,11 @@ public class StartupRunner implements ApplicationRunner {
             data = mapper.readValue(is, SeedData.class);
         }
 
-        // Nhận diện "đã seed" bằng chính các tỉnh của file seed (mã hành chính
-        // cố định), KHÔNG so tổng số phòng/ward cả DB như trước — trước đây
-        // owner tạo thêm 1 phòng hay import thêm dữ liệu (vd. California) là
-        // tổng lệch -> lần khởi động sau xoá sạch toàn bộ hotel/room/ward.
         List<String> seedProvinceCodes = data.provinces.stream().map(p -> p.code).toList();
         long existingSeedProvinces = provinceRepository.countByIdIn(seedProvinceCodes);
         if (!seedReset) {
             if (existingSeedProvinces == seedProvinceCodes.size()) {
-                return; // đã seed rồi — giữ nguyên mọi dữ liệu hiện có
+                return;
             }
             if (existingSeedProvinces > 0) {
                 log.warn("Seed data partially present ({}/{} provinces) — skipping seed. "
@@ -508,9 +443,6 @@ public class StartupRunner implements ApplicationRunner {
             }
         }
 
-        // 1 transaction thật cho cả xoá + seed (trước đây @Transactional nằm
-        // trên method private gọi nội bộ nên Spring bỏ qua — lỗi giữa chừng
-        // để lại dữ liệu dở dang).
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             if (seedReset) {
                 log.warn("app.seed.reset=true: wiping ALL hotels/rooms/room types/amenities/views/wards/provinces and re-seeding");
@@ -518,7 +450,6 @@ public class StartupRunner implements ApplicationRunner {
             }
             insertSeedData(data);
         });
-        // Provinces/wards changed -> drop the Redis copies (they survive app restarts).
         locationService.evictAll();
         log.info("Seeded {} provinces, {} room types, {} amenities, {} views from seed/hotels-rooms.json",
                 data.provinces.size(), data.roomTypes.size(), data.amenities.size(), data.views.size());
@@ -526,16 +457,6 @@ public class StartupRunner implements ApplicationRunner {
 
     private void insertSeedData(SeedData data) {
 
-        // Tên ward KHÔNG duy nhất toàn quốc (245/2994 tên bị trùng giữa các
-        // tỉnh khác nhau, vd. nhiều tỉnh cùng có "Phường Việt Hưng") — phải
-        // khoá theo cặp (tên tỉnh, tên ward), không phải chỉ tên ward, nếu
-        // không sẽ tra nhầm sang ward của tỉnh khác.
-        //
-        // id của Province/Ward giờ là MÃ HÀNH CHÍNH THẬT (code, vd. "01",
-        // "00004" — nguồn vn-provinces-wards.json), gán thẳng qua setId thay
-        // vì để DB tự tăng — theo đúng yêu cầu "không dùng id increment với
-        // provinces/ward". Province/Ward.id đổi từ Long (@GeneratedValue)
-        // sang String (assigned identifier, không @GeneratedValue nữa).
         Map<String, Ward> wardsByProvinceAndName = new HashMap<>();
         for (SeedProvince p : data.provinces) {
             Province province = new Province();
@@ -556,15 +477,8 @@ public class StartupRunner implements ApplicationRunner {
             }
         }
 
-        // RoomType giờ thuộc từng hotel (room_types.hotel_id NOT NULL) nên KHÔNG
-        // còn seed loại phòng dùng chung ở đây — data.roomTypes chỉ còn là danh
-        // sách nhãn, HotelSeedDevService tự tạo RoomType riêng cho từng hotel.
-
-        // Tiện nghi trong file seed là tiện nghi trong phòng -> scope ROOM.
         Map<String, Amenities> amenitiesByName = new HashMap<>();
         for (String name : data.amenities) {
-            // Skip existing rows: provinces can be wiped while amenities/views
-            // stay, and a duplicate here used to abort startup.
             if (amenityRepository.existsByNameIgnoreCaseAndScope(name, AmenityScope.ROOM)) {
                 continue;
             }
@@ -575,8 +489,6 @@ public class StartupRunner implements ApplicationRunner {
             entity = amenityRepository.save(entity);
             amenitiesByName.put(name, entity);
         }
-        // Tiện nghi chung của khách sạn (scope HOTEL) — để manager có sẵn danh
-        // sách gán qua PUT /api/manager/hotel/amenities.
         for (String name : HOTEL_AMENITIES) {
             if (amenityRepository.existsByNameIgnoreCaseAndScope(name, AmenityScope.HOTEL)) {
                 continue;
@@ -601,16 +513,6 @@ public class StartupRunner implements ApplicationRunner {
         }
     }
 
-    // Xoá sạch dữ liệu seed cũ trước khi seed lại đầy đủ — CHỈ xoá đúng những
-    // gì StartupRunner tự tạo ra (hotel/room/amenity/view/ward/
-    // province + các user "owner" tổng hợp có email bắt đầu bằng
-    // "seed.owner"), TUYỆT ĐỐI không đụng tới admin@gmail.com/
-    // utkim113@gmail.com hay bất kỳ dữ liệu nào khác không do hàm này tạo.
-    // Xoá theo đúng thứ tự phụ thuộc khoá ngoại (con trước, cha sau) —
-    // roomRepository.deleteAll()/hotelRepository.deleteAll() tự dọn cả các
-    // bảng trung gian ManyToMany (room_views, hotel_amenities, user_roles) và
-    // loại phòng (Hotel.roomTypes cascade, kéo theo room_type_amenities/ảnh)
-    // vì Hibernate luôn dọn liên kết trước khi xoá entity sở hữu liên kết đó.
     private void wipeSeedData() {
         roomRepository.deleteAll();
         hotelRepository.deleteAll();
@@ -626,9 +528,6 @@ public class StartupRunner implements ApplicationRunner {
         provinceRepository.deleteAll();
     }
 
-    // Chuyển tên tiếng Việt có dấu thành slug ASCII đơn giản dùng làm icon
-    // (vd. "Wifi miễn phí" -> "wifi-mien-phi") — chỉ là placeholder hiển
-    // thị, không có ý nghĩa nghiệp vụ nào khác.
     private String slugify(String vietnameseName) {
         String noDiacritics = Normalizer.normalize(vietnameseName, Normalizer.Form.NFD)
                 .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
@@ -639,9 +538,6 @@ public class StartupRunner implements ApplicationRunner {
                 .replaceAll("(^-+|-+$)", "");
     }
 
-    // ---- DTO nội bộ chỉ để đọc resources/seed/hotels-rooms.json, không dùng
-    // ở nơi khác trong app. Field public để Jackson tự nhận diện lúc
-    // deserialize (mặc định Jackson chỉ tự phát hiện field public). ----
     @JsonIgnoreProperties(ignoreUnknown = true)
     private static class SeedData {
         public List<SeedProvince> provinces;
@@ -651,10 +547,6 @@ public class StartupRunner implements ApplicationRunner {
     }
 
     private static class SeedProvince {
-        // code = mã hành chính VN thật (nguồn: vn-provinces-wards.json, vd.
-        // "01" = Hà Nội) — dùng THẲNG làm Province.id, không để DB tự tăng
-        // nữa (xem seedHotelsAndRooms). Đã tự cross-reference & ghi thêm field
-        // này vào hotels-rooms.json từ file gốc chỉ có tên, không phải bịa.
         public String code;
         public String name;
         public List<SeedWard> wards;

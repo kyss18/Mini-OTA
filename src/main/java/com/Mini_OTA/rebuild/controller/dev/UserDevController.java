@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// Dev-only, public ("/api/v1/dev/**" is in SecurityConfig.PUBLIC_ENDPOINTS).
 @RestController
 @Profile("dev")
 @RequestMapping("/api/v1/dev")
@@ -25,7 +24,6 @@ public class UserDevController {
         this.userDevService = userDevService;
     }
 
-    // Create an owner account only (ROLE_OWNER, no hotel yet).
     @PostMapping("/users/owner")
     @ApiMessage("Create owner account")
     public ResponseEntity<ResUser> createOwner(@Valid @RequestBody ReqCreateOwnerDTO req) throws ExceptMessage {

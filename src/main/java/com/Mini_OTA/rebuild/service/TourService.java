@@ -8,6 +8,7 @@ import com.Mini_OTA.rebuild.domain.NotFound;
 import com.Mini_OTA.rebuild.domain.PanoramaHotspot;
 import com.Mini_OTA.rebuild.domain.PanoramaScene;
 import com.Mini_OTA.rebuild.domain.Room;
+import com.Mini_OTA.rebuild.domain.RoomType;
 import com.Mini_OTA.rebuild.domain.User;
 import com.Mini_OTA.rebuild.domain.request.Tour.SaveHotspotsRequest;
 import com.Mini_OTA.rebuild.domain.request.Tour.UpdateSceneRequest;
@@ -43,7 +44,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
 
 @Service
 public class TourService {
@@ -138,7 +138,6 @@ public class TourService {
             throw new ExceptMessage("Tối đa " + MAX_HOTSPOTS_PER_SCENE + " hotspot mỗi panorama");
         }
 
-        // Kiểm hết trước khi xoá gì — sai 1 hotspot thì giữ nguyên danh sách cũ.
         Map<String, PanoramaScene> targets = new LinkedHashMap<>();
         for (SaveHotspotsRequest.HotspotInput in : inputs) {
             if (in.pitch() < -90 || in.pitch() > 90) {
@@ -181,18 +180,11 @@ public class TourService {
         try {
             hotspotRepository.flush();
         } catch (DataIntegrityViolationException e) {
-            // Panorama đích vừa bị xoá ở tab/người khác giữa lúc kiểm và lúc ghi.
             throw new ExceptMessage("Panorama đích vừa bị xoá hoặc không còn hợp lệ, hãy tải lại trang");
         }
         return saved;
     }
 
-    // Luật liên kết:
-    //  - cùng hotel;
-    //  - panorama CẤP HOTEL (hành lang, sảnh) -> tới panorama cấp hotel hoặc của
-    //    BẤT KỲ phòng nào (hành lang phải dẫn được vào phòng);
-    //  - panorama của PHÒNG R -> chỉ tới panorama cấp hotel hoặc của chính phòng R
-    //    (muốn sang phòng khác phải quay ra hành lang).
     private void assertLinkAllowed(PanoramaScene source, PanoramaScene target) throws ExceptMessage {
         if (!source.getHotel().getId().equals(target.getHotel().getId())) {
             throw new ExceptMessage("Panorama đích phải thuộc cùng khách sạn");
@@ -206,10 +198,6 @@ public class TourService {
         }
     }
 
-    // ---------- tự sinh scene cho panorama ----------
-
-    // Gọi khi 1 ảnh PANORAMA vừa được confirm (xem TourProvisioner). Transaction
-    // riêng để lỗi ở đây không kéo hỏng việc upload — thiếu sót sẽ được ensureScenes bù.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void provisionForMedia(String mediaId) {
         MediaAsset media = mediaAssetRepository.findById(mediaId).orElse(null);
@@ -227,8 +215,6 @@ public class TourService {
         createSceneFor(media, hotel, room);
     }
 
-    // Backfill toàn hệ thống lúc khởi động: ảnh PANORAMA upload TRƯỚC khi có cơ
-    // chế tự sinh vẫn có scene. Idempotent, rẻ khi mọi thứ đã khớp.
     @Transactional
     public void ensureAllScenes() {
         Set<Long> hotelIds = new LinkedHashSet<>();
@@ -244,8 +230,6 @@ public class TourService {
         }
     }
 
-    // Bảo đảm mỗi ảnh PANORAMA của hotel có scene, scene khớp chủ ảnh, và mỗi
-    // phạm vi có đúng 1 scene bắt đầu.
     private void ensureScenes(Hotel hotel) {
         Long hotelId = hotel.getId();
         List<Room> rooms = roomRepository.findByHotel_Id(hotelId);
@@ -266,10 +250,17 @@ public class TourService {
             PanoramaScene scene = byMediaId.get(m.getId());
             if (scene == null) {
                 createSceneFor(m, hotel, room);
-            } else if (!Objects.equals(idOf(scene.getRoom()), idOf(room))) {
+            } else if (Objects.equals(idOf(scene.getRoom()), idOf(room))) {
+                RoomType roomType = roomTypeOf(room);
+                if (!Objects.equals(idOf(scene.getRoomType()), idOf(roomType))) {
+                    scene.setRoomType(roomType);
+                    sceneRepository.save(scene);
+                }
+            } else {
                 log.warn("Panorama {} lệch phạm vi (scene: {}, chủ ảnh: {}) — sửa theo chủ ảnh",
                         m.getId(), idOf(scene.getRoom()), idOf(room));
                 scene.setRoom(room);
+                scene.setRoomType(roomTypeOf(room));
                 sceneRepository.save(scene);
             }
         }
@@ -287,6 +278,7 @@ public class TourService {
         scene.setMedia(media);
         scene.setHotel(hotel);
         scene.setRoom(room);
+        scene.setRoomType(roomTypeOf(room));
         scene.setNameVi(defaultName);
         scene.setNameEn(defaultName);
         scene.setEntry(scope.isEmpty());
@@ -294,8 +286,6 @@ public class TourService {
         sceneRepository.save(scene);
     }
 
-    // Gọi từ TourMediaDeleteHook sau khi 1 panorama bị xoá: nếu nó là scene bắt đầu
-    // của phạm vi thì đẩy scene còn lại đầu tiên lên, phạm vi không bị mất điểm vào.
     @Transactional
     public void afterPanoramaDeleted(MediaAsset asset) {
         if (asset.getKind() != MediaKind.PANORAMA) return;
@@ -307,7 +297,6 @@ public class TourService {
         }
     }
 
-    // Mỗi phạm vi (cấp hotel, hoặc 1 phòng) có ĐÚNG 1 scene entry nếu không rỗng.
     private void normalizeScope(Long hotelId, Room room) {
         List<PanoramaScene> scope = new ArrayList<>(scopeScenes(hotelId, room));
         if (scope.isEmpty()) return;
@@ -323,8 +312,6 @@ public class TourService {
         }
     }
 
-    // ---------- helpers ----------
-
     private PanoramaScene findScene(String sceneId) {
         return sceneRepository.findById(sceneId).orElseThrow(() -> new NotFound("Panorama không tồn tại"));
     }
@@ -334,11 +321,18 @@ public class TourService {
                 .orElseThrow(() -> new NotFound("Panorama đích không còn tồn tại, hãy tải lại trang"));
     }
 
+    private static RoomType roomTypeOf(Room room) {
+        return room == null ? null : room.getRoomType();
+    }
+
+    private static Long idOf(RoomType roomType) {
+        return roomType == null ? null : roomType.getId();
+    }
+
     private static Long idOf(Room room) {
         return room == null ? null : room.getId();
     }
 
-    // Các scene cùng phạm vi (cùng hotel-level, hoặc cùng 1 room).
     private List<PanoramaScene> scopeScenes(Long hotelId, Room room) {
         return room == null
                 ? sceneRepository.findByHotel_IdAndRoomIsNull(hotelId)
@@ -364,7 +358,7 @@ public class TourService {
 
     private SceneDto toDto(PanoramaScene s, List<HotspotDto> hotspots) {
         return new SceneDto(s.getId(), s.getMedia().getId(), s.getMedia().getUrl(),
-                s.getRoom() == null ? null : s.getRoom().getId(),
+                idOf(s.getRoom()), idOf(s.getRoomType()),
                 s.getNameVi(), s.getNameEn(), s.isEntry(), s.getSortOrder(), s.getHeading(), hotspots);
     }
 
@@ -374,7 +368,6 @@ public class TourService {
                 h.getTargetScene() == null ? null : h.getTargetScene().getId());
     }
 
-    // Đưa yaw về (−180, 180] để dữ liệu nhất quán dù client gửi 190 hay −170.
     private static double normalizeYaw(double yaw) {
         double y = ((yaw + 180) % 360 + 360) % 360 - 180;
         return y == -180 ? 180 : y;
@@ -384,8 +377,6 @@ public class TourService {
         return s == null || s.isBlank() ? null : s.trim();
     }
 
-    // Cùng quy tắc sửa hotel ở HotelService.update_hotel: HOTEL_UPDATE_ALL,
-    // hoặc HOTEL_UPDATE_OWN + đúng hotel của caller.
     private void assertCanEditHotel(Hotel hotel) throws Forbidden {
         if (authorizeUtil.check_role_all("HOTEL_UPDATE_ALL")) return;
         if (authorizeUtil.check_role_all("HOTEL_UPDATE_OWN")) {

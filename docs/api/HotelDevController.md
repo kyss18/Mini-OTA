@@ -279,7 +279,7 @@ names** from `src/main/resources/seed/hotels-vi.json` (189 rooms, e.g. *Khách s
   - email `seed.owner{N}@miniota.local` (hotels-rooms.json, N = 1..100) or
     `seed.vi.owner{N}@miniota.local` (hotels-vi.json, N = 1..32), password `123456`
   - role `ROLE_OWNER`, linked to that hotel (`User.hotel`), full name `Owner of <hotel name>`
-- **Hotel:** `averagePrice` = average of its room prices. Indexed into Elasticsearch after commit.
+- **Hotel:** each room type gets the lowest seed price of its rooms; `averagePrice` = average of its room-type prices. Indexed into Elasticsearch after commit.
 - **Re-running is safe:** a hotel whose owner email already exists is skipped.
 - Needs the reference data (provinces, wards, room types, amenities, views) that the backend seeds on startup.
 - **Response:** `201 Created`, `data`:
@@ -319,7 +319,6 @@ Source: [RoomTypeSeedDevService.java](../../src/main/java/com/Mini_OTA/rebuild/s
 - **bump** = `(hotelId % 5) × 50,000`. Prices differ a little per hotel, but the same hotel always gets the same price.
 - **Description:** a short Vietnamese text for each type.
 - **Thumbnail:** `https://picsum.photos/seed/h{hotelId}-{type}/640/420`.
-- **2 images:** `https://picsum.photos/seed/h{hotelId}-{type}-{1|2}/640/420`.
 - **Amenities:** the existing `ROOM`-scope amenities, ordered by id. If there are none, the list is empty.
 - **Hotel:** `averagePrice` is recalculated (AVG of its room-type prices).
 - **Re-running is safe:** hotels that already have at least one room type are skipped, so a
@@ -362,7 +361,7 @@ from Elasticsearch after commit. The 100 hotels from `hotels-rooms.json` are kep
 > ⚠️ **Wipes every hotel.** Dev profile only; there is no undo (re-run `POST /api/v1/dev/hotels/seed` to get the seed data back).
 
 Deletes, in one transaction:
-- **every hotel** with its rooms, room images, hotel + room media (R2 files removed after commit), panorama scenes and hotspots, reviews, wishlists;
+- **every hotel** with its rooms, hotel + room media (R2 files removed after commit), panorama scenes and hotspots, reviews, wishlists;
 - **all discounts**;
 - **all bookings** (every booking is for rooms, so none would be left valid);
 - **every user linked to a hotel** (`User.hotel`: owners/staff, including the `seed.owner…` / `seed.vi.owner…` users).

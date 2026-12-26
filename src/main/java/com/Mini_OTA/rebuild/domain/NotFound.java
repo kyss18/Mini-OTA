@@ -1,24 +1,15 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.error.exception.ResourceNotFoundException;
+
 import java.util.List;
 
-public class NotFound extends RuntimeException {
-    private List<String> errors;
+public class NotFound extends ResourceNotFoundException {
     public NotFound(List<String> errors) {
-        super();
-        this.errors = errors;
+        super(errors);
     }
+
     public NotFound(String error) {
-
         super(error);
-
-        this.errors = List.of(error);
-
     }
-    public List<String> getErrors() {
-
-        return errors;
-
-    }
-
 }

@@ -10,9 +10,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// Path public ở SecurityConfig (khách vãng lai không có JWT) — quyền được
-// kiểm tra trong PaymentSyncService: JWT chủ booking/ADMIN, hoặc header
-// X-Booking-Token (token cấp lúc tạo booking khách vãng lai).
 @RestController
 @RequestMapping("/api/v1/payments")
 public class PaymentSyncController {

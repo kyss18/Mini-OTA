@@ -24,16 +24,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Payment/Stripe/Webhook.md mục 4/6/7/10/12 — chuyển trạng thái
-// khi đang giữ lock (findByIdForUpdate).
 @ExtendWith(MockitoExtension.class)
 public class CaptureTransactionServiceTest {
     private static final String PI = "pi_123";
 
     @Mock
     private BookingRepository bookingRepository;
-    // Room calendar (docs/modules/Booking/RoomCalendar.md mục 4): mặc định mọi
-    // đêm vẫn còn -> confirm() = true. Ca thiếu đêm nằm ở RoomCalendarLocalTest.
     @Mock
     private RoomCalendarService roomCalendarService;
     @InjectMocks
@@ -168,7 +164,6 @@ public class CaptureTransactionServiceTest {
 
     @Test
     void cancelIfEligible_intentAdoptedMeanwhile_skips() {
-        // Cron query lúc booking chưa có intent, giữa chừng khách đã tạo intent.
         Booking booking = booking(PaymentStatus.Pending, null);
 
         assertFalse(captureTransactionService.cancelIfEligible(1L, null));
@@ -465,8 +460,6 @@ public class CaptureTransactionServiceTest {
         assertEquals(CaptureStatus.IN_PROGRESS, booking.getCaptureStatus());
     }
 
-    // ---------- Claim huỷ (CANCELLING) ----------
-
     @Test
     void claimCancel_pendingNotStarted_becomesCancelling() {
         Booking booking = booking(PaymentStatus.Pending, null);
@@ -508,7 +501,6 @@ public class CaptureTransactionServiceTest {
         assertFalse(captureTransactionService.claimCancel(1L, PI));
     }
 
-    // #26: đang huỷ -> capture không được claim.
     @Test
     void claimCapture_whileCancelling_skips() {
         Booking booking = booking(PaymentStatus.Pending, CaptureStatus.CANCELLING);
@@ -562,7 +554,6 @@ public class CaptureTransactionServiceTest {
         assertEquals(CaptureStatus.NOT_STARTED, booking.getCaptureStatus());
     }
 
-    // Completed không bao giờ thành Cancelled.
     @Test
     void cancelIfEligible_completedCancelling_skips() {
         Booking booking = booking(PaymentStatus.Completed, CaptureStatus.SUCCEEDED);

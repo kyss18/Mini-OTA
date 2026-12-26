@@ -16,12 +16,9 @@ public interface WishlistRepository extends JpaRepository<Wishlist, Long> {
     List<Wishlist> findAllByUserId(Long userId);
     Optional<Wishlist> findByRoomIdAndUserId(Long roomId, Long userId);
 
-    // Check nhanh "user này đã lưu room này chưa" bằng đúng 1 query, trả boolean.
     @Query("select (count(w) > 0) from Wishlist w where w.room.id = :roomId and w.user.id = :userId")
     boolean existsByRoomAndUser(@Param("roomId") Long roomId, @Param("userId") Long userId);
 
-    // Danh sách roomId user này đã lưu — 1 query, chỉ lấy id (không kéo entity
-    // Wishlist/Room). Dùng để gắn cờ wishlisted cho từng phòng trong list.
     @Query("select w.room.id from Wishlist w where w.user.id = :userId")
     List<Long> findRoomIdsByUserId(@Param("userId") Long userId);
 }

@@ -30,7 +30,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// GET /api/v1/rooms/me
 @ExtendWith(MockitoExtension.class)
 public class RoomGetMineLocalTest {
     @Mock

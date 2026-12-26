@@ -35,28 +35,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// docs/modules/search/UsersFilterTesting.md — Track B (search + role options + security).
-// Section F (/email-domains) belongs to Track A.
-//
-// Runs on the local dev MySQL (.env datasource) inside a rolled-back test
-// transaction; MockMvc executes in the same thread, so the request (JWT
-// converter + search query) sees the uncommitted seed rows. No pre-existing
-// row is modified.
-//
-// Isolation: real roles are levels 1-4 (StartupRunner). The caller gets a
-// fresh role at level 700, so with the role-hierarchy rule (role.level >
-// caller level) the only visible users are the test users at 701-703. A guard
-// in @BeforeEach asserts no pre-existing user sits above level 700.
-//
-// Seed (spec table, adapted to the hierarchy):
-//   nguyenvana@gmail.com  ADMIN-like (701)
-//   nguyenvanb@yahoo.com  USER-like  (702)
-//   tranthic@gmail.com    USER-like
-//   a_b@company.vn        USER-like
-//   abc@company.vn        USER-like
-//   levand@gmail.com      GUEST-like (703)  (spec: null role — role-less users are hidden by the hierarchy)
-//   norole.<tag>@gmail.com  no role -> must never be returned (deviation check)
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -106,7 +84,6 @@ public class UserSearchIntegrationTest {
         adminRole = newRole("ADMIN", 701, Set.of());
         userRole = newRole("USER", 702, Set.of());
         guestRole = newRole("GUEST", 703, Set.of());
-        // Below caller's level so the no-permission user is not visible in searches.
         noPermRole = newRole("NOPERM", 699, Set.of());
 
         caller = newUser("caller." + tag + "@itsearch.test", callerRole);
@@ -143,8 +120,6 @@ public class UserSearchIntegrationTest {
         user.setRoleEntity(role);
         return userRepository.save(user);
     }
-
-    // ---------- helpers ----------
 
     private MvcResult call(String url, String token, String... params) throws Exception {
         MockHttpServletRequestBuilder req = get(url);
@@ -184,8 +159,6 @@ public class UserSearchIntegrationTest {
     private String userRoleId() {
         return String.valueOf(userRole.getId());
     }
-
-    // ---------- B. filter combinations ----------
 
     @Test @DisplayName("#4 no params -> all 6")
     void t04_noParams() throws Exception {
@@ -246,8 +219,6 @@ public class UserSearchIntegrationTest {
         assertSearch(Set.of(A_B, ABC), "emailDomain", "company.vn");
         assertSearch(Set.of("hr@mail.company.vn"), "emailDomain", "mail.company.vn");
     }
-
-    // ---------- C. input edge cases ----------
 
     @Test @DisplayName("#12 emailName= (empty) -> all 6")
     void t12_emptyName() throws Exception {
@@ -356,8 +327,6 @@ public class UserSearchIntegrationTest {
         assertSearch(ALL6, "emailname", "nguyen");
     }
 
-    // ---------- D. pagination & sorting (one-indexed page params) ----------
-
     @Test @DisplayName("#27 (adapted one-indexed) page=1&size=2 -> 2 items, total 6, totalPages 3")
     void t27_firstPage() throws Exception {
         MvcResult r = search("page", "1", "size", "2");
@@ -411,8 +380,6 @@ public class UserSearchIntegrationTest {
         assertEquals(6, meta(r, "total").intValue());
     }
 
-    // ---------- H. security (search; email-domains is Track A) ----------
-
     @Test @DisplayName("#48 no token -> 401")
     void t48_noToken() throws Exception {
         assertEquals(401, call(URL, null).getResponse().getStatus());
@@ -423,7 +390,6 @@ public class UserSearchIntegrationTest {
         String garbage = "not.a.jwt";
         assertEquals(401, call(URL, garbage).getResponse().getStatus());
 
-        // Signed with the app's own key (JwtEncoder bean) but expired 1h ago.
         Instant past = Instant.now().minus(2, ChronoUnit.HOURS);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(past)

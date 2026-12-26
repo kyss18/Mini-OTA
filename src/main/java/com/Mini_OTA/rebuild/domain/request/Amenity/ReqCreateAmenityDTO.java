@@ -10,6 +10,5 @@ public class ReqCreateAmenityDTO {
     private String name;
     @NotBlank(message = "Amenity icon is required")
     private String icon;
-    // HOTEL | ROOM — null = ROOM (giữ tương thích client cũ chưa gửi scope).
     private AmenityScope scope;
 }

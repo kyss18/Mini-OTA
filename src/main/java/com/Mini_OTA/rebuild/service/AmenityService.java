@@ -9,51 +9,106 @@ import com.Mini_OTA.rebuild.repository.AmenityRepository;
 import com.Mini_OTA.rebuild.repository.HotelRepository;
 import com.Mini_OTA.rebuild.util.CurrentUserHotel;
 import com.Mini_OTA.rebuild.util.constant.AmenityScope;
-import jakarta.transaction.Transactional;
+import com.Mini_OTA.rebuild.error.exception.ResourceNotFoundException;
+import com.Mini_OTA.rebuild.service.base.BaseCrudService;
+import com.Mini_OTA.rebuild.service.crud.AmenityCrud;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
-// Tiện nghi có scope HOTEL | ROOM. Chỉ ADMIN CRUD (permission AMENITY_*);
-// manager chỉ gán: tiện nghi ROOM cho loại phòng (RoomTypeService) và tiện
-// nghi HOTEL cho hotel của mình (setHotelAmenities). Tên được trim và duy
-// nhất trong cùng scope, không phân biệt hoa thường (" Wifi " trùng "wifi").
 @Service
-public class AmenityService {
+public class AmenityService
+        extends BaseCrudService<Amenities, Long, ReqCreateAmenityDTO, ReqUpdateAmenityDTO, Amenities, Amenities>
+        implements AmenityCrud {
     private final AmenityRepository amenityRepository;
     private final HotelRepository hotelRepository;
     private final CurrentUserHotel currentUserHotel;
 
     public AmenityService(AmenityRepository amenityRepository, HotelRepository hotelRepository,
                           CurrentUserHotel currentUserHotel) {
+        super(amenityRepository);
         this.amenityRepository = amenityRepository;
         this.hotelRepository = hotelRepository;
         this.currentUserHotel = currentUserHotel;
     }
 
-    // scope null = tất cả
+    @Override
+    protected Amenities getEntity(Long id) {
+        return this.amenityRepository.findDetail(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Amenity not exist"));
+    }
+
+    @Override
+    protected void validateCreate(ReqCreateAmenityDTO req) {
+        String name = req.getName().trim();
+        AmenityScope scope = createScope(req);
+        if (this.amenityRepository.existsByNameIgnoreCaseAndScope(name, scope)) {
+            throw new Confict("Amenity " + name + " already exists in scope " + scope);
+        }
+    }
+
+    @Override
+    protected Amenities toEntity(ReqCreateAmenityDTO req) {
+        Amenities amenities = new Amenities();
+        amenities.setName(req.getName().trim());
+        amenities.setIcon(req.getIcon().trim());
+        amenities.setScope(createScope(req));
+        return amenities;
+    }
+
+    @Override
+    protected void validateUpdate(Amenities amenities, ReqUpdateAmenityDTO req) {
+        String name = req.getName().trim();
+        AmenityScope scope = updateScope(amenities, req);
+        if (scope != amenities.getScope()
+                && (!amenities.getRoomTypes().isEmpty() || !amenities.getHotels().isEmpty())) {
+            throw new Confict("Amenity is in use; remove it from room types/hotels before changing its scope");
+        }
+        if (this.amenityRepository.existsByNameIgnoreCaseAndScopeAndIdNot(name, scope, amenities.getId())) {
+            throw new Confict("Amenity " + name + " already exists in scope " + scope);
+        }
+    }
+
+    @Override
+    protected void updateEntity(Amenities amenities, ReqUpdateAmenityDTO req) {
+        AmenityScope scope = updateScope(amenities, req);
+        amenities.setName(req.getName().trim());
+        amenities.setIcon(req.getIcon().trim());
+        amenities.setScope(scope);
+    }
+
+    @Override
+    protected Amenities toWriteResponse(Amenities amenities) {
+        return amenities;
+    }
+
+    @Override
+    protected Amenities toReadResponse(Amenities amenities) {
+        return amenities;
+    }
+
+    @Override
+    public void delete(Long id) {
+        throw new UnsupportedOperationException("AmenityService.delete(id) is not supported; use deleteAndDetach(id)");
+    }
+
+    private static AmenityScope createScope(ReqCreateAmenityDTO req) {
+        return req.getScope() == null ? AmenityScope.ROOM : req.getScope();
+    }
+
+    private static AmenityScope updateScope(Amenities amenities, ReqUpdateAmenityDTO req) {
+        return req.getScope() == null ? amenities.getScope() : req.getScope();
+    }
+
+    @Override
     public List<Amenities> get_all(AmenityScope scope){
         return scope == null ? this.amenityRepository.findAll() : this.amenityRepository.findByScope(scope);
     }
 
-    public Amenities create(ReqCreateAmenityDTO reqCreateAmenityDTO) throws ExceptMessage {
-        String nameDTO = reqCreateAmenityDTO.getName().trim();
-        String iconDTO = reqCreateAmenityDTO.getIcon().trim();
-        AmenityScope scope = reqCreateAmenityDTO.getScope() == null ? AmenityScope.ROOM : reqCreateAmenityDTO.getScope();
-        if (this.amenityRepository.existsByNameIgnoreCaseAndScope(nameDTO, scope)) {
-            throw new Confict("Amenity " + nameDTO + " already exists in scope " + scope);
-        }
-        Amenities amenities = new Amenities();
-        amenities.setName(nameDTO);
-        amenities.setIcon(iconDTO);
-        amenities.setScope(scope);
-        return this.amenityRepository.save(amenities);
-    }
-
-    // Tạo hàng loạt — tên đã tồn tại trong cùng scope (kể cả trùng ngay trong
-    // danh sách gửi lên) thì bỏ qua, không báo lỗi (giữ hành vi cũ).
+    @Override
     @Transactional
-    public List<Amenities> create(List<ReqCreateAmenityDTO> reqCreateAmenityDTO) throws ExceptMessage {
+    public List<Amenities> create(List<ReqCreateAmenityDTO> reqCreateAmenityDTO) {
         List<Amenities> listAmenities = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (ReqCreateAmenityDTO amenity : reqCreateAmenityDTO) {
@@ -62,27 +117,20 @@ public class AmenityService {
                 continue;
             }
             String nameDTO = amenity.getName().trim();
-            AmenityScope scope = amenity.getScope() == null ? AmenityScope.ROOM : amenity.getScope();
+            AmenityScope scope = createScope(amenity);
             String key = scope + "|" + nameDTO.toLowerCase(Locale.ROOT);
             if (!seen.add(key) || this.amenityRepository.existsByNameIgnoreCaseAndScope(nameDTO, scope)) {
                 continue;
             }
-            Amenities amenities = new Amenities();
-            amenities.setName(nameDTO);
-            amenities.setIcon(amenity.getIcon().trim());
-            amenities.setScope(scope);
-            listAmenities.add(this.amenityRepository.save(amenities));
+            listAmenities.add(this.amenityRepository.save(toEntity(amenity)));
         }
         return listAmenities;
     }
 
-    // Gỡ tiện nghi khỏi mọi loại phòng / hotel đang dùng rồi xoá. Trả về id
-    // các loại phòng và hotel bị gỡ.
+    @Override
     @Transactional
-    public Map<String, List<Long>> delete(Long id) throws ExceptMessage {
-        Amenities amenities = this.amenityRepository
-                .findDetail(id)
-                .orElseThrow(() -> new NotFound("Amenity not exist"));
+    public Map<String, List<Long>> deleteAndDetach(Long id) {
+        Amenities amenities = getEntity(id);
         List<Long> roomTypeIds = new ArrayList<>();
         for (RoomType roomType : amenities.getRoomTypes()) {
             roomType.getAmenities().remove(amenities);
@@ -100,31 +148,7 @@ public class AmenityService {
         return result;
     }
 
-    // Đổi scope của tiện nghi đang được gán -> 409 (tránh tiện nghi ROOM nằm ở
-    // hotel_amenities hoặc ngược lại).
-    @Transactional
-    public Amenities update(ReqUpdateAmenityDTO reqUpdateAmenityDTO) throws ExceptMessage{
-        Amenities amenities = this.amenityRepository.findDetail(reqUpdateAmenityDTO.getId())
-                .orElseThrow(() -> new NotFound("Amenity not exist"));
-
-        String nameDTO = reqUpdateAmenityDTO.getName().trim();
-        String iconDTO = reqUpdateAmenityDTO.getIcon().trim();
-        AmenityScope scope = reqUpdateAmenityDTO.getScope() == null ? amenities.getScope() : reqUpdateAmenityDTO.getScope();
-        if (scope != amenities.getScope()
-                && (!amenities.getRoomTypes().isEmpty() || !amenities.getHotels().isEmpty())) {
-            throw new Confict("Amenity is in use; remove it from room types/hotels before changing its scope");
-        }
-        if (this.amenityRepository.existsByNameIgnoreCaseAndScopeAndIdNot(nameDTO, scope, amenities.getId())) {
-            throw new Confict("Amenity " + nameDTO + " already exists in scope " + scope);
-        }
-        amenities.setName(nameDTO);
-        amenities.setIcon(iconDTO);
-        amenities.setScope(scope);
-        return this.amenityRepository.save(amenities);
-    }
-
-    // PUT /api/manager/hotel/amenities — thay toàn bộ tiện nghi của hotel đang
-    // quản lý (hotel lấy từ user đăng nhập). Chỉ scope = HOTEL; id lạ / sai scope -> 400.
+    @Override
     @Transactional
     public List<ResAmenityDTO> setHotelAmenities(ReqHotelAmenitiesDTO req) {
         Long hotelId = this.currentUserHotel.currentUserHotelId();

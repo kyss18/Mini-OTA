@@ -23,7 +23,5 @@ public class ConfirmRequest {
     @NotBlank(message = "key is required")
     private String key;
 
-    // Không bắt buộc — bỏ trống thì MediaService tự xếp vào cuối danh sách
-    // ảnh hiện có của owner này.
     private Integer sortOrder;
 }

@@ -1,18 +1,13 @@
 package com.Mini_OTA.rebuild.domain;
 
-public class TooManyRequest extends RuntimeException {
-    private final long retryAfter;
+import com.Mini_OTA.rebuild.error.exception.TooManyRequestException;
 
+public class TooManyRequest extends TooManyRequestException {
     public TooManyRequest(String message) {
         this(message, 0);
     }
 
     public TooManyRequest(String message, long retryAfter) {
-        super(message);
-        this.retryAfter = retryAfter;
-    }
-
-    public long getRetryAfter() {
-        return retryAfter;
+        super(message, retryAfter);
     }
 }

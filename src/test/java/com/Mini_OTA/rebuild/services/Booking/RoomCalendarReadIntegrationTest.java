@@ -22,9 +22,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// docs/modules/Booking/RoomCalendarTest.md — F (READ), real MySQL.
-// GET /api/v1/rooms/{id} and POST /api/v1/rooms/unavailable-ranges through MockMvc
-// (public, no JWT); RoomRepository availability queries called directly.
 class RoomCalendarReadIntegrationTest extends RoomCalendarFixture {
 
     @Autowired
@@ -32,7 +29,6 @@ class RoomCalendarReadIntegrationTest extends RoomCalendarFixture {
     @Autowired
     private UserRepository userRepository;
 
-    // The window RoomService computes for this run.
     private final LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
     private final LocalDate maxDate = LocalDate.now().plusMonths(2);
 
@@ -160,7 +156,7 @@ class RoomCalendarReadIntegrationTest extends RoomCalendarFixture {
         LocalDate out = D.plusDays(2);
         Long expired = book(in, out, a);
         expire(expired);
-        book(in, out, b); // active -> b busy
+        book(in, out, b);
 
         LocalDateTime now = LocalDateTime.now();
         List<Long> free = roomRepository.findAvailable(type.getId(), null, in, out, now).stream().map(Room::getId).toList();
@@ -206,8 +202,6 @@ class RoomCalendarReadIntegrationTest extends RoomCalendarFixture {
             Confict active = assertThrows(Confict.class, () -> roomService.delete(a.getId(), false));
             assertEquals("Room has upcoming bookings and cannot be deleted", active.getErrors().get(0));
 
-            // Once the hold has expired the "upcoming" check no longer fires (the
-            // booking history check still refuses, with its own message).
             expire(id);
             Confict history = assertThrows(Confict.class, () -> roomService.delete(a.getId(), false));
             assertNotEquals("Room has upcoming bookings and cannot be deleted", history.getErrors().get(0));

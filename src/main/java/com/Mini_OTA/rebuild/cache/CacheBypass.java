@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-// Used in @Cacheable(condition = "!@cacheBypass.isOn()"): true = skip the cache, read from DB.
 @Component("cacheBypass")
 public class CacheBypass {
     public static final String HEADER = "X-No-Cache";

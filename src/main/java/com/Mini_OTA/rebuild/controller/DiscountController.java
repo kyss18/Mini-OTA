@@ -5,7 +5,7 @@ import com.Mini_OTA.rebuild.domain.request.Discount.ReqCreateDiscountDTO;
 import com.Mini_OTA.rebuild.domain.request.Discount.ReqUpdateDiscountDTO;
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountDTO;
 import com.Mini_OTA.rebuild.domain.response.Discount.ResDiscountPaginate;
-import com.Mini_OTA.rebuild.service.DiscountService;
+import com.Mini_OTA.rebuild.service.crud.DiscountCrud;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import com.turkraft.springfilter.boot.Filter;
 import org.springframework.data.domain.Pageable;
@@ -15,15 +15,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-// docs/modules/Discount/DISCOUNT_API.md mục 3. Route cũ POST /room/{id}/discounts
-// và DELETE /discounts (gỡ discount khỏi phòng) đã bỏ — gán phòng giờ nằm
-// trong roomIds. Phạm vi theo hotel + validation ở DiscountService.
 @RestController
 @RequestMapping("/api/v1")
 public class DiscountController {
-    private final DiscountService discountService;
+    private final DiscountCrud discountService;
 
-    public DiscountController(DiscountService discountService) {
+    public DiscountController(DiscountCrud discountService) {
         this.discountService = discountService;
     }
 
@@ -40,7 +37,7 @@ public class DiscountController {
     @PreAuthorize("hasAuthority('DISCOUNT_READ')")
     @ApiMessage("Get a discount")
     public ResponseEntity<ResDiscountDTO> getid(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(this.discountService.fetch_id(id));
+        return ResponseEntity.ok(this.discountService.findById(id));
     }
 
     @PostMapping("/discounts")

@@ -109,6 +109,9 @@ Identify the minimum set of files to add or edit across the layers:
 - Match the surrounding file's style, including its existing method-naming
   quirks (`fetch_id`, `create_user`, `update_own`). Do not "fix" unrelated
   naming, `System.out.println` logging, or other listed inconsistencies.
+- **No comments.** Never write comments in this project: no `//`, `/* */`,
+  Javadoc, or comments in SQL, config or test files. Use clear names instead.
+  Explanations go in `docs/` or the final report.
 - Never leak `password` / `refreshToken` — prefer a response DTO allowlist
   over returning the raw `User` entity.
 
@@ -139,6 +142,7 @@ that was ambiguous or that you had to decide.
 - [ ] Uses existing envelope (`FormatResponse` + `@ApiMessage`), exceptions,
       `@PreAuthorize` + `AuthorizeUtil`, `JwtUtils`
 - [ ] DTO names match sibling files in the feature folder
+- [ ] No comments written in code, SQL, config or test files
 - [ ] No `password` / `refreshToken` exposure
 - [ ] Tests from the spec written and runnable
 - [ ] Report delivered with file links and how to test

@@ -10,11 +10,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-// Dev-only: pushes a HotelsDocuments into Elasticsearch once the MySQL
-// transaction that published it has committed.
-// - rollback -> Spring drops the event, ES is never touched
-// - commit   -> runs in the background (@Async), the client already has its response
-// - ES error -> only logged; MySQL still has the hotel (fix by re-indexing)
 @Component
 @Profile("dev")
 public class HotelSearchSyncListener {

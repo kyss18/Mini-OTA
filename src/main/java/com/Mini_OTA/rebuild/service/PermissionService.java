@@ -23,7 +23,6 @@ public class PermissionService {
 
         this.permissionsRepository = permissionsRepository;
     }
-    // Get all permissions — seeded and read-only, so cached (Caffeine) without expiry.
     @Cacheable(value = CacheConfig.PERMISSIONS, key = "'all'", condition = "!@cacheBypass.isOn()")
     @Transactional(readOnly = true)
     public List<ResPermissionDTO> getAllPermissions() {
@@ -34,7 +33,6 @@ public class PermissionService {
                 .map(PermissionService::toDto)
                 .toList();
     }
-    // Get permission by id — "not found" throws, and exceptions are never cached.
     @Cacheable(value = CacheConfig.PERMISSION_BY_ID, key = "#id", condition = "!@cacheBypass.isOn()")
     @Transactional(readOnly = true)
     public ResPermissionDTO getPermission(Long id) {
@@ -43,7 +41,6 @@ public class PermissionService {
                 .orElseThrow(() -> new NotFound("Permission not found"));
         return toDto(permission);
     }
-    // Get all permissions of a user (through the user's role)
     public List<Permission> getPermissionsByUser(Long userId) {
         return this.permissionsRepository.findAllPermissionsByUser(userId).stream()
                 .sorted(Comparator.comparing(Permission::getModule)

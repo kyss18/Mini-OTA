@@ -27,23 +27,14 @@ public class BookingController {
         this.bookingService = bookingService;
         this.bookingCancellationService = bookingCancellationService;
     }
-    // Public — đặt phòng không cần tài khoản (xem BookingService.create:
-    // có JWT thì gắn user, không thì bắt buộc guestFullName/guestEmail/
-    // guestPhone). Filter chain cho POST path này qua ở
-    // SecurityConfig (permitAll riêng cho POST, không phải path chung).
     @PostMapping("/bookings")
     @ResponseBody
     @ApiMessage("Create a booking")
-    // Header Idempotency-Key bắt buộc (FE sinh UUID mỗi lần bấm "Đặt phòng",
-    // retry thì gửi lại đúng key): 201 = booking mới, 200 = trả lại booking
-    // cũ của key đó (xem BookingService.create).
     public ResponseEntity<ResBookingDTO> create(@RequestHeader("Idempotency-Key") String idempotencyKey,
                                                 @Valid @RequestBody ReqCreateBookingDTO reqCreateBookingDTO) {
         BookingService.CreateResult result = this.bookingService.create(idempotencyKey, reqCreateBookingDTO);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.booking());
     }
-    // Public — tra cứu booking bằng chính booking id + email đã đặt (không
-    // cần đăng nhập), đúng model "quản lý bằng email, sđt, booking id".
     @GetMapping("/bookings/lookup")
     @ResponseBody
     @ApiMessage("Look up a booking by id and email")
@@ -58,7 +49,6 @@ public class BookingController {
 
         return this.bookingService.fetch_all();
     }
-    //customers see booking themselves
     @GetMapping("bookings/me")
     @PreAuthorize("hasAuthority('BOOKING_READ_OWN')")
     @ResponseBody
@@ -66,11 +56,7 @@ public class BookingController {
     public List<ResMyBookingDTO> getAllByUser() throws Exception{
         return this.bookingService.user_booking().stream().map(ResMyBookingDTO::from).toList();
     }
-    // ===================== Manager (owner/staff of a hotel) =====================
-    // Hotel luôn lấy từ User.hotel của người gọi (CurrentUserHotel) — không
-    // nhận hotelId từ request; 403 nếu người gọi không thuộc hotel nào.
 
-    // Mọi booking của hotel mình; lọc tuỳ chọn theo phòng / trạng thái thanh toán.
     @GetMapping("/manager/bookings")
     @PreAuthorize("hasAuthority('BOOKING_READ_HOTEL')")
     @ApiMessage("Get bookings of my hotel")
@@ -80,7 +66,6 @@ public class BookingController {
         return ResponseEntity.ok(this.bookingService.getManagerBookings(roomId, paymentStatus));
     }
 
-    // Huỷ 1 booking của hotel mình — booking của hotel khác -> 404.
     @PatchMapping("/manager/bookings/{id}/cancel")
     @PreAuthorize("hasAuthority('BOOKING_CANCEL_ROOM')")
     @ApiMessage("Cancel a booking of my hotel")

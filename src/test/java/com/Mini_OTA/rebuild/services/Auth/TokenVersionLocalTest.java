@@ -35,9 +35,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-// Unit view of the token_version feature (docs/modules/Oauth/JwtVersion.md):
-// PasswordChangeRequiredFilter decisions, AuthUserSnapshot JSON shape, AuthCacheService treating a
-// pre-tokenVersion Redis entry as a miss, and JwtUtils.getTokenVersion edge cases.
 class TokenVersionLocalTest {
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final long USER_ID = 101L;
@@ -54,8 +51,6 @@ class TokenVersionLocalTest {
         }
         return b.build();
     }
-
-    // ------------------------------------------------------------------ filter
 
     @Nested
     class Filter {
@@ -190,8 +185,8 @@ class TokenVersionLocalTest {
                     {"GET", "/api/v1/bookings"},
                     {"GET", "/api/v1/users/me"},
                     {"PUT", "/api/v1/users/me/password"},
-                    {"GET", "/api/v1/auth/logout"},       // wrong method for an allowed path
-                    {"POST", "/api/v1/auth/me"}}) {       // wrong method for an allowed path
+                    {"GET", "/api/v1/auth/logout"},
+                    {"POST", "/api/v1/auth/me"}}) {
                 Result r = run(mp[0], mp[1]);
                 assertFalse(r.passed(), mp[0] + " " + mp[1]);
                 assertEquals(403, r.response().getStatus(), mp[0] + " " + mp[1]);
@@ -222,8 +217,6 @@ class TokenVersionLocalTest {
             assertTrue(run("PUT", "/api/v1/users/me/password").passed());
         }
     }
-
-    // ------------------------------------------------------------------ snapshot + cache
 
     @Nested
     class Cache {
@@ -325,8 +318,6 @@ class TokenVersionLocalTest {
             verify(redis).delete(List.of("auth:user:7"));
         }
     }
-
-    // ------------------------------------------------------------------ JwtUtils.getTokenVersion
 
     @Nested
     class GetTokenVersion {

@@ -25,11 +25,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Real DB, real JPQL — mirrors UserGetAllPermissionIntegrationTest: the
-// Mockito-based UserUpdateAllLocalTest mocks the repository, so it can't
-// exercise the real "min(level)" role loading. This test does, against real
-// Role/User rows in a rolled-back transaction.
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @Transactional
@@ -43,8 +38,6 @@ public class UserUpdateAllIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // Levels far outside the app's real seeded hierarchy (1-4, see
-    // StartupRunner) so this test's data never overlaps with pre-existing rows.
     private Role newRole(int level) {
         Role role = new Role();
         role.setRoleName("IT_ROLE_" + UUID.randomUUID());
@@ -61,7 +54,6 @@ public class UserUpdateAllIntegrationTest {
         user.setFullName("Original Name");
         user.setPhone("0000000000");
         user.setPassword(passwordEncoder.encode("123456"));
-        user.setRoleEntity(role);
         return userRepository.save(user);
     }
 
@@ -83,7 +75,6 @@ public class UserUpdateAllIntegrationTest {
             jwtMock.when(JwtUtils::getIdUserLogin).thenReturn(caller.getId());
 
             ResUser result = assertDoesNotThrow(() -> userService.update_All(target.getId(), req));
-            //NotFound forbidden = assertThrows(NotFound.class,()->userService.update_All(4L, req));
             assertEquals(req.getEmail(), result.getEmail());
             assertEquals("Updated Name", result.getFullName());
             assertEquals("0987654321", result.getPhone());
@@ -93,8 +84,6 @@ public class UserUpdateAllIntegrationTest {
             assertEquals(req.getEmail(), persisted.getEmail());
             assertTrue(passwordEncoder.matches("newSecurePassword", persisted.getPassword()));
 
-            // Repeating the exact same request against the now-updated row
-            // is a no-op — must be rejected instead of silently re-saving.
             assertThrows(ExceptMessage.class, () -> userService.update_All(target.getId(), req));
         }
     }

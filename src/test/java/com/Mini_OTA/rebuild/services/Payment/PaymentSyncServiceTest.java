@@ -50,8 +50,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// docs/modules/Payment/Stripe/Sync.md mục 7 — quyền + từng trạng thái Stripe.
-// Luồng capture thật nằm ở StripeWebhookService (mock ở đây).
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class PaymentSyncServiceTest {
@@ -125,7 +123,6 @@ public class PaymentSyncServiceTest {
         return intent;
     }
 
-    // #1-3: khách chưa trả xong -> không đổi gì.
     @ParameterizedTest(name = "status = {0}")
     @ValueSource(strings = {"requires_payment_method", "requires_confirmation", "requires_action"})
     void sync_customerNotDone_noChange(String status) throws Exception {
@@ -141,7 +138,6 @@ public class PaymentSyncServiceTest {
         verifyNoInteractions(stripeWebhookService);
     }
 
-    // #4
     @Test
     void sync_processing_marksProcessing() throws Exception {
         Booking booking = guestBooking(PaymentStatus.Pending);
@@ -158,7 +154,6 @@ public class PaymentSyncServiceTest {
         verify(stripeWebhookService, never()).captureIfAuthorized(any(), any());
     }
 
-    // #5
     @Test
     void sync_requiresCapture_usesSharedCapture() throws Exception {
         Booking booking = guestBooking(PaymentStatus.Pending);
@@ -175,7 +170,6 @@ public class PaymentSyncServiceTest {
         assertEquals(CaptureStatus.SUCCEEDED, res.getCaptureStatus());
     }
 
-    // #8 / #9 / #10: lượt khác đang capture -> trả trạng thái chưa chốt, không capture lại.
     @Test
     void sync_captureAlreadyClaimedElsewhere_returnsUnresolved() throws Exception {
         Booking booking = guestBooking(PaymentStatus.Pending);
@@ -189,7 +183,6 @@ public class PaymentSyncServiceTest {
         verify(stripePaymentService, never()).capture(anyString(), anyLong());
     }
 
-    // #6
     @Test
     void sync_succeeded_finalizes() throws Exception {
         Booking booking = guestBooking(PaymentStatus.PROCESSING);
@@ -200,7 +193,6 @@ public class PaymentSyncServiceTest {
         verify(stripeWebhookService).finalizeIfSucceeded(booking, intent);
     }
 
-    // #7
     @Test
     void sync_canceled_cancelsIfEligible() throws Exception {
         guestBooking(PaymentStatus.Pending);
@@ -212,7 +204,6 @@ public class PaymentSyncServiceTest {
         verify(captureTransactionService).cancelIfEligible(1L, PI);
     }
 
-    // #11 / Stripe unavailable -> 503, booking không đổi.
     @Test
     void sync_stripeUnavailable_throws503() throws Exception {
         guestBooking(PaymentStatus.Pending);
@@ -222,7 +213,6 @@ public class PaymentSyncServiceTest {
         verifyNoInteractions(captureTransactionService);
     }
 
-    // #16
     @Test
     void sync_alreadyCompleted_returnsWithoutStripe() throws Exception {
         Booking booking = guestBooking(PaymentStatus.Completed);
@@ -235,7 +225,6 @@ public class PaymentSyncServiceTest {
         verify(stripePaymentService, never()).retrieve(anyString());
     }
 
-    // #17
     @Test
     void sync_alreadyCancelled_doesNotReactivate() throws Exception {
         guestBooking(PaymentStatus.Cancelled);
@@ -262,7 +251,6 @@ public class PaymentSyncServiceTest {
         assertThrows(Confict.class, () -> paymentSyncService.sync(1L, TOKEN));
     }
 
-    // #18: quyền
     @Test
     void sync_guestWrongToken_403() {
         guestBooking(PaymentStatus.Pending);
@@ -285,7 +273,6 @@ public class PaymentSyncServiceTest {
         assertThrows(Forbidden.class, () -> paymentSyncService.sync(1L, TOKEN));
     }
 
-    // Token khách KHÔNG mở được booking của user có tài khoản.
     @Test
     void sync_tokenOnUserBooking_403() {
         Booking booking = ownedBooking(user(5L, "CUSTOMER"));

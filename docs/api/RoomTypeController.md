@@ -5,7 +5,7 @@ Source: [RoomTypeController.java](../../src/main/java/com/Mini_OTA/rebuild/contr
 Spec: [RemakeRelationshipApi.md](../modules/Room/RemakeRelationshipApi.md) §1
 
 A room type belongs to **one hotel** (`room_types.hotel_id NOT NULL`, `UNIQUE(hotel_id, name)`).
-It holds the price, capacity, policies, description, thumbnail, images and ROOM-scope amenities.
+It holds the price, capacity, policies, description, thumbnail and ROOM-scope amenities.
 Physical rooms ([RoomController](RoomController.md)) point at a room type.
 
 Manager rules:
@@ -13,6 +13,8 @@ Manager rules:
   `averagePrice` in the body are ignored.
 - A caller with no hotel (or the system admin, hotel id 0) → `403`.
 - A room type of another hotel → `404`.
+- `price` in a response is `null` only for old types created before price moved here; their rooms cannot be booked
+  (`409` "Room type X has no price yet") until a manager sets one with `PUT`.
 - `Hotel.averagePrice` = AVG(room type price), recalculated on create, on a price change and on delete.
 
 ## Response — `ResRoomTypeDTO`
@@ -28,7 +30,6 @@ Manager rules:
   "cancellationPolicy": true,
   "description": "Phòng 35m², giường king, ban công",
   "thumbnail": "https://cdn.example.com/deluxe.jpg",
-  "images": ["https://cdn.example.com/1.jpg", "https://cdn.example.com/2.jpg"],
   "amenities": [{ "id": 3, "name": "Minibar", "icon": "minibar", "scope": "ROOM" }],
   "views": [{ "id": 1, "name": "View biển", "icon": "view-bien" }],
   "totalRooms": 5,
@@ -41,8 +42,8 @@ Manager rules:
 - `availableRooms`: only when `checkIn` + `checkOut` are sent to a public endpoint; otherwise `null`.
   Counts rooms with status `AVAILABLE` and no non-cancelled booking (status not `Cancelled` /
   `REFUND_PENDING` / `REFUNDED`) overlapping `[checkIn, checkOut)`.
-- `discounts`: always an array. Union of the active discount tags of the type's rooms (discounts are still
-  attached to rooms).
+- `discounts`: always an array. The active discount tags of the type: discounts that list it, plus discounts
+  that apply to the whole hotel.
 - No `hotel` / `rooms` back-references.
 
 ## `POST /api/manager/room-types`
@@ -59,7 +60,6 @@ Manager rules:
     "cancellationPolicy": true,
     "description": "Phòng 35m², giường king, ban công",
     "thumbnail": "https://cdn.example.com/deluxe.jpg",
-    "images": ["https://cdn.example.com/1.jpg", "https://cdn.example.com/2.jpg"],
     "amenityIds": [3, 4, 5]
   }
   ```
@@ -72,7 +72,6 @@ Manager rules:
   | allowSmoking / allowPets / cancellationPolicy | no | default `false` |
   | description | no | ≤ 2000 chars |
   | thumbnail | no | ≤ 500 chars |
-  | images | no | ≤ 20 items, each ≤ 500 chars (blank items dropped, duplicates removed) |
   | amenityIds | no | duplicates removed; each must exist with scope `ROOM`, else `400` naming the ids |
 - **Response:** `201`, `data`: `ResRoomTypeDTO`.
 - **Errors:** `400` validation (per-field messages), `400` bad amenity ids, `403` no hotel / no permission, `409` duplicate name.
@@ -80,16 +79,17 @@ Manager rules:
 ## `PUT /api/manager/room-types/{id}`
 
 - **Auth:** JWT + `ROOM_TYPE_UPDATE`
-- **Body:** same as create (full replace; `images` and `amenityIds` replace the existing sets).
+- **Body:** same as create (full replace; `amenityIds` replaces the existing set).
 - **Response:** `200`, `data`: `ResRoomTypeDTO`.
 - **Errors:** as create, plus `404` when the type is not in the caller's hotel.
 
 ## `DELETE /api/manager/room-types/{id}`
 
 - **Auth:** JWT + `ROOM_TYPE_DELETE`
-- **Response:** `200`, no body. Also deletes the type's images and its `ROOM_TYPE` thumbnail media.
-- **Errors:** `404` not in the caller's hotel; `409` when the type still has rooms and/or bookings
-  (`error` lists both reasons). Nothing is cascaded.
+- **Response:** `200`, no body. Also deletes the type's `ROOM_TYPE` thumbnail media.
+- **Errors:** `404` not in the caller's hotel; `409` when the type still has rooms, still has bookings and/or
+  is still used by a discount (`error` lists every reason). Nothing is cascaded; remove the type from the
+  discount first.
 
 ## `GET /api/manager/room-types`
 

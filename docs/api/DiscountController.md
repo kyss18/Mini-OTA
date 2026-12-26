@@ -13,8 +13,8 @@ Full business spec: [docs/modules/Discount/DISCOUNT_API.md](../modules/Discount/
 
 | Rule | Behavior |
 |---|---|
-| One discount | A name (the tag text), a value, a unit (`PERCENT` or `FIXED_AMOUNT`), a date range, a hotel, and a list of rooms. |
-| Rooms | `roomIds: []` applies the discount to **every room of the hotel**, including rooms created later. A non-empty list applies only to those rooms, and every room must belong to the hotel. |
+| One discount | A name (the tag text), a value, a unit (`PERCENT` or `FIXED_AMOUNT`), a date range, a hotel, and a list of room types. |
+| Room types | `roomTypeIds: []` applies the discount to **every room type of the hotel**, including room types created later. A non-empty list applies to every room of those types, and every room type must belong to the hotel. |
 | Dates | Counted **per night stayed**. Night `D` is discounted when `startDate <= D <= endDate`; both ends are included. The check-out day is not a night. |
 | Amount per night | `PERCENT` is `round(price × value / 100)`, rounded half-up to whole đồng. `FIXED_AMOUNT` is `min(value, price)`, so a night never goes below 0. |
 | Overlapping discounts | Only **one** discount applies per room per night: the one that saves the most. On a tie, the earlier `startDate` wins, then the smaller `id`. Discounts never stack, and overlapping date ranges are allowed. |
@@ -47,7 +47,7 @@ Every admin endpoint returns this shape inside the usual envelope `{statuscode, 
   "startDate": "2026-11-01",
   "endDate": "2026-11-30",
   "active": true,
-  "roomIds": [12, 13],
+  "roomTypeIds": [5, 6],
   "createdAt": "2026-10-15T08:30:00Z",
   "updatedAt": "2026-10-15T08:30:00Z",
   "createdBy": "owner@hotel.vn"
@@ -89,12 +89,12 @@ Every admin endpoint returns this shape inside the usual envelope `{statuscode, 
     "discountUnit": "PERCENT",
     "startDate": "2026-11-01",
     "endDate": "2026-11-30",
-    "roomIds": [12, 13],
+    "roomTypeIds": [5, 6],
     "active": true
   }
   ```
   - `hotelId` is required for an admin and ignored for owner/staff.
-  - `roomIds` is required; send `[]` for the whole hotel.
+  - `roomTypeIds` is required; send `[]` for the whole hotel.
   - `active` defaults to `true`.
 - **Response:** `201 Created`, `data`: the created Discount.
 
@@ -133,8 +133,8 @@ All of these return `400`. `error` is an **array of strings**, so several proble
 | Start or end date missing | `Start date is required` / `End date is required` |
 | `startDate > endDate` | `Start date must be before or equal to end date` |
 | Create with `endDate` before today | `End date must not be in the past` |
-| `roomIds` missing | `Room ids are required` |
-| A room from another hotel, or a room that doesn't exist | `Room 99 does not belong to this hotel` |
+| `roomTypeIds` missing | `Room type ids are required` |
+| A room type from another hotel, or one that doesn't exist | `Room type 99 does not belong to this hotel` |
 | PUT without `active` | `Active is required` |
 | Admin create with `hotelId` missing or `0` | `Hotel is required` |
 | Admin create with a hotel that doesn't exist | `This hotel is not exist` |
@@ -214,7 +214,7 @@ Payments always charge `payableAmount`:
 The ready-made collection is in [postman/Discount/](../../postman/Discount/). Import `Discount.postman_collection.json` and `Discount.postman_environment.json`, start the app on `:8080`, and run it. To test by hand instead:
 
 1. **Log in:** `POST /api/v1/auth/login` with `{"email":"admin@gmail.com","password":"123456"}`. Copy `data.access_token` and send it as `Authorization: Bearer <token>` on the admin endpoints.
-2. **Create a discount:** `POST /api/v1/discounts` with `hotelId`, a 20% `PERCENT` value and `roomIds: []`. Expect `201`, and save `data.id`.
+2. **Create a discount:** `POST /api/v1/discounts` with `hotelId`, a 20% `PERCENT` value and `roomTypeIds: []`. Expect `201`, and save `data.id`.
 3. **See the tag:** `GET /api/v1/rooms/{roomId}` for a room of that hotel. `discounts[]` contains your discount.
 4. **Book:** `POST /api/v1/bookings` covering the discounted nights. Check `subtotalAmount`, `discountAmount`, `payableAmount`, `rooms[].discounts[]` and `rooms[].nightly[]`.
 5. **Pay:** `POST /api/v1/payment/create-payment-intent` with `{"bookingId": <id>, "provider": "SEPAY"}`. The `amount` equals `payableAmount`.
@@ -223,7 +223,7 @@ The ready-made collection is in [postman/Discount/](../../postman/Discount/). Im
 
 ## Removed endpoints
 
-These old endpoints no longer exist. Rooms are now chosen with `roomIds` when you create or update a discount.
+These old endpoints no longer exist. Room types are now chosen with `roomTypeIds` when you create or update a discount.
 
 - `POST /api/v1/room/{id}/discounts` (attach a discount to a room)
 - `DELETE /api/v1/discounts` with a body (remove a discount from a room)

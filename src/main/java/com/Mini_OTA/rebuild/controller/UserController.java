@@ -17,7 +17,7 @@ import com.Mini_OTA.rebuild.domain.response.Users.ResUser;
 import com.Mini_OTA.rebuild.domain.response.Users.ResUserPaginate;
 import com.Mini_OTA.rebuild.service.PasswordResetService;
 import com.Mini_OTA.rebuild.service.PermissionService;
-import com.Mini_OTA.rebuild.service.UserService;
+import com.Mini_OTA.rebuild.service.crud.UserCrud;
 import com.Mini_OTA.rebuild.util.JwtUtils;
 import com.Mini_OTA.rebuild.util.annotate.ApiMessage;
 import jakarta.mail.MessagingException;
@@ -35,10 +35,10 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1")
 public class UserController {
-    private final UserService userService;
+    private final UserCrud userService;
     private final PasswordResetService passwordResetService;
     private final PermissionService permissionService;
-    public UserController(UserService userService, PasswordResetService passwordResetService, PermissionService permissionService) {
+    public UserController(UserCrud userService, PasswordResetService passwordResetService, PermissionService permissionService) {
         this.userService = userService;
         this.passwordResetService = passwordResetService;
         this.permissionService = permissionService;
@@ -48,7 +48,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("Create user")
     public ResponseEntity<ResUser> users(@Valid  @RequestBody ReqCreateUserDTO reqCreateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.create_user(reqCreateUserDTO));
+        return ResponseEntity.ok(this.userService.create(reqCreateUserDTO));
     }
    
     @GetMapping("/users/me")
@@ -57,11 +57,9 @@ public class UserController {
     @ApiMessage("Get my profile")
     public ResponseEntity<ResUser> getMe() throws ExceptMessage {
         Long id = JwtUtils.getIdUserLogin();
-        return ResponseEntity.ok(this.userService.fetch_id(id));
+        return ResponseEntity.ok(this.userService.findById(id));
     }
 
-    // /api/v1/users/** is public in SecurityConfig, so isAuthenticated() is what
-    // enforces the Bearer token here.
     @GetMapping("/users/me/permissions")
     @PreAuthorize("isAuthenticated()")
     @ResponseBody
@@ -81,8 +79,6 @@ public class UserController {
         return ResponseEntity.ok(userService.fetch_all(specification,pageable));
     }
 
-//Update user
-   
     @PutMapping("/users/me/local")
     @PreAuthorize("hasAuthority('USER_UPDATE_OWN')")
     @ResponseBody
@@ -96,7 +92,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("update a user")
     public ResponseEntity<ResUser> updateOauth(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO.getId(), reqUpdateUserDTO));
     }
 
     @PutMapping("/users/me/password")
@@ -104,7 +100,7 @@ public class UserController {
     @ResponseBody
     @ApiMessage("update a user password")
     public ResponseEntity<ResUser> updatePassword(@Valid @RequestBody ReqUpdateUserDTO reqUpdateUserDTO) throws ExceptMessage {
-        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO));
+        return ResponseEntity.ok(this.userService.update(reqUpdateUserDTO.getId(), reqUpdateUserDTO));
     }
 
     @PostMapping("/users/me/password-change-request")
@@ -116,8 +112,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    // Admin-forced flow: the user (still logged in, blocked by PasswordChangeRequiredFilter) opens a
-    // one-time session here. /api/v1/users/** is public, so isAuthenticated() enforces the Bearer token.
     @PostMapping("/users/me/password-change-session")
     @PreAuthorize("isAuthenticated()")
     @ResponseBody
@@ -126,8 +120,6 @@ public class UserController {
         return ResponseEntity.ok(this.passwordResetService.createForcedChangeSession());
     }
 
-    // Authenticated by the reset token from the email link, not a Bearer token
-    // (/api/v1/users/** is in SecurityConfig.PUBLIC_ENDPOINTS).
     @PostMapping("/users/me/password-change")
     @ResponseBody
     @ApiMessage("Password changed successfully")
@@ -136,7 +128,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    // Admin-forced change, authenticated by the one-time sessionId from /users/me/password-change-session.
     @PostMapping("/users/me/password-change-forced")
     @ResponseBody
     @ApiMessage("Password changed successfully")
@@ -145,8 +136,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    //Admin
-    // force selected users to change their password
     @PostMapping("/users/password-change-requirement")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
@@ -155,7 +144,6 @@ public class UserController {
         this.userService.require_password_change(req);
         return ResponseEntity.ok().build();
     }
-    // reset password user
     @PutMapping("/admin/users/{userId}/password")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
@@ -163,7 +151,6 @@ public class UserController {
     public User resetPassword(@PathVariable Long userId, @Valid @RequestBody ReqUpdateUserDTO req) {
         return null;
     }
-    //update Admin
     @PutMapping("/admin/users/{userId}")
     @PreAuthorize("hasAuthority('USER_UPDATE_ALL')")
     @ResponseBody
@@ -171,7 +158,6 @@ public class UserController {
     public ResponseEntity<ResUser> updateAll(@PathVariable Long userId, @Valid @RequestBody ReqUpdateAllLocalDTO req) throws NotFound, ExceptMessage {
         return ResponseEntity.ok(this.userService.update_All(userId, req));
     }
-    //get all user
     @GetMapping("/admin/users")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody
@@ -180,7 +166,6 @@ public class UserController {
         return ResponseEntity.ok(userService.searchUsers(req, pageable));
     }
 
-    // Distinct email domains for the admin filter dropdown.
     @GetMapping("/admin/users/email-domains")
     @PreAuthorize("hasAuthority('USER_READ_ALL')")
     @ResponseBody

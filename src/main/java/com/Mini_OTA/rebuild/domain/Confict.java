@@ -1,23 +1,15 @@
 package com.Mini_OTA.rebuild.domain;
 
+import com.Mini_OTA.rebuild.error.exception.ConflictException;
+
 import java.util.List;
 
-public class Confict extends RuntimeException {
-    private List<String> errors;
+public class Confict extends ConflictException {
     public Confict(List<String> errors) {
-        super();
-        this.errors = errors;
+        super(errors, "Call API success");
     }
+
     public Confict(String error) {
-
-        super(error);
-
-        this.errors = List.of(error);
-
-    }
-    public List<String> getErrors() {
-
-        return errors;
-
+        super(error, "Call API success");
     }
 }

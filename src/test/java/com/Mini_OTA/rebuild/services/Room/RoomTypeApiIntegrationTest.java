@@ -13,9 +13,6 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// RemakeRelationshipApi.md mục 1 (RoomType) + RemakeRelationShipTest.md mục 6:
-// mọi quy tắc trong bảng field, 409 trùng tên, 404 khác hotel, 400 sai scope,
-// hotelId trong body bị bỏ qua, averagePrice, response DTO.
 @Tag("mysql")
 class RoomTypeApiIntegrationTest extends RoomFixture {
 
@@ -32,16 +29,14 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         return m;
     }
 
-    // ------------------------------------------------------------------ create
-
     @Test
     void create_shouldReturn201_withFullDto_andHotelFromLoggedInManager() throws Exception {
         JsonNode d = createType(managerA, fullBody("Deluxe"));
 
         assertEquals(uname("Deluxe"), d.get("name").asText());
-        assertNull(d.get("price"), "price lives on Room");
-        assertNull(d.get("images"), "images live on Room");
-        assertTrue(d.get("minPrice").isNull(), "no rooms yet -> minPrice null");
+        assertMoney("1000000", d.get("price"), "price");
+        assertNull(d.get("minPrice"));
+        assertNull(d.get("images"));
         assertEquals(2, d.get("capacity").asInt());
         assertTrue(d.get("allowSmoking").asBoolean());
         assertFalse(d.get("allowPets").asBoolean());
@@ -68,7 +63,6 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         body.put("hotelId", hotelB.getId());
         body.put("id", 999999);
         body.put("averagePrice", 1);
-        body.put("price", 1);
         body.put("images", List.of("https://example.com/x.jpg"));
         body.put("createdBy", "hacker");
 
@@ -78,7 +72,7 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertEquals(hotelA.getId(),
                 count("SELECT hotel_id FROM room_types WHERE id = ?", d.get("id").asLong()));
         assertEquals(0, count("SELECT COUNT(*) FROM room_types WHERE hotel_id = ?", hotelB.getId()));
-        assertNull(averagePrice(hotelA), "room type has no price -> averagePrice untouched");
+        assertMoney("1000000", JSON.valueToTree(averagePrice(hotelA)), "averagePrice from type prices, not from the body");
         assertNull(d.get("images"));
     }
 
@@ -108,7 +102,20 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         Resp r = post(URL, managerA, new LinkedHashMap<>());
         assertBadRequest(r, "name is required");
         assertBadRequest(r, "capacity is required");
-        assertFalse(r.raw().contains("price is required"), "price is not a room type field: " + r.raw());
+        assertBadRequest(r, "price is required");
+    }
+
+    @Test
+    void create_shouldReturn400_whenPriceZeroNegativeOrTooManyDecimals() throws Exception {
+        Map<String, Object> body = typeBody("Price", 2);
+        body.put("price", 0);
+        assertBadRequest(post(URL, managerA, body), "price must be greater than 0");
+        body.put("price", -1);
+        assertBadRequest(post(URL, managerA, body), "price must be greater than 0");
+        body.put("price", new BigDecimal("100.123"));
+        assertBadRequest(post(URL, managerA, body), "price must have at most 2 decimal places");
+        body.put("price", new BigDecimal("100.12"));
+        assertMoney("100.12", createType(managerA, body).get("price"), "price");
     }
 
     @Test
@@ -160,8 +167,6 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertEquals(1, count("SELECT COUNT(*) FROM room_types WHERE hotel_id = ?", hotelA.getId()));
     }
 
-    // Collation MySQL (utf8mb4_0900_ai_ci) coi "Phong Doi" và "Phòng Đôi" là
-    // trùng ở UNIQUE(hotel_id, name) -> API phải trả 409, không được 500.
     @Test
     void create_shouldReturn409_notServerError_whenNameDiffersOnlyByAccents() throws Exception {
         createType(managerA, typeBody("Phong Doi", 2));
@@ -201,14 +206,22 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
     }
 
     @Test
-    void create_shouldNotChangeAveragePrice() throws Exception {
+    void averagePrice_followsRoomTypePrices_onCreateUpdateDelete() throws Exception {
         assertNull(averagePrice(hotelA));
-        createType(managerA, typeBody("T1", 2));
-        createType(managerA, typeBody("T2", 2));
-        assertNull(averagePrice(hotelA), "averagePrice = AVG(Room.price), room types have no price");
-    }
+        long t1 = createType(managerA, typeBody("T1", 2)).get("id").asLong();
+        Map<String, Object> second = typeBody("T2", 2);
+        second.put("price", 2000000);
+        long t2 = createType(managerA, second).get("id").asLong();
+        assertEquals(0, new BigDecimal("1500000").compareTo(averagePrice(hotelA)));
 
-    // ------------------------------------------------------------------ security
+        second.put("price", 4000000);
+        assertStatus(200, put(URL + "/" + t2, managerA, second));
+        assertEquals(0, new BigDecimal("2500000").compareTo(averagePrice(hotelA)));
+
+        assertStatus(200, delete(URL + "/" + t1, managerA));
+        assertEquals(0, new BigDecimal("4000000").compareTo(averagePrice(hotelA)));
+        assertNull(averagePrice(hotelB), "other hotel untouched");
+    }
 
     @Test
     void managerEndpoints_shouldReturn401_whenAnonymous() throws Exception {
@@ -229,8 +242,6 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertStatus(403, get(URL, noHotel));
         assertStatus(403, post(URL, admin, typeBody("Admin", 2)));
     }
-
-    // ------------------------------------------------------------------ update
 
     @Test
     void update_shouldReplaceAllFields_andAmenities() throws Exception {
@@ -302,15 +313,13 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertEquals(hotelA.getId(), count("SELECT hotel_id FROM room_types WHERE id = ?", id));
     }
 
-    // ------------------------------------------------------------------ delete
-
     @Test
     void delete_emptyRoomType_shouldDelete() throws Exception {
         long id = createType(managerA, fullBody("Deluxe")).get("id").asLong();
         assertStatus(200, delete(URL + "/" + id, managerA));
         assertEquals(0, count("SELECT COUNT(*) FROM room_types WHERE id = ?", id));
         assertEquals(0, count("SELECT COUNT(*) FROM room_type_amenities WHERE room_type_id = ?", id));
-        assertNull(averagePrice(hotelA), "no room -> averagePrice null, not 0");
+        assertNull(averagePrice(hotelA), "no room type -> averagePrice null, not 0");
     }
 
     @Test
@@ -346,8 +355,6 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertStatus(403, delete(URL + "/" + id, readOnlyA));
     }
 
-    // ------------------------------------------------------------------ manager reads
-
     @Test
     void managerList_shouldReturnOnlyOwnHotelTypes() throws Exception {
         long a = createType(managerA, typeBody("A", 2)).get("id").asLong();
@@ -365,8 +372,6 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertEquals(expected, r.status(), why + ": " + r);
     }
 
-    // ------------------------------------------------------------------ public
-
     @Test
     void publicList_shouldReturnDtos_withAggregatedViews_availability_andDiscountsArray() throws Exception {
         RoomType deluxe = newType(hotelA, "Deluxe", "1500000", roomWifi, roomMinibar);
@@ -378,8 +383,8 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
 
         LocalDate in = LocalDate.now().plusDays(20);
         LocalDate out = in.plusDays(2);
-        newBooking(r101, in.minusDays(1), in.plusDays(1), PaymentStatus.Completed); // overlaps -> busy
-        newBooking(r102, in.minusDays(2), in, PaymentStatus.Completed);             // ends on checkIn -> free
+        newBooking(r101, in.minusDays(1), in.plusDays(1), PaymentStatus.Completed);
+        newBooking(r102, in.minusDays(2), in, PaymentStatus.Completed);
 
         Resp r = get("/api/v1/hotels/" + hotelA.getId() + "/room-types", null,
                 Map.of("checkIn", in.toString(), "checkOut", out.toString()));
@@ -408,12 +413,11 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
     void publicList_withoutDates_hasNullAvailableRooms_andIsPublic() throws Exception {
         RoomType deluxe = newType(hotelA, "Deluxe", "1500000");
         newRoom(deluxe, "101");
-        Room cheap = newRoom(deluxe, "102");
-        jdbc.update("UPDATE rooms SET price = 900000 WHERE id = ?", cheap.getId());
+        newRoom(deluxe, "102");
         Resp r = get("/api/v1/hotels/" + hotelA.getId() + "/room-types", null);
         assertStatus(200, r);
         assertTrue(r.data().get(0).get("availableRooms").isNull());
-        assertMoney("900000", r.data().get(0).get("minPrice"), "minPrice = lowest room price of the type");
+        assertMoney("1500000", r.data().get(0).get("price"), "price");
         assertEquals(2, r.data().get(0).get("totalRooms").asLong());
     }
 
@@ -460,8 +464,10 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         RoomType deluxe = newType(hotelA, "Deluxe", "1500000");
         Room room = newRoom(deluxe, "101", seaView);
         assertStatus(200, put("/api/manager/hotel/amenities", managerA, Map.of("amenityIds", List.of(hotelPool.getId()))));
-        // Tạo phòng qua API -> tính lại averagePrice trên MỌI phòng của hotel: AVG(1500000, 500000).
-        assertStatus(201, post("/api/manager/rooms", managerA, roomBody("102", deluxe.getId(), 500000)));
+        Map<String, Object> budget = typeBody("Budget", 2);
+        budget.put("price", 500000);
+        createType(managerA, budget);
+        assertStatus(201, post("/api/manager/rooms", managerA, roomBody("102", deluxe.getId())));
 
         Resp r = get("/api/v1/hotels/" + hotelA.getId(), null);
         assertStatus(200, r);
@@ -478,10 +484,9 @@ class RoomTypeApiIntegrationTest extends RoomFixture {
         assertEquals(uname("Deluxe"), rr.get("roomType").get("name").asText());
         assertEquals(List.of(seaView.getId()), ids(rr.get("views")));
         assertTrue(rr.get("discounts").isArray(), "rooms shown to guests carry discount tags: " + rr);
-        assertMoney("1500000", rr.get("price"), "room price");
+        assertMoney("1500000", rr.get("roomType").get("price"), "roomType.price");
         assertNull(rr.get("hotel"));
         assertEquals(List.of(hotelPool.getId()), ids(r.data().get("amenities")));
-        // averagePrice = AVG of every Room of the hotel (recalculated on room create).
         assertEquals(0, new BigDecimal("1000000").compareTo(new BigDecimal(r.data().get("averagePrice").asText())));
     }
 }

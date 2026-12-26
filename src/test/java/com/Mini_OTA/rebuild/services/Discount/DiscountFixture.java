@@ -46,21 +46,6 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// Shared fixture for docs/modules/Discount/DiscountTest.md.
-//
-// Runs on the REAL MySQL (application.properties / .env) through MockMvc with
-// real JWTs (JwtUtils.createAccessToken), so the security filter chain,
-// @PreAuthorize, Global_exception and FormatResponse all run. No
-// @Transactional: every request commits, everything created is deleted in
-// @AfterEach (and leftovers of crashed runs in @BeforeEach).
-//
-// Fresh per test:
-//   Hotel A: A1 (1,000,000/night), A2 (500,000/night)   Hotel B: B1 (1,000,000/night)
-//   admin   (hotel 0, all DISCOUNT_*)        ownerA (hotel A, all DISCOUNT_*)
-//   staffB  (hotel B, all DISCOUNT_*)        customer (no hotel; BOOKING_READ_OWN, WISHLIST_*)
-//   noRead / noCreate / noUpdate / noDelete (hotel A, all DISCOUNT_* but one)
-//   D = today(Asia/Ho_Chi_Minh) + 30
-// Boots the whole app (MySQL, Redis, env secrets) — skipped in CI (-PunitOnly).
 @Tag("mysql")
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -135,8 +120,6 @@ abstract class DiscountFixture {
         return ALL_DISCOUNT.stream().filter(p -> !p.equals(perm)).toArray(String[]::new);
     }
 
-    // ------------------------------------------------------------------ cleanup
-
     private void purgeLeftovers() {
         List<Long> hotels = jdbc.queryForList("SELECT id FROM hotels WHERE name LIKE 'DSCIT\\_%'", Long.class);
         List<Long> users = jdbc.queryForList("SELECT id FROM users WHERE email LIKE 'dscit.%'", Long.class);
@@ -174,12 +157,11 @@ abstract class DiscountFixture {
                     String d = in(discounts);
                     jdbc.update("UPDATE booking_room_discounts SET discount_id = NULL WHERE discount_id IN (" + d + ")");
                     jdbc.update("UPDATE booking_rooms SET discount_id = NULL WHERE discount_id IN (" + d + ")");
-                    jdbc.update("DELETE FROM discount_rooms WHERE discount_id IN (" + d + ")");
+                    jdbc.update("DELETE FROM discount_room_types WHERE discount_id IN (" + d + ")");
                     jdbc.update("DELETE FROM discounts WHERE discountid IN (" + d + ")");
                 }
             }
             if (!rooms.isEmpty()) {
-                jdbc.update("DELETE FROM discount_rooms WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM wishlists WHERE room_id IN (" + in(rooms) + ")");
             }
             if (!users.isEmpty()) {
@@ -193,7 +175,6 @@ abstract class DiscountFixture {
                 jdbc.update("DELETE FROM roles WHERE roleid IN (" + in(roles) + ")");
             }
             if (!rooms.isEmpty()) {
-                jdbc.update("DELETE FROM room_images WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM room_views WHERE room_id IN (" + in(rooms) + ")");
                 jdbc.update("DELETE FROM rooms WHERE id IN (" + in(rooms) + ")");
             }
@@ -211,8 +192,6 @@ abstract class DiscountFixture {
         return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
-    // ------------------------------------------------------------------ builders
-
     protected Hotel newHotel(String label) {
         Hotel hotel = new Hotel();
         hotel.setName(PREFIX + tag + "_Hotel_" + label);
@@ -222,10 +201,10 @@ abstract class DiscountFixture {
         return hotel;
     }
 
-    // Mỗi phòng fixture có 1 RoomType riêng, cùng hotel; giá/đêm nằm ở Room.
     protected Room newRoom(Hotel hotel, String label, String price) {
         RoomType type = new RoomType();
         type.setName(PREFIX + tag + "_" + label);
+        type.setPrice(new BigDecimal(price));
         type.setCapacity(2);
         type.setThumbnail("https://example.com/dscit.jpg");
         type.setDescription("discount integration test room type");
@@ -239,7 +218,6 @@ abstract class DiscountFixture {
         room.setRoomNumber(label);
         room.setRoomType(type);
         room.setHotel(hotel);
-        room.setPrice(new BigDecimal(price));
         return roomRepository.save(room);
     }
 
@@ -279,7 +257,6 @@ abstract class DiscountFixture {
         return saved;
     }
 
-    // Expired discounts can't go through POST (endDate in the past) -> insert directly.
     protected Discounts insertDiscount(Hotel hotel, String name, DiscountUnit unit, String value,
                                        LocalDate start, LocalDate end, boolean active, Room... rooms) {
         Discounts d = new Discounts();
@@ -290,11 +267,9 @@ abstract class DiscountFixture {
         d.setStartDate(start);
         d.setEndDate(end);
         d.setActive(active);
-        d.setRooms(new HashSet<>(Arrays.asList(rooms)));
+        d.setRoomTypes(new HashSet<>(Arrays.stream(rooms).map(Room::getRoomType).toList()));
         return discountRepository.save(d);
     }
-
-    // ------------------------------------------------------------------ HTTP
 
     record Resp(int status, JsonNode body, String raw) {
         JsonNode data() {
@@ -353,15 +328,12 @@ abstract class DiscountFixture {
         return send(HttpMethod.DELETE, url, as, null, null);
     }
 
-    // ------------------------------------------------------------------ discount API helpers
-
     protected String uname(String label) {
         return PREFIX + tag + " " + label;
     }
 
-    // Body for POST/PUT. hotelId may be null (omitted).
     protected Map<String, Object> body(Long hotelId, String name, Object value, String unit,
-                                       LocalDate start, LocalDate end, List<Long> roomIds, Boolean active) {
+                                       LocalDate start, LocalDate end, List<Long> roomTypeIds, Boolean active) {
         Map<String, Object> m = new LinkedHashMap<>();
         if (hotelId != null) m.put("hotelId", hotelId);
         m.put("name", name);
@@ -369,24 +341,27 @@ abstract class DiscountFixture {
         m.put("discountUnit", unit);
         m.put("startDate", start == null ? null : start.toString());
         m.put("endDate", end == null ? null : end.toString());
-        m.put("roomIds", roomIds);
+        m.put("roomTypeIds", roomTypeIds);
         m.put("active", active);
         return m;
     }
 
     protected Map<String, Object> percent(Hotel hotel, String label, int value, LocalDate start, LocalDate end, Room... rooms) {
-        return body(hotel.getId(), uname(label), value, "PERCENT", start, end, ids(rooms), true);
+        return body(hotel.getId(), uname(label), value, "PERCENT", start, end, roomTypeIds(rooms), true);
     }
 
     protected Map<String, Object> fixed(Hotel hotel, String label, long value, LocalDate start, LocalDate end, Room... rooms) {
-        return body(hotel.getId(), uname(label), value, "FIXED_AMOUNT", start, end, ids(rooms), true);
+        return body(hotel.getId(), uname(label), value, "FIXED_AMOUNT", start, end, roomTypeIds(rooms), true);
+    }
+
+    protected static List<Long> roomTypeIds(Room... rooms) {
+        return Arrays.stream(rooms).map(room -> room.getRoomType().getId()).toList();
     }
 
     protected static List<Long> ids(Room... rooms) {
         return Arrays.stream(rooms).map(Room::getId).toList();
     }
 
-    // POST as admin, expect 201, return the id.
     protected long create(Map<String, Object> body) throws Exception {
         return create(admin, body);
     }
@@ -401,9 +376,6 @@ abstract class DiscountFixture {
         return put("/api/v1/discounts/" + id, as, body);
     }
 
-    // ------------------------------------------------------------------ booking helpers
-
-    // POST /bookings as `as` (null = guest). Expects 201 and returns data.
     protected JsonNode book(User as, LocalDate checkIn, LocalDate checkOut, Room... rooms) throws Exception {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("roomIds", ids(rooms));
@@ -438,9 +410,6 @@ abstract class DiscountFixture {
         return r.data();
     }
 
-    // ------------------------------------------------------------------ payment helpers
-
-    // POST /payment/create-payment-intent as the booking owner (customer).
     protected Resp createPayment(long bookingId, String provider) throws Exception {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("bookingId", bookingId);
@@ -451,8 +420,6 @@ abstract class DiscountFixture {
     record StripeCall(Resp response, com.stripe.param.PaymentIntentCreateParams params) {
     }
 
-    // Stripe SDK is mocked at the narrowest point the gateway uses: the static
-    // PaymentIntent.create(params, options). Returns the params the gateway sent.
     protected StripeCall createStripePayment(long bookingId) throws Exception {
         com.stripe.model.PaymentIntent intent = new com.stripe.model.PaymentIntent();
         intent.setId("pi_dscit_" + UUID.randomUUID().toString().replace("-", ""));
@@ -472,7 +439,6 @@ abstract class DiscountFixture {
         }
     }
 
-    // Stripe: PaymentIntent.amount must equal payableAmount in VND, currency vnd.
     protected void assertStripeAmount(long bookingId, long expectedVnd) throws Exception {
         StripeCall call = createStripePayment(bookingId);
         assertEquals(200, call.response().status(), call.response().toString());
@@ -481,7 +447,6 @@ abstract class DiscountFixture {
                 "PaymentIntent.amount must be payableAmount in VND");
     }
 
-    // SePay: provider SEPAY, response amount and QR amount = expected.
     protected void assertSePayAmount(long bookingId, String expected) throws Exception {
         Resp r = createPayment(bookingId, "SEPAY");
         assertEquals(200, r.status(), r.toString());
@@ -492,8 +457,6 @@ abstract class DiscountFixture {
         assertTrue(qr.contains("amount=" + new BigDecimal(expected).toBigIntegerExact() + "&")
                 || qr.endsWith("amount=" + new BigDecimal(expected).toBigIntegerExact()), "QR amount wrong: " + qr);
     }
-
-    // ------------------------------------------------------------------ assertions
 
     static BigDecimal money(JsonNode node) {
         assertNotNull(node, "money field missing");
@@ -513,7 +476,6 @@ abstract class DiscountFixture {
                 what + ": expected " + expected + " but was " + actual.toPlainString());
     }
 
-    // subtotal / discount / payable on a booking response.
     static void assertTotals(JsonNode booking, String subtotal, String discount, String payable) {
         assertAll("booking totals " + booking,
                 () -> assertMoney(subtotal, booking.get("subtotalAmount"), "subtotalAmount"),
@@ -552,9 +514,6 @@ abstract class DiscountFixture {
                 () -> assertMoney(amount, d.get("amount"), "amount"));
     }
 
-    // ------------------------------------------------------------------ DB state (committed)
-
-    // Full persisted state of a discount, for "unchanged" assertions.
     protected String dbState(long discountId) {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT hotel_id, name, discount_value, discount_unit, start_date, end_date, active, updated_at "
@@ -562,9 +521,9 @@ abstract class DiscountFixture {
         if (rows.isEmpty()) {
             return "<deleted>";
         }
-        List<Long> rooms = jdbc.queryForList(
-                "SELECT room_id FROM discount_rooms WHERE discount_id = ? ORDER BY room_id", Long.class, discountId);
-        return new TreeMap<>(rows.get(0)) + " rooms=" + rooms;
+        List<Long> roomTypes = jdbc.queryForList(
+                "SELECT room_type_id FROM discount_room_types WHERE discount_id = ? ORDER BY room_type_id", Long.class, discountId);
+        return new TreeMap<>(rows.get(0)) + " roomTypes=" + roomTypes;
     }
 
     protected boolean discountExists(long id) {

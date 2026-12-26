@@ -19,15 +19,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
 
-// Room calendar (docs/modules/Booking/RoomCalendar.md section 2). Write methods
-// join the caller's transaction (REQUIRED).
-//
-// Lock order (MySQL REPEATABLE READ, avoids deadlocks): booking row (when the
-// caller already holds it) -> rooms (RoomRepository.findAllByIdForUpdate, ordered
-// by id, same as BookingService.createLocked) -> room_calendar rows. confirm /
-// reopen / release lock the booking's rooms themselves, so every caller follows it.
-// No DML here uses a subquery: those would be locking reads on booking_rooms /
-// bookings taken outside that order.
 @Service
 public class RoomCalendarService {
     private final RoomCalendarRepository roomCalendarRepository;
@@ -38,9 +29,6 @@ public class RoomCalendarService {
         this.roomRepository = roomRepository;
     }
 
-    // One row per room x night in [checkIn, checkOut), in (room_id, night_date)
-    // order. Pending holds until expirationTime; any other status holds firmly.
-    // Caller (createLocked) already holds the room locks.
     @Transactional
     public void hold(Booking booking) {
         LocalDateTime expiresAt = booking.getPaymentStatus() == PaymentStatus.Pending
@@ -70,8 +58,6 @@ public class RoomCalendarService {
         }
     }
 
-    // true = every night of every room is still there (now held firmly);
-    // false = some night was reclaimed by another booking.
     @Transactional
     public boolean confirm(Booking booking) {
         List<Long> bookingRoomIds = lockRoomsOf(booking);
@@ -87,9 +73,6 @@ public class RoomCalendarService {
         }
     }
 
-    // Two steps, no locking subquery: a plain SELECT finds the expired rows, then
-    // each one is deleted by primary key. Safe because the caller (createLocked)
-    // already holds the locks of these rooms. Returns the number of rows deleted.
     @Transactional
     public int reclaimExpired(Collection<Long> roomIds, LocalDate checkIn, LocalDate checkOut, LocalDateTime now) {
         if (roomIds == null || roomIds.isEmpty()) {
@@ -109,8 +92,6 @@ public class RoomCalendarService {
         return this.roomCalendarRepository.findActive(roomIds, from, to, now);
     }
 
-    // Locks the booking's rooms (ordered by id, like createLocked) and returns
-    // its booking_room ids, collected in Java.
     private List<Long> lockRoomsOf(Booking booking) {
         List<Long> bookingRoomIds = new ArrayList<>();
         TreeSet<Long> roomIds = new TreeSet<>();

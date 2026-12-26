@@ -29,7 +29,6 @@ import java.util.Objects;
 @Service
 public class StripePayment  implements PaymentGateWay {
     private static final Logger log = LoggerFactory.getLogger(StripePayment.class);
-    // StripePaymentService.verify matches the intent against these 2 values.
     public static final String CURRENCY = "vnd";
 
     private final UserRepository userRepository;
@@ -46,7 +45,6 @@ public class StripePayment  implements PaymentGateWay {
         this.bookingRepository = bookingRepository;
     }
 
-    // VND là zero-decimal currency trên Stripe: gửi đúng số đồng, KHÔNG nhân 100.
     public static Long toStripeAmount(BigDecimal amount) {
         return amount.setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
     }
@@ -62,8 +60,6 @@ public class StripePayment  implements PaymentGateWay {
             String paymentMethodId,
             boolean saveCard
     ) throws StripeException {
-        // Booking giảm hết tiền (payableAmount = 0) đã được xác nhận lúc tạo,
-        // không tạo phiên thanh toán.
         BigDecimal payable = booking.resolvePayableAmount();
         if (payable == null || payable.signum() <= 0) {
             throw new ExceptionMessageArrayList(List.of("This booking has nothing to pay"));
@@ -82,20 +78,10 @@ public class StripePayment  implements PaymentGateWay {
         );
     }
 
-    // Booking has no intent yet -> create a "base" intent (amount/currency/metadata only).
-    // Idempotency key is fixed per booking: endpoint spam / concurrent requests
-    // all get back the SAME intent from Stripe (within 24h), so no extra client
-    // secrets show up on the dashboard. paymentMethodId/saveCard are applied
-    // afterwards via update because they change between calls (same key +
-    // different params makes Stripe return an error).
     private PaymentIntent createOrReuseBaseIntent(Booking booking) throws StripeException {
         PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
-                // Số tiền phải trả sau giảm giá (docs/modules/Discount/DISCOUNT_API.md
-                // mục 6) — StripePaymentService.verify so đúng cùng số này.
                 .setAmount(toStripeAmount(booking.resolvePayableAmount()))
                 .setCurrency(CURRENCY)
-                // Manual capture: the amount_capturable_updated webhook
-                // captures the funds (see docs/modules/Payment/Stripe/Webhook.md).
                 .setCaptureMethod(PaymentIntentCreateParams.CaptureMethod.MANUAL)
                 .putMetadata("bookingId", booking.getId().toString())
                 .setAutomaticPaymentMethods(
@@ -110,12 +96,9 @@ public class StripePayment  implements PaymentGateWay {
                 .build();
         PaymentIntent paymentIntent = PaymentIntent.create(params, options);
 
-        // Store the intent id so cron/webhook can find the right booking. A failure
-        // here is still recoverable via metadata.bookingId (StripePaymentService.findByBookingId).
         if (captureTransactionService.adoptPaymentIntentId(booking.getId(), paymentIntent.getId())) {
             return paymentIntent;
         }
-        // Booking is already linked to another intent -> use that one, never return 2 client secrets.
         String storedId = bookingRepository.findById(booking.getId())
                 .map(Booking::getStripePaymentId)
                 .orElseThrow(() -> new IllegalStateException("Booking not found"));
@@ -124,7 +107,6 @@ public class StripePayment  implements PaymentGateWay {
         return PaymentIntent.retrieve(storedId);
     }
 
-    // Only an intent that is not yet authorized can change card / saveCard.
     private void assertUpdatable(PaymentIntent paymentIntent) {
         switch (paymentIntent.getStatus()) {
             case "requires_payment_method", "requires_confirmation", "requires_action" -> {
@@ -135,26 +117,20 @@ public class StripePayment  implements PaymentGateWay {
         }
     }
 
-    // Apply the current call's choices to the intent. If nothing changed, skip
-    // the Stripe call (endpoint spam only costs 1 retrieve).
     private PaymentIntent applyPaymentOptions(PaymentIntent paymentIntent, String paymentMethodId, boolean saveCard)
             throws StripeException {
         String customerId = null;
         String targetPaymentMethod = null;
         String targetSetupFutureUsage = null;
 
-        // CASE 1: User picked a saved card
         if (paymentMethodId != null && !paymentMethodId.isBlank()) {
             customerId = requireOwnedPaymentMethod(paymentMethodId);
             targetPaymentMethod = paymentMethodId;
         }
-        // CASE 2: New card + saveCard -> attach Customer + save the card after a
-        // successful payment. Stripe.js provides the card on confirmCardPayment().
         else if (saveCard) {
             customerId = stripeService.getOrCreateCustomer();
             targetSetupFutureUsage = "off_session";
         }
-        // CASE 3: New card, not saved -> clear the previous call's choices (if any).
 
         boolean customerChanged = customerId != null && !customerId.equals(paymentIntent.getCustomer());
         boolean paymentMethodChanged = !Objects.equals(targetPaymentMethod, paymentIntent.getPaymentMethod());
@@ -184,7 +160,6 @@ public class StripePayment  implements PaymentGateWay {
         return paymentIntent.update(builder.build());
     }
 
-    // Returns the logged-in user's stripeCustomerId if the paymentMethod belongs to them.
     private String requireOwnedPaymentMethod(String paymentMethodId) throws StripeException {
         Long userId = JwtUtils.getIdUserLogin();
         User user = userRepository.findById(userId)

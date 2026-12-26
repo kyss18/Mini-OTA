@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// Builds the authorities for a verified JWT. Reads auth:user:{id} -> roleId, then auth:role:{roleId}
-// -> permission names, both from Redis (DB only on a cache miss, see AuthCacheService).
 @Component
 public class CustomJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
     private final AuthCacheService authCacheService;
@@ -29,7 +27,6 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
         Map<String, Object> userClaim = value.getClaim("user");
         Long id = Long.valueOf(userClaim.get("id").toString());
 
-        // Unknown user -> no authorities (same as before: the old query returned an empty set).
         Set<String> permissions = authCacheService.getUser(id)
                 .map(AuthUserSnapshot::roleId)
                 .map(authCacheService::getRolePermissions)

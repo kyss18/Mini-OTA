@@ -7,8 +7,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
-// Body của PUT /api/manager/hotel/amenities — thay TOÀN BỘ tiện nghi của hotel
-// đang quản lý. Chỉ nhận tiện nghi scope = HOTEL. null/[] = xoá hết.
 @Getter
 public class ReqHotelAmenitiesDTO {
     private List<Long> amenityIds = new ArrayList<>();

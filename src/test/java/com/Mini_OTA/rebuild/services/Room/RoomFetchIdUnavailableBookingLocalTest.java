@@ -36,10 +36,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Mockito thuần — stub RoomCalendarService.findActive (đọc room_calendar trong
-// [minDate, maxDate)) nên test này chỉ kiểm tra phần tính window + gộp đêm liên
-// tiếp thành khoảng của RoomService.fetch_id. Query thật nằm ở
-// RoomFetchIdUnavailableBookingIntegrationTest.
 @ExtendWith(MockitoExtension.class)
 public class RoomFetchIdUnavailableBookingLocalTest {
     @Mock
@@ -56,7 +52,6 @@ public class RoomFetchIdUnavailableBookingLocalTest {
     private RoomService roomService;
 
     private Room roomWithId(Long id) {
-        // roomType NOT NULL trong DB — fetch_id map luôn loại phòng của phòng.
         RoomType type = new RoomType();
         type.setId(100L + id);
         type.setName("Deluxe");
@@ -67,7 +62,6 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         return room;
     }
 
-    // Các dòng lịch (1 dòng / đêm) của phòng cho khoảng [from, to).
     private List<RoomCalendar> nights(Long roomId, LocalDate from, LocalDate to) {
         List<RoomCalendar> rows = new ArrayList<>();
         for (LocalDate d = from; d.isBefore(to); d = d.plusDays(1)) {
@@ -87,7 +81,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            ResRoomDetailDTO dto = roomService.fetch_id(1L);
+            ResRoomDetailDTO dto = roomService.findById(1L);
 
             assertEquals(expectedMin, dto.getMinDate());
             assertEquals(expectedMax, dto.getMaxDate());
@@ -102,11 +96,10 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         LocalDate minDate = LocalDateTime.now().plusHours(36).toLocalDate();
         LocalDate maxDate = LocalDate.now().plusMonths(2);
 
-        // findActive đã cắt theo [minDate, maxDate) nên chỉ trả đêm trong khung.
         List<RoomCalendar> rows = new ArrayList<>();
-        rows.addAll(nights(1L, minDate, minDate.plusDays(1)));                 // booking bắt đầu trước minDate
+        rows.addAll(nights(1L, minDate, minDate.plusDays(1)));
         rows.addAll(nights(1L, minDate.plusDays(5), minDate.plusDays(8)));
-        rows.addAll(nights(1L, maxDate.minusDays(2), maxDate));                // booking qua maxDate
+        rows.addAll(nights(1L, maxDate.minusDays(2), maxDate));
 
         when(roomRepository.findDetail(1L)).thenReturn(Optional.of(roomWithId(1L)));
         when(roomCalendarService.findActive(eq(List.of(1L)), eq(minDate), eq(maxDate), any())).thenReturn(rows);
@@ -114,7 +107,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
         try (MockedStatic<JwtUtils> jwtMock = Mockito.mockStatic(JwtUtils.class)) {
             jwtMock.when(JwtUtils::getCurrentUserLogin).thenReturn(Optional.empty());
 
-            List<ResUnavailableRange> ranges = roomService.fetch_id(1L).getUnavailableRanges();
+            List<ResUnavailableRange> ranges = roomService.findById(1L).getUnavailableRanges();
 
             assertEquals(3, ranges.size());
             assertEquals(minDate, ranges.get(0).getStartDate());
@@ -132,7 +125,7 @@ public class RoomFetchIdUnavailableBookingLocalTest {
     void room_not_found_throws_and_never_queries_bookings() {
         when(roomRepository.findDetail(99L)).thenReturn(Optional.empty());
 
-        assertThrows(ExceptMessage.class, () -> roomService.fetch_id(99L));
+        assertThrows(ExceptMessage.class, () -> roomService.findById(99L));
 
         verify(roomCalendarService, never()).findActive(any(), any(), any(), any());
     }
